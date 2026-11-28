@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  cpu-parity-and-hygiene:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Hygiene, leak, internal-ID, CRLF, and zero-bare-assert check
+        run: |
+          python3 -I -B - <<'PY'
+          import ast
+          from pathlib import Path
+          import re
+
+          root = Path(".")
+          slash = chr(47)
+          rx_home = re.compile("(?:" + slash + "ho" + "me" + slash + "|" + slash + "Us" + "ers" + slash + r")[A-Za-z0-9._-]+")
+          rx_secret = re.compile(r"(?:hf_[A-Za-z0-9]{20}|ghp_[A-Za-z0-9]{20}|gho_[A-Za-z0-9]{20}|github_pat_[A-Za-z0-9_]{20}|sk-[A-Za-z0-9]{20}|AKIA[0-9A-Z]{16})")
+          rx_internal = re.compile(
+              r"(?:(?i:\btrack[-_ ]?s\d+[a-z0-9_-]*\b)"
+              r"|\bEXP-Q\d+[A-Za-z0-9_-]*\b"
+              r"|\bKG-[A-Z0-9][A-Z0-9_-]*\b"
+              r"|\bSOP-\d+[A-Za-z0-9-]*\b"
+              r"|\bCS-\d+[A-Z0-9-]*\b"
+              r"|\bAUDIT-(?:S\d+|\d+)[A-Za-z0-9._-]*\b"
+              r"|\bP2[23][0-9][a-z]*\b"
+              r"|\bS97\b|\bS164\b|\bS18[0-9][a-z0-9]*\b"
+              r"|expedi" + "tion" + slash + "track-"
+              r"|Proj" + "ects" + slash + "expedi" + "tion"
+              r"|(?<![/A-Za-z0-9_])#[345]\d{3}\b)"
+          )
+          for p in sorted(root.rglob("*")):
+              if ".git" in p.parts:
+                  continue
+              if p.is_symlink():
+                  raise SystemExit(f"Symlink forbidden: {p}")
+              if p.name == "__pycache__" or p.suffix in (".pyc", ".pyo", ".safetensors", ".slqi", ".slgb", ".slqw", ".so", ".o", ".a", ".bin", ".pt", ".pth"):
+                  raise SystemExit(f"Forbidden artifact: {p}")
+              if p.is_file():
+                  raw = p.read_bytes()
+                  if raw[:4] == b"\x7fELF":
+                      raise SystemExit(f"ELF binary forbidden: {p}")
+                  if p.suffix in (".py", ".md", ".txt", ".json", ".yml", ".yaml", ".toml") or p.name == "Makefile":
+                      if b"\r" in raw:
+                          raise SystemExit(f"CRLF line ending in {p}")
+                      txt = raw.decode("utf-8")
+                      if rx_home.search(txt):
+                          raise SystemExit(f"Host user path leak in {p}")
+                      if rx_secret.search(txt):
+                          raise SystemExit(f"Secret pattern in {p}")
+                      if rx_internal.search(txt):
+                          raise SystemExit(f"Internal ID leak in {p}")
+                      if p.suffix == ".py":
+                          tree = ast.parse(txt, filename=str(p))
+                          for node in ast.walk(tree):
+                              if isinstance(node, ast.Assert):
+                                  raise SystemExit(f"Bare assert in {p}:{getattr(node, 'lineno', 0)}")
+          print("HYGIENE_PASS=1")
+          PY
+
+      - name: Install silistack and run 3x -I bit-identical CPU parity checks
+        env:
+          CUDA_VISIBLE_DEVICES: ""
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python3 -m pip install "setuptools>=77"
+          python3 -m pip install --no-build-isolation --no-deps -e .
+          make test-3mode
+          silistack doctor --json > /tmp/ss_doc.json
+          silistack plan --model siliqwen --json > /tmp/ss_qwen.json
+          silistack plan --model siligemma --json > /tmp/ss_gemma.json
+          silistack plan --model silqing --json > /tmp/ss_qing.json
+          silistack plan --model holosphere --json > /tmp/ss_holo.json
+          silistack clone-plan --model siligemma --shell > /tmp/ss_clone.sh
+          silistack selftest --json > /tmp/ss_self.json
+          rm -f /tmp/ss_doc.json /tmp/ss_qwen.json /tmp/ss_gemma.json /tmp/ss_qing.json /tmp/ss_holo.json /tmp/ss_clone.sh /tmp/ss_self.json
+          echo "SILISTACK_CI_3X_PARITY_PASS=1"

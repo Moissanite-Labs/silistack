@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "silistack"
+version = "0.1.0"
+description = "Reproducible end-to-end architecture manifest, topological DAG planner, host doctor, and clone planner for the Moissanite Labs open LLM stack."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{name = "Moissanite Labs"}]
+requires-python = ">=3.11"
+dependencies = []
+keywords = [
+    "siliquant",
+    "silikernels",
+    "silitrain",
+    "silisense",
+    "sililoop",
+    "silitok",
+    "holosphere",
+    "reproducibility",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.urls]
+Homepage = "https://github.com/Moissanite-Labs/silistack"
+Repository = "https://github.com/Moissanite-Labs/silistack"
+Issues = "https://github.com/Moissanite-Labs/silistack/issues"
+
+[project.scripts]
+silistack = "silistack.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["silistack*"]
