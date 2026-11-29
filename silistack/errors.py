@@ -6,6 +6,8 @@ from __future__ import annotations
 class SiliStackError(ValueError):
     """Base fail-closed error carrying a machine-readable error code."""
 
+    exit_code: int = 2
+
     def __init__(self, code: str, message: str) -> None:
         self.code = code
         self.message = message
@@ -15,9 +17,31 @@ class SiliStackError(ValueError):
 class ManifestValidationError(SiliStackError):
     """Raised when `stack_manifest.json` fails schema, SHA, URL, or privacy checks."""
 
+    exit_code = 2
+
 
 class DagCycleError(ManifestValidationError):
     """Raised when repository dependency edges form a cycle or reference unknown nodes."""
+
+    exit_code = 2
+
+
+class SmokeContractError(SiliStackError):
+    """Raised when checkout SHA, clean-tree, symlink, or DAG isolation contracts fail (exit 1)."""
+
+    exit_code = 1
+
+
+class SmokeRuntimeError(SiliStackError):
+    """Raised when git clone, shallow fetch, or subprocess execution fails (exit 2)."""
+
+    exit_code = 2
+
+
+class HfBundleAuditError(SiliStackError):
+    """Raised when a Hugging Face model bundle fails query-file or card hygiene gates (exit 1)."""
+
+    exit_code = 1
 
 
 def require_ok(
