@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -36,13 +39,13 @@ jobs:
           rx_secret = re.compile(r"(?:hf_[A-Za-z0-9]{20}|ghp_[A-Za-z0-9]{20}|gho_[A-Za-z0-9]{20}|github_pat_[A-Za-z0-9_]{20}|sk-[A-Za-z0-9]{20}|AKIA[0-9A-Z]{16})")
           rx_internal = re.compile(
               r"(?:(?i:\btrack[-_ ]?s\d+[a-z0-9_-]*\b)"
-              r"|\bEXP-Q\d+[A-Za-z0-9_-]*\b"
+              r"|\bEXP-[QS]\d+[A-Za-z0-9_-]*\b"
               r"|\bKG-[A-Z0-9][A-Z0-9_-]*\b"
               r"|\bSOP-\d+[A-Za-z0-9-]*\b"
               r"|\bCS-\d+[A-Z0-9-]*\b"
               r"|\bAUDIT-(?:S\d+|\d+)[A-Za-z0-9._-]*\b"
               r"|\bP2[23][0-9][a-z]*\b"
-              r"|\bS97\b|\bS164\b|\bS18[0-9][a-z0-9]*\b"
+              r"|\bS97\b|\bS164\b|\bS18[0-9][a-z0-9]*\b|\bS2[0-9]{2}[a-z]?\b"
               r"|expedi" + "tion" + slash + "track-"
               r"|Proj" + "ects" + slash + "expedi" + "tion"
               r"|(?<![/A-Za-z0-9_])#[345]\d{3}\b)"
@@ -52,7 +55,7 @@ jobs:
                   continue
               if p.is_symlink():
                   raise SystemExit(f"Symlink forbidden: {p}")
-              if p.name == "__pycache__" or p.suffix in (".pyc", ".pyo", ".safetensors", ".slqi", ".slgb", ".slqw", ".so", ".o", ".a", ".bin", ".pt", ".pth"):
+              if p.name == "__pycache__" or p.suffix in (".pyc", ".pyo", ".safetensors", ".slqi", ".slgb", ".slqw", ".slhs", ".so", ".o", ".a", ".bin", ".pt", ".pth"):
                   raise SystemExit(f"Forbidden artifact: {p}")
               if p.is_file():
                   raw = p.read_bytes()
@@ -76,7 +79,7 @@ jobs:
           print("HYGIENE_PASS=1")
           PY
 
-      - name: Install silistack and run 3x -I bit-identical CPU parity checks
+      - name: Install silistack and run 3x -I bit-identical CPU parity and offline smoke checks
         env:
           CUDA_VISIBLE_DEVICES: ""
           PYTHONDONTWRITEBYTECODE: "1"
@@ -91,5 +94,67 @@ jobs:
           silistack plan --model holosphere --json > /tmp/ss_holo.json
           silistack clone-plan --model siligemma --shell > /tmp/ss_clone.sh
           silistack selftest --json > /tmp/ss_self.json
-          rm -f /tmp/ss_doc.json /tmp/ss_qwen.json /tmp/ss_gemma.json /tmp/ss_qing.json /tmp/ss_holo.json /tmp/ss_clone.sh /tmp/ss_self.json
+          silistack smoke --offline --json > /tmp/ss_smoke_off.json
+          silistack smoke --offline --model siliqwen --json > /tmp/ss_smoke_qwen.json
+          silistack smoke --offline --model siligemma --json > /tmp/ss_smoke_gemma.json
+          silistack smoke --offline --model silqing --json > /tmp/ss_smoke_qing.json
+          silistack smoke --offline --model holosphere --json > /tmp/ss_smoke_holo.json
+          python3 -I -B silistack/cli.py smoke --offline --json > /tmp/ss_s1.json
+          python3 -I -O -B silistack/cli.py smoke --offline --json > /tmp/ss_s2.json
+          python3 -I -B -W error silistack/cli.py smoke --offline --json > /tmp/ss_s3.json
+          cmp -s /tmp/ss_s1.json /tmp/ss_s2.json
+          cmp -s /tmp/ss_s1.json /tmp/ss_s3.json
+          rm -f /tmp/ss_doc.json /tmp/ss_qwen.json /tmp/ss_gemma.json /tmp/ss_qing.json /tmp/ss_holo.json \
+                /tmp/ss_clone.sh /tmp/ss_self.json /tmp/ss_smoke_off.json /tmp/ss_smoke_qwen.json \
+                /tmp/ss_smoke_gemma.json /tmp/ss_smoke_qing.json /tmp/ss_smoke_holo.json \
+                /tmp/ss_s1.json /tmp/ss_s2.json /tmp/ss_s3.json
           echo "SILISTACK_CI_3X_PARITY_PASS=1"
+
+  smoke-online:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check whether stack_manifest.json changed on pull_request
+        id: manifest_check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "run_online=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "origin/${BASE_REF}...HEAD" -- stack_manifest.json | grep -q '^stack_manifest\.json$'; then
+            echo "run_online=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_online=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v5
+        if: steps.manifest_check.outputs.run_online == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Run pinned-SHA online smoke verification
+        if: steps.manifest_check.outputs.run_online == 'true'
+        env:
+          CUDA_VISIBLE_DEVICES: ""
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python3 -I -B silistack/cli.py smoke --online --json > /tmp/ss_smoke_online.json
+          python3 -I -B - <<'PY'
+          import json
+          from pathlib import Path
+
+          doc = json.loads(Path("/tmp/ss_smoke_online.json").read_text(encoding="utf-8"))
+          if doc.get("status") != "PASS":
+              raise SystemExit(f"Online smoke did not pass: {doc}")
+          print(
+              "SMOKE_ONLINE_PASS=1",
+              f"repos={doc['repository_count']}",
+              f"receipt={doc['smoke_receipt_sha256'][:16]}",
+          )
+          PY
+          rm -f /tmp/ss_smoke_online.json

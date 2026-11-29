@@ -11,7 +11,7 @@
     "default_branch": "main",
     "license": "Apache-2.0",
     "is_private": false,
-    "role": "End-to-end architecture blueprint, topological DAG planner, host doctor, clone-plan generator, and Hugging Face flagship mapping."
+    "role": "End-to-end architecture blueprint, topological DAG planner, host doctor, clone-plan generator, hardened cross-repo smoke runner, and Hugging Face flagship mapping."
   },
   "huggingface_collections": {
     "siliquant_flagships": {
@@ -19,19 +19,44 @@
       "url": "https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008",
       "items": [
         {
-          "id": "ahrazzle/SiliQwen-1.0",
-          "url": "https://huggingface.co/ahrazzle/SiliQwen-1.0",
-          "runtime_repo": "siliqwen"
+          "id": "ahrazzle/SiliQwen-2.0",
+          "url": "https://huggingface.co/ahrazzle/SiliQwen-2.0",
+          "runtime_repo": "siliqwen",
+          "model_key": "siliqwen",
+          "revision_sha": "1075f43cc7a6c0dc8d45fed819e8a08c6c4c62fc",
+          "wire_extension": ".slqw",
+          "flagship_artifact": "siliqwen_2.0_u1_mxfp8.slqw",
+          "is_private": false
         },
         {
           "id": "ahrazzle/SiliGemma-2.0",
           "url": "https://huggingface.co/ahrazzle/SiliGemma-2.0",
-          "runtime_repo": "siligemma"
+          "runtime_repo": "siligemma",
+          "model_key": "siligemma",
+          "revision_sha": "d50c1c238187ca63a639abd8a64cb4dc60d88914",
+          "wire_extension": ".slgb",
+          "flagship_artifact": "gemma4_formb_g32.slgb",
+          "is_private": false
         },
         {
           "id": "ahrazzle/Silqing",
           "url": "https://huggingface.co/ahrazzle/Silqing",
-          "runtime_repo": "silqing"
+          "runtime_repo": "silqing",
+          "model_key": "silqing",
+          "revision_sha": "8102497a5f40966d0a48f156c46a94d22274e8ba",
+          "wire_extension": ".slqi",
+          "flagship_artifact": "inkling2_formb.slqi",
+          "is_private": false
+        },
+        {
+          "id": "ahrazzle/SiliSphere",
+          "url": "https://huggingface.co/ahrazzle/SiliSphere",
+          "runtime_repo": "holosphere",
+          "model_key": "holosphere",
+          "revision_sha": "1a9d546f41fbd983361c6b8aa333bfaa0d6c83ef",
+          "wire_extension": ".slhs",
+          "flagship_artifact": "silisphere_v5_15m.slhs",
+          "is_private": false
         }
       ]
     },
@@ -41,9 +66,83 @@
     },
     "geometric_models": {
       "title": "Frontier Architectures - Geometric Models",
-      "url": "https://huggingface.co/ahrazzle/holosphere-v4-monarch2-sm86-15m"
+      "url": "https://huggingface.co/ahrazzle/SiliSphere"
     }
   },
+  "codec_contracts": [
+    {
+      "id": "slqw_mxfp8_had16",
+      "model_key": "siliqwen",
+      "extension": ".slqw",
+      "producer_repo": "siliquant",
+      "kernel_repos": ["silikernels"],
+      "runtime_repo": "siliqwen",
+      "flagship_id": "ahrazzle/SiliQwen-2.0",
+      "flagship_artifact": "siliqwen_2.0_u1_mxfp8.slqw",
+      "boundary_invariants": {
+        "kbias_extra_bpw": 0,
+        "kv_packet_bytes": 64,
+        "v720_packet_words": 32,
+        "v720_word_bits": 16,
+        "v720_index_bits": 10,
+        "v720_radius_bits": 6,
+        "v720_codebook_size": 720,
+        "lut_transposed_regs_per_lane": 2,
+        "lut_max_zero_spill_regs": 48,
+        "v120_covering_cos2_bracket_q": ["8567/10000", "8568/10000"],
+        "v720_covering_cos2_bracket_q": ["9423/10000", "9424/10000"],
+        "pareto_kv_codecs": [
+          "paley_p128_kbias_2p59bpw",
+          "h8_kron_had16_3_kbias_3p06bpw",
+          "v720_64b_kbias_4p02bpw"
+        ]
+      }
+    },
+    {
+      "id": "slgb_formb_g32",
+      "model_key": "siligemma",
+      "extension": ".slgb",
+      "producer_repo": "siliquant",
+      "kernel_repos": ["silikernels"],
+      "runtime_repo": "siligemma",
+      "flagship_id": "ahrazzle/SiliGemma-2.0",
+      "flagship_artifact": "gemma4_formb_g32.slgb",
+      "boundary_invariants": {
+        "group_size": 32,
+        "bos_token_id": 2,
+        "zero_spill_reg_budget": 48
+      }
+    },
+    {
+      "id": "slqi_formb_moe",
+      "model_key": "silqing",
+      "extension": ".slqi",
+      "producer_repo": "siliquant",
+      "kernel_repos": ["silikernels"],
+      "runtime_repo": "silqing",
+      "flagship_id": "ahrazzle/Silqing",
+      "flagship_artifact": "inkling2_formb.slqi",
+      "boundary_invariants": {
+        "secded_code": "[16,11,4]",
+        "alignment_bytes": 16,
+        "zero_spill_reg_budget": 48
+      }
+    },
+    {
+      "id": "slhs_v5_su2",
+      "model_key": "holosphere",
+      "extension": ".slhs",
+      "producer_repo": "holoemit",
+      "kernel_repos": ["silikernels"],
+      "runtime_repo": "holosphere",
+      "flagship_id": "ahrazzle/SiliSphere",
+      "flagship_artifact": "silisphere_v5_15m.slhs",
+      "boundary_invariants": {
+        "manifold": "SU(2)~S^3",
+        "zero_spill_reg_budget": 48
+      }
+    }
+  ],
   "layers": [
     {"layer": "1", "layer_index": 1, "name": "Tokenizer & PLE Streaming Contracts"},
     {"layer": "2", "layer_index": 2, "name": "Lattice Quantization Theory, Gauges & Wire Codecs"},
@@ -76,11 +175,11 @@
       "layer_index": 2,
       "url": "https://github.com/Moissanite-Labs/siliquant",
       "default_branch": "main",
-      "pinned_commit_sha": "b8b39d237441b596df0cd960887f4495a71367f4",
+      "pinned_commit_sha": "275ee6c2eff1c067622f0655840bde4efd4e9f4e",
       "license": "Apache-2.0",
       "is_private": false,
       "depends_on": ["silitok"],
-      "role": "A_16 [16,11,4] SECDED lattice quantization theory, G1..G4 zero-drift gauges, QuadLPT-SharedNorm, MXFP8 cliff protection, Sloane Had.16.3, Pareto BPW, and .slqi/.slgb/.slqw wire codecs.",
+      "role": "A_16 [16,11,4] SECDED lattice quantization theory, G1..G4 zero-drift gauges, QuadLPT-SharedNorm, MXFP8 cliff protection, Sloane Had.16.3, Hadwiger-John & ES-HoloSphere studies, Pareto BPW, and .slqi/.slgb/.slqw wire codecs.",
       "capabilities": ["a16_secded_lattice", "g1_g4_gauges", "quadlpt_sharednorm", "mxfp8_edge_guard", "sloane_had16_3", "wire_codecs"]
     },
     {
@@ -104,12 +203,12 @@
       "layer_index": 3,
       "url": "https://github.com/Moissanite-Labs/silikernels",
       "default_branch": "main",
-      "pinned_commit_sha": "958bc04deeaeeae5cd26eb33e4fd9f8443e8b31f",
+      "pinned_commit_sha": "9867a8ff70bf8baddec728955cc6b84af8a08ddb",
       "license": "Apache-2.0",
       "is_private": false,
       "depends_on": ["siliquant", "holoemit"],
-      "role": "Bare-metal <=48-reg 0-spill sm_86 CUDA/PTX kernels (dp4a22, IMMA K=64, Split-K BF16, 0-ULP tree_reduce, 256 B Woodbury) and Intel i9 AVX-512 B*=2 SWAR127 kernels.",
-      "capabilities": ["sm86_dp4a22", "imma_k64", "splitk_bf16", "tree_reduce_128", "woodbury_256b", "avx512_swar127"]
+      "role": "Bare-metal <=48-reg 0-spill sm_86 CUDA/PTX kernels (dp4a22, IMMA K=64, Split-K BF16, 0-ULP tree_reduce, 256 B Woodbury) and Intel i9 AVX-512 B*=2 SWAR127, VPMADDUBSW u<=128, GF(2^61-1) Freivalds, and Hsiao SECDED(72,64) kernels.",
+      "capabilities": ["sm86_dp4a22", "imma_k64", "splitk_bf16", "tree_reduce_128", "woodbury_256b", "avx512_swar127", "vpmaddubsw_u128_guard", "hsiao_secded_72_64"]
     },
     {
       "id": "holosphere",
@@ -118,12 +217,12 @@
       "layer_index": 4,
       "url": "https://github.com/Moissanite-Labs/holosphere",
       "default_branch": "main",
-      "pinned_commit_sha": "aa471038be0819cd85f27f0dbd0685fa7c6a5e44",
+      "pinned_commit_sha": "eee64e67b4a7195fc2a302a6156fc47f5ecf4965",
       "license": "Apache-2.0",
       "is_private": false,
       "depends_on": ["silikernels", "holoemit"],
-      "role": "Kernel-isomorphic SU(2) ~ S^3 quaternion hypersphere transformer: Cayley-SU(2) register transport, associative Hillis-Steele holonomy scan, Hopf/Beltrami/Bingham/Monarch-2, and Lean 4 theorems.",
-      "capabilities": ["cayley_su2_transport", "hillis_steele_scan", "hopf_monarch2", "lean4_holonomy_proofs"]
+      "role": "Kernel-isomorphic SU(2) ~ S^3 quaternion hypersphere transformer (SiliSphere V5 flagship): Cayley-SU(2) register transport, associative Hillis-Steele holonomy scan, Hopf/Beltrami/Bingham/Monarch-2, Murmur3-fmix32 IRIS receipts, and Lean 4 theorems.",
+      "capabilities": ["cayley_su2_transport", "hillis_steele_scan", "hopf_monarch2", "lean4_holonomy_proofs", "silisphere_v5_slhs"]
     },
     {
       "id": "sililoop",
@@ -188,12 +287,12 @@
       "layer_index": 6,
       "url": "https://github.com/Moissanite-Labs/silisense",
       "default_branch": "main",
-      "pinned_commit_sha": "b1914770e44dc9fc4a83827a1737f6b5af7177f8",
+      "pinned_commit_sha": "94815d4000475358a9ffefb1231dcf35a3b81c3a",
       "license": "MIT",
       "is_private": false,
       "depends_on": ["ml-os", "weft", "silikernels"],
-      "role": "Two-mode privacy airlock, RAPL/ultrasonic physics metrology, 30 kHz Razor BER canary, NVML 4-field energy & thermal profiler (UNCONTROLLED_LAPTOP_NOT_CLAIMED), and single-loader flock/PSI/GPU resource guard.",
-      "capabilities": ["privacy_airlock", "razor_30khz_canary", "nvml_4field_profiler", "flock_psi_resource_guard"]
+      "role": "Two-mode privacy airlock, RAPL/ultrasonic physics metrology, 30 kHz Razor BER canary, read-only NVML clock-regime telemetry & <=50us jitter meter (UNCONTROLLED_LAPTOP_NOT_CLAIMED), and single-loader flock/PSI/GPU resource guard.",
+      "capabilities": ["privacy_airlock", "razor_30khz_canary", "nvml_clock_regime_telemetry", "hilo_jitter_meter", "flock_psi_resource_guard"]
     },
     {
       "id": "siliqwen",
@@ -202,12 +301,12 @@
       "layer_index": 7,
       "url": "https://github.com/Moissanite-Labs/siliqwen",
       "default_branch": "main",
-      "pinned_commit_sha": "391e8e5ae4e89810d8258a845a6fe68ccbe85849",
+      "pinned_commit_sha": "b9558de40c6046b72c5419b8cd5649861fb9f991",
       "license": "Apache-2.0",
       "is_private": false,
       "depends_on": ["silitok", "siliquant", "silikernels", "sililoop", "silitrain", "silisense"],
-      "role": "Flagship quantized inference and zero-backprop adaptation runtime for Qwen2.5-1.5B (ahrazzle/SiliQwen-1.0).",
-      "capabilities": ["qwen25_1_5b_runtime", "g1_g4_gauges", "mxfp8_cliff_guard", "native_bf16_valves"]
+      "role": "Flagship quantized inference and zero-backprop adaptation runtime for Qwen2.5-1.5B-Instruct (ahrazzle/SiliQwen-2.0: Sloane Had.16.3 + ActGram-EF, MXFP8, and 49-kernel zero-spill sm_86 engine).",
+      "capabilities": ["qwen25_1_5b_runtime", "sloane_had16_3", "actgram_ef", "g1_g4_gauges", "mxfp8_cliff_guard", "native_bf16_valves"]
     },
     {
       "id": "siligemma",
@@ -216,12 +315,12 @@
       "layer_index": 7,
       "url": "https://github.com/Moissanite-Labs/siligemma",
       "default_branch": "main",
-      "pinned_commit_sha": "b511d55a589cbde8f80fe60e1b68a4b3616cd160",
+      "pinned_commit_sha": "4374dfd57f542c62a21e012a08b1dd0a57e416a5",
       "license": "Apache-2.0",
       "is_private": false,
       "depends_on": ["silitok", "siliquant", "silikernels", "sililoop", "silitrain", "silisense"],
-      "role": "Bare-metal Ampere sm_86 Form B inference engine and adaptation suite for Gemma-4-E2B-it (ahrazzle/SiliGemma-1.0 and ahrazzle/SiliGemma-2.0).",
-      "capabilities": ["gemma4_e2b_sm86_engine", "cpu_ple_dma", "dp4a22_mma_m16n8k16", "zero_kv_l25_33_loop"]
+      "role": "Bare-metal Ampere sm_86 Form B inference engine and multi-step IRIS loop verification suite for Gemma-4-E2B-it (ahrazzle/SiliGemma-2.0).",
+      "capabilities": ["gemma4_e2b_sm86_engine", "cpu_ple_dma", "dp4a22_mma_m16n8k16", "zero_kv_l25_33_loop", "iris_loop_crc"]
     },
     {
       "id": "silqing",
@@ -240,25 +339,26 @@
   ],
   "models": {
     "siliqwen": {
-      "display_name": "SiliQwen 1.0 (Qwen2.5-1.5B)",
+      "display_name": "SiliQwen 2.0 (Qwen2.5-1.5B-Instruct)",
       "architecture_family": "Dense Pre-Norm Transformer (28L)",
-      "upstream_base_model": "Qwen/Qwen2.5-1.5B",
+      "upstream_base_model": "Qwen/Qwen2.5-1.5B-Instruct",
       "runtime_repo": "siliqwen",
       "companion_repos": [],
-      "huggingface_repo": "https://huggingface.co/ahrazzle/SiliQwen-1.0",
+      "huggingface_repo": "https://huggingface.co/ahrazzle/SiliQwen-2.0",
       "huggingface_collection": "https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008",
+      "wire_extension": ".slqw",
       "layer_stages": [
         {"stage": "1. Tokenizer & NLL Contract", "repo": "silitok", "command": "silitok verify --contract qwen25 --json"},
-        {"stage": "2. A_16 Quantization & G1..G4 Gauges", "repo": "siliquant", "command": "python3 -I -B -m unittest discover -s tests"},
-        {"stage": "3. Zero-Spill sm_86 Kernels", "repo": "silikernels", "command": "make test-cpu"},
+        {"stage": "2. A_16 Quantization, Sloane Had.16.3 & G1..G4 Gauges", "repo": "siliquant", "command": "python3 -I -B -m unittest discover -s tests"},
+        {"stage": "3. Zero-Spill sm_86 & AVX-512 Kernels", "repo": "silikernels", "command": "make test-cpu"},
         {"stage": "4. Mid-Stack Loop Dynamics", "repo": "sililoop", "command": "sililoop selftest"},
         {"stage": "5. 0 B Backprop Prefix Hoist + Valves", "repo": "silitrain", "command": "silitrain selftest --json"},
-        {"stage": "6. NVML Energy & Resource Guard", "repo": "silisense", "command": "silisense-guard --check --min-mem-gib 12 --require-gpu-idle --json"},
-        {"stage": "7. SiliQwen Runtime Verification", "repo": "siliqwen", "command": "make test"}
+        {"stage": "6. NVML Clock-Regime Telemetry & Resource Guard", "repo": "silisense", "command": "silisense-guard --check --min-mem-gib 12 --require-gpu-idle --json"},
+        {"stage": "7. SiliQwen 2.0 Runtime Verification", "repo": "siliqwen", "command": "make v2-test-cpu"}
       ],
       "verification_contracts": [
-        "G1..G4 zero-drift gauge symmetry + L0/L27 MXFP8 protection",
-        "L0..9 prefix hoisting + L10..26 native BF16 valves (87,040 params)",
+        "Sloane Had.16.3 + ActGram-EF + MXFP8 (4.7304 bpw) + 49-kernel zero-spill sm_86 engine",
+        "0-bpw linear-RoPE k_bias separation + 64-byte 32xuint16 V720 / Paley / H_8xHad.16.3 KV boundary",
         "3x -I isolated CPU verification parity"
       ]
     },
@@ -270,52 +370,55 @@
       "companion_repos": [],
       "huggingface_repo": "https://huggingface.co/ahrazzle/SiliGemma-2.0",
       "huggingface_collection": "https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008",
+      "wire_extension": ".slgb",
       "layer_stages": [
         {"stage": "1. BOS=2 Guard & 262K CPU-PLE DMA", "repo": "silitok", "command": "silitok verify --contract gemma4 --tokens 2,31,106 --json && silitok ple-layout"},
         {"stage": "2. A_16 + Sloane Had.16.3 + Pareto BPW", "repo": "siliquant", "command": "python3 -I -B -m unittest discover -s tests"},
         {"stage": "3. 3-Limb dp4a22 + FP16 mma.m16n8k16 + Woodbury", "repo": "silikernels", "command": "make test-cpu"},
         {"stage": "4. 0 B-KV L25..33 Loop + Goodfire FP32 Guard", "repo": "sililoop", "command": "sililoop verify-loop --passes 3"},
         {"stage": "5. H1 KV-Hub / H2 Calm Valves + Double-GS QR", "repo": "silitrain", "command": "silitrain selftest --json"},
-        {"stage": "6. NVML 4-Field Profiler & Single-Loader Guard", "repo": "silisense", "command": "silisense-guard --check --min-mem-gib 12 --require-gpu-idle --json"},
+        {"stage": "6. NVML Clock-Regime Profiler & Single-Loader Guard", "repo": "silisense", "command": "silisense-guard --check --min-mem-gib 12 --require-gpu-idle --json"},
         {"stage": "7. SiliGemma Bare-Metal Form B Engine", "repo": "siligemma", "command": "make test"}
       ],
       "verification_contracts": [
         "bos_token_id=2 prefix enforcement and 262K CPU-PLE async double-buffer parity",
         "<=48 registers, 0 B stack/spill, 0 LDL/STL SASS verification across sm_86 kernels",
-        "UNCONTROLLED_LAPTOP_NOT_CLAIMED NVML 4-field telemetry + single-loader host lock"
+        "UNCONTROLLED_LAPTOP_NOT_CLAIMED NVML telemetry + single-loader host lock"
       ]
     },
     "silqing": {
       "display_name": "Silqing (Inkling-2-Mini Hybrid MoE)",
       "architecture_family": "Recurrent MoE Transformer (24L, 128 Experts Top-8, Loop [6..17])",
-      "upstream_base_model": "thinkingmachines/inkling-2-mini",
+      "upstream_base_model": "thinkingmachines/Inkling-2-Mini",
       "runtime_repo": "silqing",
       "companion_repos": [],
       "huggingface_repo": "https://huggingface.co/ahrazzle/Silqing",
       "huggingface_collection": "https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008",
+      "wire_extension": ".slqi",
       "layer_stages": [
         {"stage": "1. Tokenizer & Token-Weighted NLL Contract", "repo": "silitok", "command": "silitok verify --contract inkling2 --json"},
         {"stage": "2. Streaming A_16 + .slqi Wire Codec + SECDED", "repo": "siliquant", "command": "python3 -I -B -m unittest discover -s tests"},
         {"stage": "3. IMMA K=64 + Split-K BF16 + AVX-512 SWAR127", "repo": "silikernels", "command": "make test-cpu"},
         {"stage": "4. HYST_2 + ClassLRU(CRF=128) + Monna 2^7 + LoopCD", "repo": "sililoop", "command": "sililoop selftest"},
         {"stage": "5. 168-Tensor Loop-ES + Riccati + Adaptive Halting", "repo": "silitrain", "command": "silitrain selftest --json"},
-        {"stage": "6. NVML 4-Field Profiler & Resource Guard", "repo": "silisense", "command": "silisense-guard --check --min-mem-gib 12 --require-gpu-idle --json"},
+        {"stage": "6. NVML Clock-Regime Profiler & Resource Guard", "repo": "silisense", "command": "silisense-guard --check --min-mem-gib 12 --require-gpu-idle --json"},
         {"stage": "7. Silqing Hybrid GPU+CPU MoE Engine", "repo": "silqing", "command": "python3 -I -B verify_silqing.py --cpu-selftest"}
       ],
       "verification_contracts": [
         "Physical Kirchhoff MoE cache conservation (0 bijection or VRAM overlap violations)",
         "Double-GS QR keep-subspace leak <= 1e-7 + contractive Riccati-Cayley rho < 0.6180",
-        "UNCONTROLLED_LAPTOP_NOT_CLAIMED NVML 4-field telemetry"
+        "UNCONTROLLED_LAPTOP_NOT_CLAIMED NVML telemetry"
       ]
     },
     "holosphere": {
-      "display_name": "HoloSphere V4/V5 (Kernel-Isomorphic SU(2) 15M)",
+      "display_name": "SiliSphere / HoloSphere V5 (Kernel-Isomorphic SU(2) 15M)",
       "architecture_family": "Intrinsic SU(2) ~ S^3 Quaternion Hypersphere Transformer",
       "upstream_base_model": "Moissanite-Labs/holosphere (from-scratch geometric architecture)",
       "runtime_repo": "holosphere",
       "companion_repos": ["silisense", "silitrain"],
-      "huggingface_repo": "https://huggingface.co/ahrazzle/holosphere-v4-monarch2-sm86-15m",
+      "huggingface_repo": "https://huggingface.co/ahrazzle/SiliSphere",
       "huggingface_collection": "https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008",
+      "wire_extension": ".slhs",
       "layer_stages": [
         {"stage": "1. Formally Verified Pure-Init Lean 4 Codegen", "repo": "holoemit", "command": "python3 -I -B verify_holoemit.py --json"},
         {"stage": "2. 0-Spill sm_86 Quaternion & Monarch-2 Kernels", "repo": "silikernels", "command": "make test-cpu"},
@@ -326,7 +429,7 @@
       "verification_contracts": [
         "Pure-Init Lean 4.36.0 zero-sorry theorems for Cayley-SU(2), Hopf, and SECDED codegen",
         "27/27 zero-spill sm_86 kernels (0 B stack/local, 0 LDL/STL)",
-        "Canonical SHA-256 bridge parity between holosphere and silisense"
+        "Canonical SHA-256 bridge parity between holosphere, silisense, and ahrazzle/SiliSphere"
       ]
     }
   }

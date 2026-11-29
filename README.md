@@ -7,7 +7,7 @@
 
 # SiliStack (`Moissanite-Labs/silistack`)
 
-**SiliStack** is the top-level reproducibility manifest, dependency DAG planner, and host readiness verifier for the **Moissanite Labs** open-source LLM quantization, verified silicon kernel, recurrent dynamics, zero-backprop adaptation, and telemetry stack.
+**SiliStack** is the top-level reproducibility manifest, dependency DAG planner, hardened cross-repo smoke runner, and host readiness verifier for the **Moissanite Labs** open-source LLM quantization, verified silicon kernel, recurrent dynamics, zero-backprop adaptation, and telemetry stack.
 
 Every layer in the stack lives in a clean, non-overlapping public repository (`isPrivate == false`), connected by an acyclic dependency DAG from tokenizer invariants all the way to bare-metal Ampere `sm_86` + Intel `AVX-512` flagship runtimes and public Hugging Face releases.
 
@@ -17,18 +17,18 @@ Every layer in the stack lives in a clean, non-overlapping public repository (`i
 
 ```mermaid
 flowchart TD
-    RAW["Upstream Checkpoints<br/>(Qwen2.5-1.5B · Gemma-4-E2B-it · Inkling-2-Mini)"] --> L1
+    RAW["Upstream Checkpoints<br/>(Qwen2.5-1.5B-Instruct · Gemma-4-E2B-it · Inkling-2-Mini)"] --> L1
 
     L1["Layer 1: silitok<br/>BOS=2 Guard · Token-Weighted NLL · 262K CPU-PLE DMA"] --> L2
 
     L2["Layer 2: siliquant<br/>A16 [16,11,4] SECDED · G1..G4 Gauges · QuadLPT · MXFP8 · Sloane Had.16.3 · .slqi/.slgb/.slqw"]
 
-    L2 --> L3A["Layer 3A: silikernels<br/><=48-reg 0-Spill sm_86 dp4a22 / IMMA K=64 / Split-K / Woodbury + AVX-512 SWAR127"]
+    L2 --> L3A["Layer 3A: silikernels<br/><=48-reg 0-Spill sm_86 dp4a22 / IMMA K=64 / Split-K / Woodbury + AVX-512 SWAR127 / Freivalds / Hsiao SECDED"]
     L2 --> L3B["Layer 3B: holoemit<br/>Pure-Init Lean 4.36.0 Verified Zero-Spill sm_86 PTX & AVX-512 C11 Codegen"]
     L3B --> L3A
 
     L3A --> L4A["Layer 4A: sililoop<br/>0 B-KV Upper Loop · LoopCD-Hidden · Double-GS QR Riccati · Norm Halting · HYST_2 + ClassLRU + Monna"]
-    L3A --> L4B["Layer 4B: holosphere<br/>SU(2) ~ S^3 Quaternion Transport · Hillis-Steele Scan · Monarch-2 · Lean 4 Proofs"]
+    L3A --> L4B["Layer 4B: holosphere<br/>SU(2) ~ S^3 Quaternion Transport · Hillis-Steele Scan · Monarch-2 · SiliSphere V5 · Lean 4 Proofs"]
     L3B --> L4B
 
     L1 --> L5
@@ -40,7 +40,7 @@ flowchart TD
     L3A --> L6
     MLOS["Layer 6B: ml-os<br/>Ring 0 Safety · gpu_lease · stamp_run"] --> L6
     WEFT["Layer 6C: weft<br/>Checked Self-Adaptation & Frame64 Specs"] --> L6
-    L6["Layer 6A: silisense<br/>Mode 1/2 Airlock · 30 kHz Razor Canary · NVML 4-Field Profiler · Single-Loader flock/PSI Guard"]
+    L6["Layer 6A: silisense<br/>Mode 1/2 Airlock · 30 kHz Razor Canary · Read-Only NVML Clock-Regime & Jitter · Single-Loader flock/PSI Guard"]
 
     L1 --> L7
     L2 --> L7
@@ -49,7 +49,7 @@ flowchart TD
     L5 --> L7
     L6 --> L7
 
-    L7["Layer 7: Flagship Runtimes<br/>siliqwen · siligemma · silqing (+ holosphere 15M)"] --> HF["Public Hugging Face Collection<br/>ahrazzle/SiliQuant Flagships<br/>(SiliQwen-1.0 · SiliGemma-2.0 · Silqing)"]
+    L7["Layer 7: Flagship Runtimes<br/>siliqwen · siligemma · silqing (+ holosphere SiliSphere 15M)"] --> HF["Public Hugging Face Collection<br/>ahrazzle/SiliQuant Flagships<br/>(SiliQwen-2.0 · SiliGemma-2.0 · Silqing · SiliSphere)"]
 ```
 
 ---
@@ -60,31 +60,31 @@ flowchart TD
 | :---: | :--- | :--- | :--- |
 | **1** | [`Moissanite-Labs/silitok`](https://github.com/Moissanite-Labs/silitok) | `Apache-2.0` | Fail-closed `BOS=2`/chat-template contracts, Neumaier token-weighted NLL, and `262K` CPU-PLE async double-buffered DMA. |
 | **2** | [`Moissanite-Labs/siliquant`](https://github.com/Moissanite-Labs/siliquant) | `Apache-2.0` | `A_16` `[16,11,4]` SECDED lattice theory, `G1..G4` gauges, `QuadLPT-SharedNorm`, `MXFP8` cliff protection, `Sloane Had.16.3`, Pareto BPW, and `.slqi`/`.slgb`/`.slqw` wire specs. |
-| **3A** | [`Moissanite-Labs/silikernels`](https://github.com/Moissanite-Labs/silikernels) | `Apache-2.0` | `<= 48`-register `0`-spill `sm_86` CUDA/PTX (`dp4a22`, `IMMA K=64`, `Split-K BF16`, `0`-ULP `tree_reduce`, `256 B` Woodbury) and Intel `AVX-512 B*=2` `SWAR127` kernels. |
+| **3A** | [`Moissanite-Labs/silikernels`](https://github.com/Moissanite-Labs/silikernels) | `Apache-2.0` | `<= 48`-register `0`-spill `sm_86` CUDA/PTX (`dp4a22`, `IMMA K=64`, `Split-K BF16`, `0`-ULP `tree_reduce`, `256 B` Woodbury) and Intel `AVX-512 B*=2` `SWAR127`, `VPMADDUBSW u<=128`, `GF(2^61-1)` Freivalds, and Hsiao `SECDED(72,64)` kernels. |
 | **3B** | [`Moissanite-Labs/holoemit`](https://github.com/Moissanite-Labs/holoemit) | `Apache-2.0` | Pure-`Init` `Lean 4.36.0` verified zero-spill `sm_86` PTX and `AVX-512` C11 codegen & `[16,11,4]` SECDED proofs. |
 | **4A** | [`Moissanite-Labs/sililoop`](https://github.com/Moissanite-Labs/sililoop) | `Apache-2.0` | `0 B`-KV upper-layer loop, `LoopCD-Hidden` + FP32 outlier guard, Double-GS QR Riccati damper, norm-gated halting, and `HYST_2 + ClassLRU(CRF=128) + Monna 2^7` MoE cache. |
-| **4B** | [`Moissanite-Labs/holosphere`](https://github.com/Moissanite-Labs/holosphere) | `Apache-2.0` | Intrinsic $SU(2) \cong S^3$ quaternion transformer, Hillis-Steele holonomy scan, Hopf/Beltrami/Bingham/Monarch-2, and Lean 4 formalizations. |
+| **4B** | [`Moissanite-Labs/holosphere`](https://github.com/Moissanite-Labs/holosphere) | `Apache-2.0` | Intrinsic $SU(2) \cong S^3$ quaternion transformer (`SiliSphere V5`), Hillis-Steele holonomy scan, Hopf/Beltrami/Bingham/Monarch-2, and Lean 4 formalizations. |
 | **5** | [`Moissanite-Labs/silitrain`](https://github.com/Moissanite-Labs/silitrain) | `Apache-2.0` | `0 B` backprop ES (`Plastic_PhiD_QMC`, `D_4`, `LOO-ROLL`), exact prefix hoisting, `+0 B` `FT-PIWL`, functor-adapted valves, calibration gates, and leak-safe eval harness. |
-| **6A** | [`Moissanite-Labs/silisense`](https://github.com/Moissanite-Labs/silisense) | `MIT` | Mode 1/2 privacy airlock, `30 kHz` Razor BER canary, NVML 4-field energy & thermal profiler (`UNCONTROLLED_LAPTOP_NOT_CLAIMED`), and `flock`/`O_NOFOLLOW`/PSI single-loader guard. |
+| **6A** | [`Moissanite-Labs/silisense`](https://github.com/Moissanite-Labs/silisense) | `MIT` | Mode 1/2 privacy airlock, `30 kHz` Razor BER canary, read-only NVML clock-regime telemetry & `<=50us` jitter meter (`UNCONTROLLED_LAPTOP_NOT_CLAIMED`), and `flock`/`O_NOFOLLOW`/PSI single-loader guard. |
 | **6B** | [`Moissanite-Labs/ml-os`](https://github.com/Moissanite-Labs/ml-os) | Unspecified | Adaptive ML workstation safety core, atomic `gpu_lease`, Ring 0/1/2 profile compiler, and Zone-A/Zone-B provenance stamper. |
 | **6C** | [`Moissanite-Labs/weft`](https://github.com/Moissanite-Labs/weft) | `Apache-2.0` | Checked self-adaptation protocol specifications (`frame64` interfaces, invariant gates, and bounded rollback semantics). |
-| **7** | [`Moissanite-Labs/siliqwen`](https://github.com/Moissanite-Labs/siliqwen) | `Apache-2.0` | Flagship runtime for `Qwen2.5-1.5B` -> [`ahrazzle/SiliQwen-1.0`](https://huggingface.co/ahrazzle/SiliQwen-1.0). |
-| **7** | [`Moissanite-Labs/siligemma`](https://github.com/Moissanite-Labs/siligemma) | `Apache-2.0` | Flagship bare-metal `sm_86` Form B runtime for `Gemma-4-E2B-it` -> [`ahrazzle/SiliGemma-2.0`](https://huggingface.co/ahrazzle/SiliGemma-2.0). |
-| **7** | [`Moissanite-Labs/silqing`](https://github.com/Moissanite-Labs/silqing) | `Apache-2.0` | Flagship hybrid GPU+CPU MoE runtime for `Inkling-2-Mini` -> [`ahrazzle/Silqing`](https://huggingface.co/ahrazzle/Silqing). |
-| **8** | [`Moissanite-Labs/silistack`](https://github.com/Moissanite-Labs/silistack) | `Apache-2.0` | Machine-readable [`stack_manifest.json`](stack_manifest.json), topological DAG planner, host doctor, and pinned clone-plan generator. |
+| **7** | [`Moissanite-Labs/siliqwen`](https://github.com/Moissanite-Labs/siliqwen) | `Apache-2.0` | Flagship runtime for `Qwen2.5-1.5B-Instruct` -> [`ahrazzle/SiliQwen-2.0`](https://huggingface.co/ahrazzle/SiliQwen-2.0) (`.slqw`). |
+| **7** | [`Moissanite-Labs/siligemma`](https://github.com/Moissanite-Labs/siligemma) | `Apache-2.0` | Flagship bare-metal `sm_86` Form B runtime for `Gemma-4-E2B-it` -> [`ahrazzle/SiliGemma-2.0`](https://huggingface.co/ahrazzle/SiliGemma-2.0) (`.slgb`). |
+| **7** | [`Moissanite-Labs/silqing`](https://github.com/Moissanite-Labs/silqing) | `Apache-2.0` | Flagship hybrid GPU+CPU MoE runtime for `Inkling-2-Mini` -> [`ahrazzle/Silqing`](https://huggingface.co/ahrazzle/Silqing) (`.slqi`). |
+| **8** | [`Moissanite-Labs/silistack`](https://github.com/Moissanite-Labs/silistack) | `Apache-2.0` | Machine-readable [`stack_manifest.json`](stack_manifest.json), topological DAG planner, host doctor, pinned clone-plan generator, and hardened cross-repo `smoke` runner. |
 
 ---
 
 ## Flagship Hugging Face Collection Mapping
 
-| Model Target | Upstream Base Checkpoint | Public Hugging Face Artifact | Reproduce Plan Command |
-| :--- | :--- | :--- | :--- |
-| **`siliqwen`** | `Qwen/Qwen2.5-1.5B` | [`ahrazzle/SiliQwen-1.0`](https://huggingface.co/ahrazzle/SiliQwen-1.0) | `silistack plan --model siliqwen` |
-| **`siligemma`** | `google/gemma-4-E2B-it` | [`ahrazzle/SiliGemma-2.0`](https://huggingface.co/ahrazzle/SiliGemma-2.0) | `silistack plan --model siligemma` |
-| **`silqing`** | `thinkingmachines/inkling-2-mini` | [`ahrazzle/Silqing`](https://huggingface.co/ahrazzle/Silqing) | `silistack plan --model silqing` |
-| **`holosphere`** | Intrinsic $SU(2)$ `15M` | [`ahrazzle/holosphere-v4-monarch2-sm86-15m`](https://huggingface.co/ahrazzle/holosphere-v4-monarch2-sm86-15m) | `silistack plan --model holosphere` |
+| Model Target | Upstream Base Checkpoint | Public Hugging Face Artifact | Wire Format | Reproduce Plan Command |
+| :--- | :--- | :--- | :---: | :--- |
+| **`siliqwen`** | `Qwen/Qwen2.5-1.5B-Instruct` | [`ahrazzle/SiliQwen-2.0`](https://huggingface.co/ahrazzle/SiliQwen-2.0) | `.slqw` | `silistack plan --model siliqwen` |
+| **`siligemma`** | `google/gemma-4-E2B-it` | [`ahrazzle/SiliGemma-2.0`](https://huggingface.co/ahrazzle/SiliGemma-2.0) | `.slgb` | `silistack plan --model siligemma` |
+| **`silqing`** | `thinkingmachines/Inkling-2-Mini` | [`ahrazzle/Silqing`](https://huggingface.co/ahrazzle/Silqing) | `.slqi` | `silistack plan --model silqing` |
+| **`holosphere`** | Intrinsic $SU(2)$ `15M` | [`ahrazzle/SiliSphere`](https://huggingface.co/ahrazzle/SiliSphere) | `.slhs` | `silistack plan --model holosphere` |
 
-All flagship quantization checkpoints are curated in the public [**`SiliQuant Flagships`**](https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008) Hugging Face collection.
+All four flagship artifacts are curated in the public [**`SiliQuant Flagships`**](https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008) Hugging Face collection.
 
 ---
 
@@ -106,10 +106,16 @@ silistack plan --model siliqwen --json
 silistack plan --model silqing --json
 silistack plan --model holosphere --json
 
-# 3. Emit deterministic pinned git clone + checkout script
+# 3. Run hardened offline smoke verification (0 network calls, deterministic smoke_receipt_sha256)
+silistack smoke --offline --json
+
+# 4. Run pinned shallow-fetch online smoke across live public repos (git fetch --depth 1 <pinned_sha>)
+silistack smoke --online --model siliqwen --json
+
+# 5. Emit deterministic pinned git clone + checkout script
 silistack clone-plan --model siligemma --target-dir ./silistack-workspace --shell
 
-# 4. Run 3x isolated CPU verification suite (-I -B, -I -O -B, -I -B -W error)
+# 6. Run 3x isolated CPU verification suite (-I -B, -I -O -B, -I -B -W error)
 make test-3mode
 make clean
 ```
