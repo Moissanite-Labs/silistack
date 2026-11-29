@@ -1,4 +1,4 @@
-"""Reproducible CPU-only CLI for SiliStack (`doctor`, `plan`, `clone-plan`, `selftest`)."""
+"""Reproducible CPU-only CLI for SiliStack (`doctor`, `plan`, `clone-plan`, `smoke`, `selftest`)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ if str(_REPO_ROOT) not in sys.path:
 
 from silistack import __version__
 from silistack.doctor import run_doctor
-from silistack.errors import DagCycleError, SiliStackError
+from silistack.errors import DagCycleError, SiliStackError, SmokeContractError
 from silistack.manifest import load_manifest, topological_sort_repos
 from silistack.planner import (
     build_clone_plan,
@@ -24,12 +24,13 @@ from silistack.planner import (
     render_clone_script,
     render_plan_text,
 )
+from silistack.smoke import run_smoke, validate_repo_url
 
 SELFTEST_SCHEMA = "silistack.selftest.v1"
 
 
 def run_selftest(manifest_path: Path | None = None) -> dict[str, Any]:
-    """Run deterministic pure-CPU selftest of manifest DAG, 4 model plans, clone plan, and negative controls."""
+    """Run deterministic pure-CPU selftest of manifest DAG, 4 model plans, offline smoke, and negative controls."""
     doc = load_manifest(manifest_path)
     doc_rep = run_doctor(manifest_path=manifest_path)
     if doc_rep["status"] != "PASS":
@@ -41,8 +42,9 @@ def run_selftest(manifest_path: Path | None = None) -> dict[str, Any]:
         model_hashes[model_id] = plan["plan_sha256"]
 
     clone_all = build_clone_plan(doc)
+    smoke_off = run_smoke(manifest_path=manifest_path, mode="offline")
 
-    # Negative controls: cycle detection, dangling edge, unknown model
+    # Negative controls: cycle detection, dangling edge, unknown model, disallowed URL
     neg_codes: list[str] = []
     cyc_doc = {
         "repositories": [
@@ -69,6 +71,12 @@ def run_selftest(manifest_path: Path | None = None) -> dict[str, Any]:
     except SiliStackError as exc:
         neg_codes.append(exc.code)
 
+    try:
+        validate_repo_url("https://example.invalid/untrusted/repo", is_private=False)
+        raise SiliStackError("ERR_SELFTEST", "Disallowed URL should have failed")
+    except SmokeContractError as exc:
+        neg_codes.append(exc.code)
+
     out: dict[str, Any] = {
         "schema": SELFTEST_SCHEMA,
         "version": __version__,
@@ -79,6 +87,7 @@ def run_selftest(manifest_path: Path | None = None) -> dict[str, Any]:
         "repository_count": doc_rep["repository_count"],
         "model_plan_sha256": model_hashes,
         "clone_all_sha256": clone_all["plan_sha256"],
+        "smoke_offline_receipt_sha256": smoke_off["smoke_receipt_sha256"],
         "negative_controls": neg_codes,
     }
     canon = json.dumps(out, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
@@ -94,7 +103,7 @@ class _CliParser(argparse.ArgumentParser):
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _CliParser(
         prog="silistack",
-        description="Moissanite Labs end-to-end LLM stack DAG doctor, model planner, and clone planner.",
+        description="Moissanite Labs end-to-end LLM stack DAG doctor, model planner, clone planner, and smoke runner.",
     )
     parser.add_argument("--version", action="version", version=f"silistack {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -125,7 +134,33 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_clone.add_argument("--manifest", type=Path, default=None, help="Override stack_manifest.json path.")
     p_clone.add_argument("--json", action="store_true", help="Emit canonical JSON output.")
 
-    p_st = sub.add_parser("selftest", help="Run pure-CPU deterministic selftest across manifest and planner.")
+    p_smoke = sub.add_parser(
+        "smoke",
+        help="Run hardened cross-repo DAG, codec-boundary, and pinned-SHA smoke verification.",
+    )
+    mode_group = p_smoke.add_mutually_exclusive_group()
+    mode_group.add_argument(
+        "--offline",
+        action="store_true",
+        help="Run strictly offline contract & optional local workspace verification (default; 0 network calls).",
+    )
+    mode_group.add_argument(
+        "--online",
+        action="store_true",
+        help="Run pinned shallow git fetch (--depth 1 <pinned_sha>) and isolated -I -B probes.",
+    )
+    p_smoke.add_argument(
+        "--model",
+        default=None,
+        help="Optional flagship model filter (siliqwen, siligemma, silqing, holosphere).",
+    )
+    p_smoke.add_argument("--workspace", type=Path, default=None, help="Optional local workspace directory.")
+    p_smoke.add_argument("--manifest", type=Path, default=None, help="Override stack_manifest.json path.")
+    p_smoke.add_argument("--fetch-timeout", type=float, default=60.0, help="Per-repo git fetch timeout in seconds.")
+    p_smoke.add_argument("--check-timeout", type=float, default=30.0, help="Per-layer isolation check timeout in seconds.")
+    p_smoke.add_argument("--json", action="store_true", help="Emit canonical JSON output.")
+
+    p_st = sub.add_parser("selftest", help="Run pure-CPU deterministic selftest across manifest, planner, and smoke.")
     p_st.add_argument("--manifest", type=Path, default=None, help="Override stack_manifest.json path.")
     p_st.add_argument("--json", action="store_true", help="Emit canonical JSON output.")
 
@@ -162,6 +197,28 @@ def main(argv: Sequence[str] | None = None) -> int:
                 sys.stdout.write(json.dumps(cplan, indent=2, sort_keys=True, ensure_ascii=True) + "\n")
             return 0
 
+        if args.command == "smoke":
+            mode = "online" if args.online else "offline"
+            rep = run_smoke(
+                manifest_path=args.manifest,
+                mode=mode,
+                model_id=args.model,
+                workspace_root=args.workspace,
+                fetch_timeout_s=args.fetch_timeout,
+                probe_timeout_s=args.check_timeout,
+            )
+            if args.json:
+                sys.stdout.write(json.dumps(rep, indent=2, sort_keys=True, ensure_ascii=True) + "\n")
+            else:
+                sys.stdout.write(
+                    f"silistack smoke ({rep['mode']}) {rep['status']}: "
+                    f"repos={rep['repository_count']} "
+                    f"codecs={len(rep['codec_boundary_checks'])} "
+                    f"flagships={len(rep['hf_flagship_checks'])} "
+                    f"smoke_receipt_sha256={rep['smoke_receipt_sha256'][:16]}\n"
+                )
+            return 0
+
         if args.command == "selftest":
             st = run_selftest(args.manifest)
             if args.json:
@@ -174,11 +231,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         return 2
     except SiliStackError as exc:
+        code = int(getattr(exc, "exit_code", 2))
         if getattr(args, "json", False):
-            sys.stdout.write(json.dumps({"status": "FAIL", "error": exc.code, "message": exc.message}, sort_keys=True) + "\n")
+            sys.stdout.write(
+                json.dumps({"status": "FAIL", "error": exc.code, "message": exc.message}, sort_keys=True) + "\n"
+            )
         else:
             sys.stderr.write(f"ERROR[{exc.code}]: {exc.message}\n")
-        return 2
+        return code
 
 
 if __name__ == "__main__":

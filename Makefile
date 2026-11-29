@@ -1,13 +1,14 @@
 PYTHON ?= python3
 
-.PHONY: help test test-3mode selftest doctor clean
+.PHONY: help test test-3mode selftest doctor smoke clean
 
 help:
 	@echo "SiliStack targets:"
 	@echo "  make test       Run pure-CPU unit test suite (0 PyTorch, 0 GPU)"
-	@echo "  make test-3mode Run 3x -I isolated parity across tests, doctor, plan, clone-plan, selftest"
+	@echo "  make test-3mode Run 3x -I isolated parity across tests, doctor, plan, clone-plan, smoke --offline, selftest"
 	@echo "  make selftest   Run silistack CLI selftest in isolated CPU mode"
 	@echo "  make doctor     Run silistack doctor manifest and environment verification"
+	@echo "  make smoke      Run silistack hardened offline smoke verification (0 network calls)"
 	@echo "  make clean      Remove build artifacts and Python bytecode caches"
 
 test:
@@ -19,6 +20,9 @@ selftest:
 doctor:
 	CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B silistack/cli.py doctor --json
 
+smoke:
+	CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B silistack/cli.py smoke --offline --json
+
 test-3mode:
 	@set -eu; \
 	out_b="$$(mktemp)"; out_ob="$$(mktemp)"; out_we="$$(mktemp)"; \
@@ -28,7 +32,8 @@ test-3mode:
 		"silistack/cli.py selftest --json" \
 		"silistack/cli.py doctor --json" \
 		"silistack/cli.py plan --model siligemma --json" \
-		"silistack/cli.py clone-plan --model siliqwen --json"; do \
+		"silistack/cli.py clone-plan --model siliqwen --json" \
+		"silistack/cli.py smoke --offline --json"; do \
 		CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B $$pair > "$$out_b"; \
 		CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -O -B $$pair > "$$out_ob"; \
 		CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -I -B -W error $$pair > "$$out_we"; \
