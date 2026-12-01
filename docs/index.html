@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiliStack — the Moissanite Labs inference stack</title>
+<meta name="description" content="Eight layers, one pinned dependency graph: lattice-quantized weights, zero-spill GPU kernels, Lean-verified codegen, recurrent dynamics on the 3-sphere, gradient-free adaptation and silicon telemetry. The open inference stack of Moissanite Labs, explained with its mathematics.">
+<meta name="theme-color" content="#04060d">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://moissanite-labs.github.io/silistack/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SiliStack — inference, rebuilt from the silicon up">
+<meta property="og:description" content="The open inference stack of Moissanite Labs: eight layers, every repository pinned, every layer explained with the mathematics and geometry it runs on.">
+<meta property="og:url" content="https://moissanite-labs.github.io/silistack/">
+<meta property="og:image" content="https://moissanite-labs.github.io/silistack/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com; base-uri 'self'; form-action 'none'; object-src 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2304060d'/%3E%3Cpath d='M16 4l10 6v12l-10 6-10-6V10z' fill='none' stroke='%237dd3fc' stroke-width='1.8'/%3E%3Cpath d='M6 10l10 6 10-6M16 16v12' fill='none' stroke='%23c4b5fd' stroke-width='1.4'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%236ee7b7'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" integrity="sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV" crossorigin="anonymous">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="modulepreload" href="assets/js/lib/kit.js">
+<link rel="modulepreload" href="assets/js/stack.js">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="SiliStack home">
+      <svg viewBox="0 0 34 34" aria-hidden="true">
+        <defs><linearGradient id="bg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#a78bfa"/><stop offset=".35" stop-color="#60a5fa"/><stop offset=".6" stop-color="#34d399"/><stop offset=".8" stop-color="#facc15"/><stop offset="1" stop-color="#fb7185"/></linearGradient></defs>
+        <path d="M17 3l12 7v14l-12 7-12-7V10z" fill="#0a0f1c" stroke="url(#bg)" stroke-width="1.6"/>
+        <path d="M5 10l12 7 12-7M17 17v14" fill="none" stroke="url(#bg)" stroke-width="1.1" opacity=".75"/>
+        <circle cx="17" cy="17" r="2.2" fill="#f1f5ff"/>
+      </svg>
+      <span>
+        <span class="brand-name">SiliStack</span><br>
+        <span class="brand-sub">Moissanite Labs · inference stack</span>
+      </span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
+    </button>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="#stack" data-group="stack">Stack map</a></li>
+      <li><a href="#layer-1" data-group="layers">Layers</a></li>
+      <li><a href="#layer-7" data-group="flagships">Flagships</a></li>
+      <li><a href="#layer-8" data-group="reproduce">Reproduce</a></li>
+      <li><a href="#math" data-group="math">Mathematics</a></li>
+    </ul>
+    <a class="nav-cta" href="https://github.com/Moissanite-Labs/silistack" rel="noopener">
+      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .2a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 8 .2z"/></svg>
+      Moissanite-Labs/silistack
+    </a>
+  </div>
+</header>
+
+<ul class="rail" aria-label="Stack layers">
+  <li><a href="#layer-1" style="--c:var(--l1)">L1 tokens</a></li>
+  <li><a href="#layer-2" style="--c:var(--l2)">L2 lattice</a></li>
+  <li><a href="#layer-3" style="--c:var(--l3)">L3 kernels</a></li>
+  <li><a href="#layer-4" style="--c:var(--l4)">L4 dynamics</a></li>
+  <li><a href="#layer-5" style="--c:var(--l5)">L5 adaptation</a></li>
+  <li><a href="#layer-6" style="--c:var(--l6)">L6 telemetry</a></li>
+  <li><a href="#layer-7" style="--c:var(--l7)">L7 flagships</a></li>
+  <li><a href="#layer-8" style="--c:var(--l8)">L8 manifest</a></li>
+</ul>
+
+<main id="main">
+<section class="hero" id="top">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <div class="pill" style="--accent:#7dd3fc"><span class="dot"></span>Moissanite Labs <span class="sep">|</span> open inference stack <span class="sep">|</span> <span data-m="layer-count">8</span> layers · one pinned graph</div>
+        <h1>Inference, rebuilt from the <span class="spectral">silicon up.</span></h1>
+        <p class="hero-lede">SiliStack is the map of everything Moissanite Labs is building so that capable language models run on far less: weights rounded onto error-correcting lattices, GPU kernels that never spill a register, code generators whose output is proved in Lean, recurrent dynamics on the 3-sphere, adaptation without backpropagation, and telemetry down at the silicon. Eight layers. Each one re-derives a piece of inference from mathematics instead of brute force.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#stack">Open the stack map
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+          <a class="btn" href="#layer-1">Climb it layer by layer</a>
+          <a class="btn" href="#math">See the mathematics</a>
+        </div>
+      </div>
+      <div class="hero-stage" id="hero-stage">
+        <ul class="hero-legend" aria-label="Layers of the stack, top to bottom">
+          <li><a href="#layer-1" data-tier="1" style="--c:var(--l1)">01 tokens</a></li>
+          <li><a href="#layer-2" data-tier="2" style="--c:var(--l2)">02 lattice</a></li>
+          <li><a href="#layer-3" data-tier="3" style="--c:var(--l3)">03 kernels</a></li>
+          <li><a href="#layer-4" data-tier="4" style="--c:var(--l4)">04 dynamics</a></li>
+          <li><a href="#layer-5" data-tier="5" style="--c:var(--l5)">05 adaptation</a></li>
+          <li><a href="#layer-6" data-tier="6" style="--c:var(--l6)">06 telemetry</a></li>
+          <li><a href="#layer-7" data-tier="7" style="--c:var(--l7)">07 flagships</a></li>
+          <li><a href="#layer-8" data-tier="8" style="--c:var(--l8)">08 manifest</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat" style="--c:var(--l2)"><div class="stat-k">Layers</div><div class="stat-v" data-m="layer-count">8</div><div class="stat-d">tokenizer contracts → reproducible manifest</div></div>
+      <div class="stat" style="--c:var(--l3)"><div class="stat-k">Public repositories</div><div class="stat-v" data-m="repo-count">14</div><div class="stat-d">each pinned to one commit, one job each</div></div>
+      <div class="stat" style="--c:var(--l4)"><div class="stat-k">Dependency edges</div><div class="stat-v" data-m="edge-count">33</div><div class="stat-d">acyclic · checked fail-closed in CI</div></div>
+      <div class="stat" style="--c:var(--l7)"><div class="stat-k">Flagship models</div><div class="stat-v" data-m="model-count">4</div><div class="stat-d">each with a hashed, replayable build plan</div></div>
+    </div>
+  </div>
+</section>
+<section class="section" id="mission" style="--accent:#7dd3fc">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div class="eyebrow">Why this exists</div>
+      <h2>Intelligence is becoming infrastructure. Its price is set at inference.</h2>
+      <p>A model is trained once. It is <em>run</em> every time anyone, anywhere, asks it something. That makes inference the place where intelligence meets physics: bytes moved per token, joules per answer, registers per kernel. Make that step radically cheaper and capable models stop being a datacentre privilege. They run where people already are — on a laptop GPU, on last-generation silicon, on the hardware a school, a clinic or a small lab already owns.</p>
+      <p>That is the bet behind this stack: the next order of magnitude will not come from bigger machines. It will come from better mathematics, carried all the way down to the instruction stream.</p>
+    </div>
+    <div class="mission">
+      <article class="reveal" style="--accent:var(--l2)">
+        <div class="num">01 — GEOMETRY OVER BRUTE FORCE</div>
+        <h3>Put the structure where the waste is</h3>
+        <p>Weights live on lattices, hidden states on spheres, errors inside codes. When the geometry is right, compression, robustness and speed stop trading against each other, because they fall out of the same object.</p>
+      </article>
+      <article class="reveal" style="--accent:var(--l4)">
+        <div class="num">02 — PROOF OVER PROMISE</div>
+        <h3>Every claim carries its receipt</h3>
+        <p>Kernels ship with assembler-level receipts. Code generators ship with machine-checked theorems. Measurements ship with their conditions and with the things they explicitly do <em>not</em> claim. What is not verified is labelled as such.</p>
+      </article>
+      <article class="reveal" style="--accent:var(--l7)">
+        <div class="num">03 — ONE GRAPH, FULLY PINNED</div>
+        <h3>Small parts, exact joins</h3>
+        <p>Each layer is a small public repository with one job and no overlap, joined by an acyclic dependency graph. Any flagship can be rebuilt from a plan whose hash you can recompute — including right here, in this page.</p>
+      </article>
+    </div>
+  </div>
+</section>
+<section class="section" id="stack" data-spy="stack" style="--accent:var(--l8)">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div class="eyebrow">The stack map</div>
+      <h2>Thirteen moving parts. One direction of dependence.</h2>
+      <p>This graph is not an illustration. It is drawn from <code>stack_manifest.json</code>, the same file the <code>silistack</code> CLI validates. Pick a flagship and the page computes its exact dependency closure, the order to build it in, and the SHA-256 of the resulting plan — with the same canonical encoding the CLI uses, so the digests match byte for byte.</p>
+    </div>
+    <div id="stack-map" class="reveal" data-viz="dag" data-manifest>
+      <p class="viz-status">Loading <code>stack_manifest.json</code>…</p>
+    </div>
+    <noscript><p class="viz-status">The interactive map needs JavaScript. The same graph is in the <a class="link ext" href="https://github.com/Moissanite-Labs/silistack#end-to-end-stack-architecture-dag">README</a>.</p></noscript>
+  </div>
+</section>
+<!-- missing partial: layer-1 -->
+<!-- missing partial: layer-2 -->
+<!-- missing partial: layer-3 -->
+<!-- missing partial: layer-4 -->
+<!-- missing partial: layer-5 -->
+<!-- missing partial: layer-6 -->
+<!-- missing partial: layer-7 -->
+<section class="section layer" id="layer-8" data-spy="reproduce" style="--accent:var(--l8)">
+  <div class="wrap">
+    <header class="layer-head reveal">
+      <div class="layer-num" aria-hidden="true">08</div>
+      <div>
+        <div class="eyebrow">Layer 8 · Manifest &amp; reproducibility</div>
+        <h2>One manifest. Every commit pinned. Every plan hashed.</h2>
+        <p class="layer-lede">The top layer is deliberately boring software. <code>silistack</code> is a standard-library Python package with no dependencies whose only job is to make the seven layers beneath it checkable: which repositories, at which commits, in which order, verified by which commands. It never builds or downloads anything on its own. It tells you exactly what to do, and gives you a digest to prove you did the same thing as everyone else.</p>
+        <div class="repo-chips">
+          <a class="repo-chip" href="https://github.com/Moissanite-Labs/silistack" rel="noopener">silistack <span class="meta">Apache-2.0 · manifest <span data-m="manifest-sha">…</span></span></a>
+        </div>
+      </div>
+    </header>
+
+    <div class="split reveal">
+      <div>
+        <div class="sub-head"><div class="eyebrow">How it stays honest</div><h3>Refuse first, plan second</h3></div>
+        <ol class="moves">
+          <li class="move"><span class="tag">Loader</span><h4>A manifest it cannot prove sound is not read</h4><p>The file is opened through a no-follow directory walk and rejected if it is a symlink, carries a byte-order mark or CRLF line endings, repeats a JSON key, contains <code>NaN</code> or <code>Infinity</code>, or exceeds 2 MiB.</p></li>
+          <li class="move"><span class="tag">Graph</span><h4>Deterministic order, typed failures</h4><p>Kahn’s algorithm with a <span class="tex-i">(\text{layer},\ \text{id})</span> tie-break gives one canonical build order. Self-loops, edges to unknown repositories and cycles each raise their own error code instead of producing a partial plan.</p></li>
+          <li class="move"><span class="tag">Plans</span><h4>Exact closure per flagship</h4><p>For a model, the planner walks <code>depends_on</code> from its runtime repository, keeps the topological order, attaches the per-layer verification commands and contracts, and hashes the canonical JSON.</p></li>
+          <li class="move"><span class="tag">Clone plans</span><h4>It prints; it never executes</h4><p><code>clone-plan</code> emits <code>git clone</code> and <code>checkout --detach &lt;sha&gt;</code> lines for a workspace path that is checked for traversal and shell metacharacters. Running them is your decision.</p></li>
+          <li class="move"><span class="tag">Parity</span><h4>Three interpreter modes, byte-identical</h4><p>The test suite, doctor, plans and selftest run under <code>python -I -B</code>, <code>-I -O -B</code> and <code>-I -B -W error</code>; the outputs are compared with <code>cmp</code>. This page adds a fourth witness: the same digests, recomputed in JavaScript.</p></li>
+        </ol>
+      </div>
+      <div>
+        <figure class="instrument">
+          <div class="instrument-bar"><span class="lamp"></span><span class="title">Tamper lab</span><span>validator + SHA-256</span><span class="kind exact">exact</span></div>
+          <div class="viz" data-viz="tamper" data-manifest><p class="viz-status">Loading manifest…</p></div>
+          <figcaption class="instrument-note">Each button edits a private in-memory copy of the live manifest, then runs a JavaScript port of the CLI’s validator and planner on it. Digests are real SHA-256 over the canonical encoding; changed hex digits are highlighted.</figcaption>
+        </figure>
+        <pre class="codeblock" style="margin-top:16px" aria-label="Quickstart commands"><span class="c"># Python 3.11+, standard library only</span>
+<span class="p">$ </span>git clone https://github.com/Moissanite-Labs/silistack.git &amp;&amp; cd silistack
+<span class="p">$ </span>python3 -m pip install --no-build-isolation --no-deps -e .
+
+<span class="p">$ </span>silistack doctor --json            <span class="c"># manifest, DAG, host tooling</span>
+<span class="p">$ </span>silistack plan --model siligemma   <span class="c"># closure, stages, plan SHA-256</span>
+<span class="p">$ </span>silistack clone-plan --model siligemma --shell
+<span class="p">$ </span>make test-3mode                    <span class="c"># 3 interpreter modes, cmp'd</span></pre>
+      </div>
+    </div>
+
+    <div class="math-row reveal">
+      <article class="math-card"><h4>Topological order</h4><div class="tex">(u \to v) \in E \;\Longrightarrow\; \pi(u) &lt; \pi(v)</div><p>Every repository appears after everything it depends on. Ties are broken by layer index, then name, so <span class="tex-i">\pi</span> is unique for a given manifest.</p></article>
+      <article class="math-card"><h4>Dependency closure</h4><div class="tex">C(m) = \{\, r \;:\; \mathrm{runtime}(m) \to^{*} r \,\}</div><p>The set of repositories reachable from a flagship’s runtime (and companions) along <code>depends_on</code>. That set, in order <span class="tex-i">\pi</span>, is the build plan.</p></article>
+      <article class="math-card"><h4>Plan digest</h4><div class="tex">h(P) = \operatorname{SHA\text{-}256}\!\big(\operatorname{canon}(P)\big)</div><p><span class="tex-i">\operatorname{canon}</span> is JSON with sorted keys, no whitespace and ASCII-only escapes: one byte string per plan, so two people can compare 64 hex digits instead of trusting each other.</p></article>
+    </div>
+
+    <div class="facts reveal">
+      <div class="fact"><div class="fact-v">0</div><div class="fact-k">runtime dependencies</div><div class="fact-c">Python ≥ 3.11 standard library · <code>dependencies = []</code></div></div>
+      <div class="fact"><div class="fact-v" data-m="component-count">13</div><div class="fact-k">commits pinned by full 40-hex SHA</div><div class="fact-c">private repositories are refused by the validator</div></div>
+      <div class="fact"><div class="fact-v">3 + 1</div><div class="fact-k">independent runs that must agree</div><div class="fact-c">three CPython modes compared with <code>cmp</code>, plus this page’s JavaScript port</div></div>
+      <div class="fact"><div class="fact-v" data-m="model-count">4</div><div class="fact-k">flagship plans, each with a SHA-256</div><div class="fact-c">manifest digest <span data-m="manifest-sha">…</span></div></div>
+    </div>
+
+    <div class="status reveal">
+      <div class="status-k">Honest status</div>
+      <ul>
+        <li>SiliStack verifies and plans; it does not compile kernels, download weights or run models. Those steps live in the layer repositories and need their hardware.</li>
+        <li>The manifest records each repository’s licence as declared upstream, including one still marked <code>NOASSERTION</code>.</li>
+        <li>A pinned commit proves <em>which</em> code was meant, not that it does what it says. That is what the per-layer tests, receipts and proofs are for.</li>
+      </ul>
+    </div>
+    <div class="layer-links reveal">
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/silistack" rel="noopener">Repository</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/silistack/blob/main/stack_manifest.json" rel="noopener">stack_manifest.json</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/silistack/issues/1" rel="noopener">Breakthrough tracker</a>
+    </div>
+  </div>
+</section>
+<!-- missing partial: math -->
+<section class="section" id="next" style="--accent:#7dd3fc">
+  <div class="wrap">
+    <div class="section-head reveal" style="max-width:900px">
+      <div class="eyebrow">Where this goes</div>
+      <h2>The next order of magnitude is <span class="spectral">mathematical.</span></h2>
+      <p>Every layer above started from the same question: what is the exact structure of this problem, and what is the least silicon that respects it? The answers so far are a code that corrects itself, a kernel with nothing to spill, a proof instead of a test, a sphere instead of a cache. None of them needed a bigger machine.</p>
+      <p>The stack is open, pinned and small enough to read. Break it, measure it, replace a layer with a better one. That is how inference gets cheap enough to belong to everyone.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary ext" href="https://github.com/Moissanite-Labs" rel="noopener">Moissanite Labs on GitHub</a>
+        <a class="btn ext" href="https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008" rel="noopener">Flagship models on Hugging Face</a>
+        <a class="btn" href="#stack">Back to the stack map</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <h4>SiliStack</h4>
+        <p>The umbrella manifest, dependency planner and host doctor for the Moissanite Labs open inference stack. Apache-2.0.</p>
+      </div>
+      <div>
+        <h4>Layers</h4>
+        <ul>
+          <li><a href="https://github.com/Moissanite-Labs/silitok" rel="noopener">silitok</a> · <a href="https://github.com/Moissanite-Labs/siliquant" rel="noopener">siliquant</a></li>
+          <li><a href="https://github.com/Moissanite-Labs/silikernels" rel="noopener">silikernels</a> · <a href="https://github.com/Moissanite-Labs/holoemit" rel="noopener">holoemit</a></li>
+          <li><a href="https://github.com/Moissanite-Labs/sililoop" rel="noopener">sililoop</a> · <a href="https://github.com/Moissanite-Labs/holosphere" rel="noopener">holosphere</a></li>
+          <li><a href="https://github.com/Moissanite-Labs/silitrain" rel="noopener">silitrain</a></li>
+          <li><a href="https://github.com/Moissanite-Labs/silisense" rel="noopener">silisense</a> · <a href="https://github.com/Moissanite-Labs/ml-os" rel="noopener">ml-os</a> · <a href="https://github.com/Moissanite-Labs/weft" rel="noopener">weft</a></li>
+          <li><a href="https://github.com/Moissanite-Labs/siliqwen" rel="noopener">siliqwen</a> · <a href="https://github.com/Moissanite-Labs/siligemma" rel="noopener">siligemma</a> · <a href="https://github.com/Moissanite-Labs/silqing" rel="noopener">silqing</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Layer sites</h4>
+        <ul>
+          <li><a class="ext" href="https://moissanite-labs.github.io/siliquant/" rel="noopener">Siliquant working paper</a></li>
+          <li><a class="ext" href="https://moissanite-labs.github.io/silikernels/" rel="noopener">SiliKernels foundry</a></li>
+          <li><a class="ext" href="https://moissanite-labs.github.io/holosphere/" rel="noopener">HoloSphere studio</a></li>
+          <li><a class="ext" href="https://moissanite-labs.github.io/silisense/" rel="noopener">SiliSense</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Releases</h4>
+        <ul>
+          <li><a class="ext" href="https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008" rel="noopener">SiliQuant Flagships</a></li>
+          <li><a class="ext" href="https://huggingface.co/ahrazzle/SiliQwen-1.0" rel="noopener">SiliQwen 1.0</a></li>
+          <li><a class="ext" href="https://huggingface.co/ahrazzle/SiliGemma-2.0" rel="noopener">SiliGemma 2.0</a></li>
+          <li><a class="ext" href="https://huggingface.co/ahrazzle/Silqing" rel="noopener">Silqing</a></li>
+          <li><a class="ext" href="https://huggingface.co/ahrazzle/holosphere-v4-monarch2-sm86-15m" rel="noopener">HoloSphere 15M</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="fine">The instruments on this page are small simulations written to explain a mechanism; each is labelled as exact arithmetic or as an illustration. Measured figures are quoted with their conditions and link to the repository that produced them. Graph, pins and plan digests are read live from <code>stack_manifest.json</code> (digest <span data-m="manifest-sha-full">…</span>). Every random number on this page comes from a seeded generator, so what you see is what everyone sees.</p>
+  </div>
+</footer>
+<script type="module" src="assets/js/main.js"></script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 <p align="center">
+  <a href="https://moissanite-labs.github.io/silistack/">Stack Explorer (Pages)</a> |
   <a href="https://github.com/Moissanite-Labs/silistack">GitHub</a> |
   <a href="https://github.com/Moissanite-Labs/silistack/issues/1">Breakthrough Tracker</a> |
   <a href="https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008">SiliQuant Flagships (HF)</a> |
@@ -10,6 +11,8 @@
 **SiliStack** is the top-level reproducibility manifest, dependency DAG planner, and host readiness verifier for the **Moissanite Labs** open-source LLM quantization, verified silicon kernel, recurrent dynamics, zero-backprop adaptation, and telemetry stack.
 
 Every layer in the stack lives in a clean, non-overlapping public repository (`isPrivate == false`), connected by an acyclic dependency DAG from tokenizer invariants all the way to bare-metal Ampere `sm_86` + Intel `AVX-512` flagship runtimes and public Hugging Face releases.
+
+> **Interactive tour:** [moissanite-labs.github.io/silistack](https://moissanite-labs.github.io/silistack/) walks the stack layer by layer, with the mathematics and geometry behind each one and a live dependency map drawn from [`stack_manifest.json`](stack_manifest.json).
 
 ---
 
@@ -112,6 +115,21 @@ silistack clone-plan --model siligemma --target-dir ./silistack-workspace --shel
 # 4. Run 3x isolated CPU verification suite (-I -B, -I -O -B, -I -B -W error)
 make test-3mode
 make clean
+```
+
+---
+
+## Stack Explorer (GitHub Pages)
+
+The site under [`docs/`](docs/) is a static page with no build step and no framework. It reads `stack_manifest.json` at runtime, so the dependency map, pinned commits, licences, and flagship plans it shows are always the ones in this repository.
+
+- [`docs/assets/js/stack.js`](docs/assets/js/stack.js) is a browser port of the manifest validator and planner. [`tests/site_parity.mjs`](tests/site_parity.mjs) checks that it reproduces the CLI's manifest, plan, and clone-plan SHA-256 digests byte for byte.
+- [`.github/workflows/pages.yml`](.github/workflows/pages.yml) runs that parity check, stages `docs/` plus the manifest, and deploys with GitHub Actions (repository **Settings -> Pages -> Source: GitHub Actions**).
+- Interactive instruments are labelled as exact arithmetic or as illustrations, and draw every random number from a seeded generator.
+
+```bash
+make test-site    # browser planner vs CLI digests (needs node >= 18)
+make site-serve   # stage into _site/ and serve on http://127.0.0.1:8000
 ```
 
 ---

@@ -93,3 +93,9 @@ jobs:
           silistack selftest --json > /tmp/ss_self.json
           rm -f /tmp/ss_doc.json /tmp/ss_qwen.json /tmp/ss_gemma.json /tmp/ss_qing.json /tmp/ss_holo.json /tmp/ss_clone.sh /tmp/ss_self.json
           echo "SILISTACK_CI_3X_PARITY_PASS=1"
+
+      - name: Pages site planner reproduces the CLI digests
+        env:
+          CUDA_VISIBLE_DEVICES: ""
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: node tests/site_parity.mjs

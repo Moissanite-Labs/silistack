@@ -22,3 +22,4 @@ dist/
 .venv/
 venv/
 silistack-workspace/
+_site/
