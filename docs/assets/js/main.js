@@ -145,30 +145,29 @@ const vizWatcher = new IntersectionObserver(
 );
 $$('[data-viz]:not([data-manifest])').forEach((n) => vizWatcher.observe(n));
 
-// Hero crystal + legend wiring.
+// Hero: the point cloud and its legend. Hovering or focusing a legend entry holds that layer's
+// formation; the entry of whichever formation is showing is lit.
 const heroStage = $('#hero-stage');
-if (heroStage) {
-  import('./viz/hero.js')
-    .then((mod) => {
-      const api = mod.default(heroStage);
-      $$('.hero-legend a').forEach((a) => {
-        const k = Number(a.dataset.tier) - 1;
-        const on = () => {
-          api.setHot(k);
-          a.classList.add('hot');
-        };
-        const off = () => {
-          api.setHot(-1);
-          a.classList.remove('hot');
-        };
-        a.addEventListener('pointerenter', on);
-        a.addEventListener('focus', on);
-        a.addEventListener('pointerleave', off);
-        a.addEventListener('blur', off);
-      });
-    })
-    .catch((err) => console.error('[silistack] hero failed', err));
-}
+const heroReady = heroStage
+  ? import('./viz/hero.js')
+      .then((mod) => {
+        const api = mod.default(heroStage);
+        const entries = $$('.hero-legend a');
+        api.onChange((k) => entries.forEach((a) => a.classList.toggle('hot', Number(a.dataset.tier) === k)));
+        entries.forEach((a) => {
+          const k = Number(a.dataset.tier) - 1;
+          a.addEventListener('pointerenter', () => api.setHot(k));
+          a.addEventListener('focus', () => api.setHot(k));
+          a.addEventListener('pointerleave', () => api.setHot(-1));
+          a.addEventListener('blur', () => api.setHot(-1));
+        });
+        return api;
+      })
+      .catch((err) => {
+        console.error('[silistack] hero failed', err);
+        return null;
+      })
+  : Promise.resolve(null);
 
 // ── Manifest-driven content ──────────────────────────────────────────────────────────
 function fillManifest(doc, sha) {
@@ -203,6 +202,7 @@ async function boot() {
     const { doc } = await loadManifest();
     const sha = await manifestSha256(doc);
     const { layerNames } = fillManifest(doc, sha);
+    heroReady.then((hero) => hero && hero.setManifest(doc));
     for (const host of hosts) {
       await mountViz(host, { doc, layerNames, colors: LAYER_COLORS });
       $$('.reveal', host).forEach((n) => revealer.observe(n));

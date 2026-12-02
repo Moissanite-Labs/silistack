@@ -146,13 +146,13 @@
     <noscript><p class="viz-status">The interactive map needs JavaScript. The same graph is in the <a class="link ext" href="https://github.com/Moissanite-Labs/silistack#end-to-end-stack-architecture-dag">README</a>.</p></noscript>
   </div>
 </section>
-<!-- missing partial: layer-1 -->
-<!-- missing partial: layer-2 -->
-<!-- missing partial: layer-3 -->
-<!-- missing partial: layer-4 -->
-<!-- missing partial: layer-5 -->
-<!-- missing partial: layer-6 -->
-<!-- missing partial: layer-7 -->
+<!-- section layer-1 is still being written -->
+<!-- section layer-2 is still being written -->
+<!-- section layer-3 is still being written -->
+<!-- section layer-4 is still being written -->
+<!-- section layer-5 is still being written -->
+<!-- section layer-6 is still being written -->
+<!-- section layer-7 is still being written -->
 <section class="section layer" id="layer-8" data-spy="reproduce" style="--accent:var(--l8)">
   <div class="wrap">
     <header class="layer-head reveal">
@@ -223,7 +223,152 @@
     </div>
   </div>
 </section>
-<!-- missing partial: math -->
+<section class="section" id="math" data-spy="math" style="--accent:#7dd3fc">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div class="eyebrow">The mathematics, in one place</div>
+      <h2>Fifteen objects the whole stack is built from.</h2>
+      <p>The same few structures keep reappearing at different layers: one error-correcting code shows up in the weights, the kernels, the telemetry and the compiler proofs; one rotation shows up in quantization, in the KV cache and in the vocabulary head. Each tile below draws the real object, not a picture of it: the actual parity-check matrix, the actual codebook levels, actual Hopf fibres.</p>
+    </div>
+    <div class="atlas" data-viz="atlas">
+      <article class="atlas-card reveal" style="--c:var(--l2)">
+        <canvas data-glyph="hamming" role="img" aria-label="The 5 by 16 parity-check matrix of the extended Hamming code; a single flipped bit sweeps across and its syndrome lights that column."></canvas>
+        <div class="atlas-body">
+          <h3>Extended Hamming code [16, 11, 4]</h3>
+          <div class="tex">s = \bigoplus_{j\,:\,c_j = 1} (j \mid 16)</div>
+          <p>Sixteen bits, eleven of them free. The syndrome <span class="tex-i">s</span> is the XOR of the 5-bit labels of the set bits: zero for the 2,048 codewords, and for a single flipped bit it spells out that bit’s position.</p>
+          <div class="where"><a href="#layer-2">L2 weights</a> · <a href="#layer-3">L3 kernels &amp; proofs</a> · <a href="#layer-6">L6 canary</a></div>
+        </div>
+      </article>
+      <article class="atlas-card reveal" style="--c:var(--l2)">
+        <canvas data-glyph="lattice" role="img" aria-label="A two-dimensional lattice of integer points with even coordinate sum; a moving point is joined to its nearest lattice point inside that point's diamond-shaped cell."></canvas>
+        <div class="atlas-body">
+          <h3>A code turned into a lattice</h3>
+          <div class="tex">A_{16} = C_{[16,11,4]} + 2\,\mathbb{Z}^{16}</div>
+          <p>Integer vectors whose parities form a codeword. Rounding to the nearest such point quantizes sixteen weights at once. Drawn here in two dimensions with the parity code <span class="tex-i">[2,1,2]</span>; the real lattice has 2,272 nearest neighbours.</p>
+          <div class="where"><a href="#layer-2">L2 quantization</a> · <a href="#layer-5">L5 lattice-preserving updates</a></div>
+        </div>
+      </article>
+      <article class="atlas-card reveal" style="--c:var(--l2)">
+        <canvas data-glyph="shells" role="img" aria-label="Concentric shells of lattice points; a dashed ball boundary grows and shrinks, lighting the shells inside it."></canvas>
+        <div class="atlas-body">
+          <h3>A ball of lattice points</h3>
+          <div class="tex">\#\{\, y \in \Lambda : \lVert y \rVert^2 \le R^2 \,\} \;\le\; 2^{\,b}</div>
+          <p>The codebook is every lattice point inside a ball. Count the points shell by shell, exactly, and the largest radius that still fits in <span class="tex-i">b</span> bits is the budget: 136 bits for 32 weights gives <span class="tex-i">R^2 = 1207</span>.</p>
+          <div class="where"><a href="#layer-2">L2 bit accounting</a></div>
+        </div>
+      </article>
+      <article class="atlas-card reveal" style="--c:var(--l3)">
+        <canvas data-glyph="hadamard" role="img" aria-label="The 16 by 16 Sylvester Hadamard matrix as a grid of plus and minus cells, one row highlighted at a time."></canvas>
+        <div class="atlas-body">
+          <h3>Hadamard rotations</h3>
+          <div class="tex">H_{2n} = \begin{pmatrix} H_n &amp; H_n \\ H_n &amp; -H_n \end{pmatrix}, \quad H_n H_n^{\top} = n I</div>
+          <p>An orthogonal rotation made only of additions and sign flips. It spreads a spike evenly over every coordinate before rounding, and it runs as register butterflies with no multiplies.</p>
+          <div class="where"><a href="#layer-2">L2 block turns</a> · <a href="#layer-3">L3 butterflies</a> · <a href="#layer-7">L7 KV cache</a></div>
+        </div>
+      </article>
+      <article class="atlas-card reveal" style="--c:var(--l3)">
+        <canvas data-glyph="limbs" role="img" aria-label="A 22-bit integer split into three signed byte limbs that recombine exactly."></canvas>
+        <div class="atlas-body">
+          <h3>Three-limb integers</h3>
+          <div class="tex">q = 2^{14} q_{\mathrm{hi}} + 2^{7} q_{\mathrm{md}} + q_{\mathrm{lo}}</div>
+          <p>A 22-bit activation carried as three signed bytes, so hardware built for 8-bit dot products computes a wide integer dot product exactly. The only rounding left is the one that made <span class="tex-i">q</span>.</p>
+          <div class="where"><a href="#layer-3">L3 integer kernels</a> · <a href="#layer-7">L7 engines</a></div>
+        </div>
+      </article>
+      <article class="atlas-card reveal" style="--c:var(--l4)">
+        <canvas data-glyph="quaternion" role="img" aria-label="An orthonormal frame rotated by a product of two unit quaternions; the norm of the product stays exactly one."></canvas>
+        <div class="atlas-body">
+          <h3>Unit quaternions</h3>
+          <div class="tex">\lVert p \otimes q \rVert = \lVert p \rVert\,\lVert q \rVert</div>
+          <p>Four numbers, one rotation, one 128-bit register quad. Products of unit quaternions stay on the 3-sphere, and the product is associative, which is what lets a chain of rotations be computed in parallel.</p>
+          <div class="where"><a href="#layer-4">L4 HoloSphere</a></div>
+        </div>
+      </article>
+      <article class="atlas-card reveal" style="--c:var(--l4)">
+        <canvas data-glyph="hopf" role="img" aria-label="Three families of linked circles: Hopf fibres of the 3-sphere in stereographic projection."></canvas>
+        <div class="atlas-body">
+          <h3>The Hopf fibration</h3>
+          <div class="tex">h(q) = q\,\mathbf{i}\,\bar{q}, \quad h\big(q\,e^{\mathbf{i}\psi}\big) = h(q)</div>
+          <p>The 3-sphere is a bundle of circles over an ordinary sphere. Sliding along a circle changes a phase and nothing else, which makes the fibre a natural clock for a loop that revisits the same weights.</p>
+          <div class="where"><a href="#layer-4">L4 residual &amp; loop clock</a></div>
+        </div>
+      </article>
+      <article class="atlas-card reveal" style="--c:var(--l4)">
+        <canvas data-glyph="scan" role="img" aria-label="An eight-lane Hillis-Steele prefix scan: three rounds, each lane combining with the lane a power of two to its left."></canvas>
+        <div class="atlas-body">
+          <h3>Parallel prefix scan</h3>
+          <div class="tex">x^{(k+1)}_i = x^{(k)}_{i-2^k} \otimes x^{(k)}_i</div>
+          <p>After round <span class="tex-i">k</span> every lane holds the product of its last <span class="tex-i">2^k</span> steps. Five rounds of register shuffles give all 32 running products of a GPU warp, in order, without touching memory.</p>
+          <div class="where"><a href="#layer-4">L4 holonomy scan</a></div>
+        </div>
+      </article>
+      <article class="atlas-card reveal" style="--c:var(--l4)">
+        <canvas data-glyph="cayley" role="img" aria-label="A point on a line mapped rationally onto a circle; however far the point moves, its image never reaches the marked antipode."></canvas>
+        <div class="atlas-body">
+          <h3>The rational Cayley map</h3>
+          <div class="tex">\mathrm{Cay}(\omega) = \frac{\big(1 - \lVert\omega\rVert^2,\; 2\,\omega\big)}{1 + \lVert\omega\rVert^2}</div>
+          <p>A rotation from three numbers with one reciprocal and no sine or cosine, exactly unit by <span class="tex-i">(1-r^2)^2 + 4r^2 = (1+r^2)^2</span>. Keep <span class="tex-i">\lVert\omega\rVert &lt; 1</span> and it can never flip to the antipode.</p>
+          <div class="where"><a href="#layer-4">L4 rotations &amp; loop clock</a></div>
+        </div>
+      </article>
+      <article class="atlas-card reveal" style="--c:var(--l4)">
+        <canvas data-glyph="orbit" role="img" aria-label="Successive loop states joined by steps that shrink by a ratio rho; the path turns red when rho exceeds 0.618."></canvas>
+        <div class="atlas-body">
+          <h3>A contraction gate</h3>
+          <div class="tex">\hat\rho_p = \frac{\lVert h_p - h_{p-1} \rVert}{\lVert h_{p-1} - h_{p-2} \rVert} \;&lt;\; \frac{\sqrt{5}-1}{2}</div>
+          <p>Re-running layers is only safe if each pass moves the state less than the one before. The loop is accepted only while that ratio stays under the golden-ratio conjugate, 0.618.</p>
+          <div class="where"><a href="#layer-4">L4 loop stability</a> · <a href="#layer-5">L5 calibration</a></div>
+        </div>
+      </article>
+      <article class="atlas-card reveal" style="--c:var(--l5)">
+        <canvas data-glyph="es" role="img" aria-label="Pairs of opposite probe points around a parameter on a contour map; the pairs' reward differences add up to an ascent direction."></canvas>
+        <div class="atlas-body">
+          <h3>A gradient from forward passes</h3>
+          <div class="tex">\hat g = \frac{1}{2\sigma P} \sum_{p=1}^{P} \big(r_p^{+} - r_p^{-}\big)\,\varepsilon_p</div>
+          <p>Probe each direction <span class="tex-i">\varepsilon_p</span> at <span class="tex-i">+\sigma</span> and <span class="tex-i">-\sigma</span>; the difference in reward weights the direction. No activations stored, no backward pass, and it works on weights that are not real numbers.</p>
+          <div class="where"><a href="#layer-5">L5 evolution strategies</a></div>
+        </div>
+      </article>
+      <article class="atlas-card reveal" style="--c:var(--l1)">
+        <canvas data-glyph="neumaier" role="img" aria-label="Three bars: the true sum of many small terms, the naive floating-point sum that loses them, and the compensated sum that keeps them."></canvas>
+        <div class="atlas-body">
+          <h3>Compensated summation</h3>
+          <div class="tex">c \mathrel{+}= \begin{cases} (s - t) + x &amp; |s| \ge |x| \\ (x - t) + s &amp; |s| &lt; |x| \end{cases} \quad t = s + x</div>
+          <p>Neumaier’s sum keeps the bits each addition drops in a side register <span class="tex-i">c</span> and adds them back at the end. A loss averaged over millions of tokens should not depend on the order they arrived in.</p>
+          <div class="where"><a href="#layer-1">L1 token-weighted loss</a></div>
+        </div>
+      </article>
+      <article class="atlas-card reveal" style="--c:var(--l7)">
+        <canvas data-glyph="lloyd" role="img" aria-label="A bell curve with eight codebook levels; a moving sample snaps to its nearest level and shows the 3-bit code."></canvas>
+        <div class="atlas-body">
+          <h3>Lloyd–Max codebook</h3>
+          <div class="tex">c_i = \arg\min_{c}\,\Big|\frac{y_i}{s} - \mu_c\Big|, \quad \frac{3 \cdot 128 + 8}{128} = \frac{49}{16}</div>
+          <p>Eight fixed levels, optimal for a unit Gaussian, plus one scale byte per 128-value vector: 49/16 bits per number. After a flat Hadamard rotation every coordinate of a cached key or value is an equal-weight sum of all the others, close to Gaussian, so SiliQwen’s cache codec needs no calibration data.</p>
+          <div class="where"><a href="#layer-7">L7 3-bit KV cache</a></div>
+        </div>
+      </article>
+      <article class="atlas-card reveal" style="--c:var(--l7)">
+        <canvas data-glyph="secded72" role="img" aria-label="Sixty-four data bits and eight check bits; one bit flips, is located by its syndrome, and is corrected."></canvas>
+        <div class="atlas-body">
+          <h3>Hamming (72, 64)</h3>
+          <div class="tex">\text{1 flip} \rightarrow \text{corrected}, \qquad \text{2 flips} \rightarrow \text{detected}</div>
+          <p>Eight check bits per 64-bit weight word, the kind of code error-correcting server memory uses, evaluated inside the kernel on every word it reads. Consumer GPUs have no error-correcting memory; the engines bring their own.</p>
+          <div class="where"><a href="#layer-3">L3 verified codes</a> · <a href="#layer-7">L7 engines</a></div>
+        </div>
+      </article>
+      <article class="atlas-card reveal" style="--c:var(--l8)">
+        <canvas data-glyph="dag" role="img" aria-label="A small dependency graph whose nodes light up in topological order."></canvas>
+        <div class="atlas-body">
+          <h3>Order and digest</h3>
+          <div class="tex">\begin{gathered} \pi(u) &lt; \pi(v) \ \text{ for every edge } u \to v \\ h = \operatorname{SHA\text{-}256}(\operatorname{canon} P) \end{gathered}</div>
+          <p>A build order that respects every dependency, made unique by a tie-break, then hashed over a canonical encoding. Two people who followed the same plan can prove it with 64 hex digits.</p>
+          <div class="where"><a href="#layer-8">L8 manifest</a> · <a href="#stack">stack map</a></div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
 <section class="section" id="next" style="--accent:#7dd3fc">
   <div class="wrap">
     <div class="section-head reveal" style="max-width:900px">
