@@ -922,6 +922,11 @@ button {
   .split.flip {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  /* On one column, read the heading and prose before the instrument they introduce. */
+  .split.flip > :first-child:has(> figure.instrument) {
+    order: 2;
+  }
 }
 
 .sub-head {
@@ -1272,6 +1277,13 @@ input[type='range']::-moz-range-thumb {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 14px;
+}
+
+/* Four cards: a 2 × 2 block instead of three plus an orphan. */
+@media (min-width: 700px) {
+  .math-row:has(> .math-card:nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .math-card {
