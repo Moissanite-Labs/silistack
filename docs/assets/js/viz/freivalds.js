@@ -131,7 +131,7 @@ export default function mount(root) {
       'Three integer grids: a 6 by 8 weight matrix W, an 8 by 4 input batch X and the 6 by 4 product Y. A corrupted cell of Y glows red. Under Y, each column’s checksum error s0; two lamps show whether each Freivalds round matched; an arrow beside Y points at the output row the two spare checksum rows identify. On narrow screens X is hidden.',
   });
   const out = readouts(root, [
-    { key: 'r1', label: 'round 1 · rᵀY = (rᵀW)X' },
+    { key: 'r1', label: 'round 1' },
     { key: 'r2', label: 'round 2' },
     { key: 'row', label: 'spare rows say' },
     { key: 'verdict', label: 'verdict' },

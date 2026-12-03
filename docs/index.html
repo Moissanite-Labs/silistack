@@ -278,6 +278,13 @@ acc.verify_no_mixing(2.0)  <span class="c"># [NLL_AGGREGATION_MIXING]</span></pr
           <li class="move"><span class="tag">Self-check</span><h4>Five parities, one flipped bit named</h4><p>Split each rounded integer as <span class="tex-i">y = 2k + c</span>. The sixteen low bits <span class="tex-i">c</span> of a block are a codeword, so five parities over them are all zero. Flip one low bit and the overall parity turns 1 while the other four spell its position in binary. Two flips are detected but cannot be located.</p></li>
           <li class="move"><span class="tag">Engine layout</span><h4>The check costs zero extra bytes</h4><p>The engine stores each weight as a 4-bit code <span class="tex-i">u = q + 8</span>: 32 weights in 16 bytes plus a 2-byte FP16 scale. All sixteen low bits are already present, so the kernel checks every block with one bitwise instruction and five population counts while it multiplies. The masks were confirmed against the code on all 65,536 16-bit patterns.</p></li>
         </ol>
+      </div>
+      <div>
+        <figure class="instrument">
+          <div class="instrument-bar"><span class="lamp"></span><span class="title">One block, end to end</span><span>A16 quantise · store · verify</span><span class="kind exact">exact</span></div>
+          <div class="viz" data-viz="a16block"></div>
+          <figcaption class="instrument-note">Sixteen demo weights (a seeded heavy-tailed sample, the same for every visitor) are divided by the scale t and sent to the exact nearest point of A16 by the repo's 32-state syndrome-trellis dynamic program. The stored integers split as y = 2k + c, and the five parity checks read only the low bits c: flip one and the syndrome names it so it can be repaired; flip two and the error is detected but cannot be located. The comparison with plain integer rounding covers this one block and is not a benchmark.</figcaption>
+        </figure>
         <pre class="codeblock" style="margin-top:16px" aria-label="One real block of a released model: lattice point, quotient and low bits"><span class="c"># one block of a released model:</span>
 <span class="c"># Qwen2.5-1.5B, layer 0 k_proj, after</span>
 <span class="c"># the 4-wide turn, in units of its scale</span>
@@ -295,13 +302,6 @@ c    1   0   0   1   1   0   1   0
 
 p0 s0 s1 s2 s3 = 0 0 0 0 0   <span class="c">valid</span>
 <span class="c"># flip c5: y5 = -6, syndrome 1 0101 = 5</span></pre>
-      </div>
-      <div>
-        <figure class="instrument">
-          <div class="instrument-bar"><span class="lamp"></span><span class="title">One block, end to end</span><span>A16 quantise · store · verify</span><span class="kind exact">exact</span></div>
-          <div class="viz" data-viz="a16block"></div>
-          <figcaption class="instrument-note">Sixteen demo weights (a seeded heavy-tailed sample, the same for every visitor) are divided by the scale t and sent to the exact nearest point of A16 by the repo's 32-state syndrome-trellis dynamic program. The stored integers split as y = 2k + c, and the five parity checks read only the low bits c: flip one and the syndrome names it so it can be repaired; flip two and the error is detected but cannot be located. The comparison with plain integer rounding covers this one block and is not a benchmark.</figcaption>
-        </figure>
       </div>
     </div>
 
@@ -551,7 +551,7 @@ acc   = dp4a(u4567, x4567, acc)
         <figure class="instrument">
           <div class="instrument-bar"><span class="lamp"></span><span class="title">Loop orbit</span><span>sililoop guards · toy map</span><span class="kind exact">exact</span></div>
           <div class="viz" data-viz="looporbit"></div>
-          <figcaption class="instrument-note">A seeded toy map &lt;span class="tex-i"&gt;h \mapsto Ah + b&lt;/span&gt; on 128 channels stands in for the looped block, and you set its spectral radius from contracting to expanding. The halting rule, the damped step and the outlier-guarded blend are ported from sililoop in float32 with its fixed summation tree. The halt uses the outlier-cleaned step and refuses a step ratio of 0.618034 or more, a relative step of 1.5 or more, or a cosine under 0.75; the damper runs with sililoop's self-test constants 0.35 / 0.58 / 0.55 / 0.56. <b>The map is a toy, not a transformer</b>, and the single halting threshold τ is a demo choice. With the damper on, an expanding map still produces steps capped at 0.56 of the previous one: that limits how far the state moves, not whether the map converges.</figcaption>
+          <figcaption class="instrument-note">A seeded toy map <span class="tex-i">h \mapsto Ah + b</span> on 128 channels stands in for the looped block, and you set its spectral radius from contracting to expanding. The halting rule, the damped step and the outlier-guarded blend are ported from sililoop in float32 with its fixed summation tree. The halt uses the outlier-cleaned step and refuses a step ratio of 0.618034 or more, a relative step of 1.5 or more, or a cosine under 0.75; the damper runs with sililoop's self-test constants 0.35 / 0.58 / 0.55 / 0.56. <b>The map is a toy, not a transformer</b>, and the single halting threshold τ is a demo choice. With the damper on, an expanding map still produces steps capped at 0.56 of the previous one: that limits how far the state moves, not whether the map converges.</figcaption>
         </figure>
         <ol class="moves" style="margin-top:16px">
           <li class="move"><span class="tag">Residency</span><h4>Which experts stay on the GPU</h4><p>For mixture-of-experts models with 128 experts per layer, a hysteresis policy, shipped as a reference simulator, decides who holds a VRAM slot. Each routed hit adds to an expert’s score (three times as much inside loop layers) and to its neighbourhood of 8, formed by reversing the 7-bit expert index; scores halve every 128 steps. A cold expert’s first lone miss only sets a ghost bit and is left to the CPU. Promotion needs a second hit and evicts idle residents first; otherwise it needs five hits and 3.2× the score of the weakest resident that has held its slot for 24 steps. An audit checks that slots and experts stay in bijection and that VRAM spans never overlap. On the repo’s synthetic trace this swaps at least 90% less often than a one-hit LRU.</p></li>
@@ -755,7 +755,6 @@ acc   = dp4a(u4567, x4567, acc)
           <li class="move"><span class="tag">Canary</span><h4>Sixteen weights carry their own checksum</h4><p>A block of sixteen signed 4-bit weights stores an extended Hamming <span class="tex-i">[16,11,4]</span> codeword in its least-significant bits. The kernel recomputes five parities per token: one flipped low bit is located and healed in place, two are flagged and never miscorrected. The host sees one 64-byte cache line of sixteen little-endian <code>uint32</code> words, and a clean cycle writes nothing to it.</p></li>
           <li class="move"><span class="tag">Closure</span><h4>The hole the code cannot see, counted and closed</h4><p>Parity over the low bit is blind to the other three: the plain code detects 0 of the 48 possible single flips in nibble bits 1–3. Three added checks close the gap: one folded parity bit <span class="tex-i">f=\bigoplus_j (b_{j,1}\oplus b_{j,2}\oplus b_{j,3})</span>, where <span class="tex-i">b_{j,i}</span> is bit <span class="tex-i">i</span> of weight <span class="tex-i">j</span>; a bit-plane check that rotates with the epoch (plane <span class="tex-i">e \bmod 4</span>); and a CRC-16. The folded bit and the CRC each catch all 48 on every epoch; the rotating check covers all 48 only across four consecutive epochs. The counts come from exhaustive software enumeration, not hardware fault injection.</p></li>
           <li class="move"><span class="tag">Controller</span><h4>Three tiers, exact rationals, no chatter</h4><p>Once per 256-token epoch the controller reads the counter deltas. A double-bit or upper-bit fault is tier 2: margin +25 mV, a 64-epoch latch and a rollback. Two or more corrections, or a smoothed rate of at least 2/256, is tier 1: +12 mV and a 4-epoch hold; a single isolated correction leaves the margin where it is. Margin comes back down 2 mV at a time, and only after 16 clean epochs with a passing health snapshot. The rollback returns to the last clean 32-token boundary, where the checkpointed rotation is one unit quaternion: 16 bytes.</p></li>
-          <li class="move"><span class="tag">Lock</span><h4>A loop may not outrun its sensor</h4><p>The delay-bandwidth lock keeps a control loop below one sixth of its sensor’s sample rate. A power reading held for 100 ms caps the loop at 5/3 Hz. The canary’s design cadence is one check per token, 30 kHz at a nominal 33.33 µs per token, which lifts the cap to 5,000 Hz. Both are exact fractions and stability bounds, not demonstrated loop rates.</p></li>
           <li class="move"><span class="tag">Airlock + hygiene</span><h4>Fail closed on sensors and on conditions</h4><p>A two-mode sensor airlock refuses cameras and infrared in every mode and microphones by default; the opt-in audio mode needs an explicit flag, a token and a window of at most 300 s. Around each benchmark a contention sentinel records background load and refuses comparisons across contention bands, a read-only classifier names the GPU’s clock regime, and a single-loader resource guard holds an exclusive lock.</p></li>
         </ol>
       </div>
@@ -771,6 +770,9 @@ steady     95,  95     1, 1        95       95
 bursty     60, 130     1, 3/2      95       1275/8 = 159.375
 <span class="c"># the 130 W step crosses a 110 W power cap; its 3/2 slowdown
 # is an assumption of the witness, not a measurement</span></pre>
+        <ol class="moves" style="margin-top:16px">
+          <li class="move"><span class="tag">Lock</span><h4>A loop may not outrun its sensor</h4><p>The delay-bandwidth lock keeps a control loop below one sixth of its sensor’s sample rate. A power reading held for 100 ms caps the loop at 5/3 Hz. The canary’s design cadence is one check per token, 30 kHz at a nominal 33.33 µs per token, which lifts the cap to 5,000 Hz. Both are exact fractions and stability bounds, not demonstrated loop rates.</p></li>
+        </ol>
       </div>
     </div>
 
@@ -824,7 +826,6 @@ bursty     60, 130     1, 3/2      95       1275/8 = 159.375
           <li class="move"><span class="tag">Gate</span><h4>Distance from a saved baseline, not size</h4><p>A candidate update is committed only if its Frobenius distance from a saved baseline is at most <span class="tex-i">R</span> and the remaining budget covers a strictly positive cost. Checks run in a fixed order (finite parameters, positive cost and budget, sufficient budget, shape, finite weights, distance) and a reject never spends budget. Distance is measured from the baseline, not the previous step, so small accepted steps cannot add up to unbounded drift.</p></li>
           <li class="move"><span class="tag">Conformance</span><h4>One gate, three languages, 38 shared vectors</h4><p>The same gate exists in Python, a C11 header and browser JavaScript, tested against one shared file of 38 cases: 24 weight-update, 8 tension, 6 integer-split. Python and C11 run all 38; the JavaScript port covers weight updates only and runs 18 of the 24. One deferred case is a known bug: the published browser gate still subtracts a negative cost.</p></li>
           <li class="move"><span class="tag">Last bit</span><h4>No floating-point escape hatches</h4><p>The Python and C11 gates accumulate distance in double precision with scaling and Neumaier compensation, and compare with <span class="tex-i">R</span> before any cast to float32. A cost below the float spacing cannot buy free steps: in float32, <span class="tex-i">100 - 3\times10^{-6}</span> rounds back to 100, so the gate forces the budget down to the next representable value.</p></li>
-          <li class="move"><span class="tag">frame64 + rollback</span><h4>Sixty-four bytes, fully specified</h4><p>The telemetry frame is sixteen little-endian float32 values, each with a named field, unit and domain. Its clock slot is relative and bounded to <span class="tex-i">2^{23}</span> s, because at a present-day Unix timestamp adjacent float32 values are 128 s apart. A companion research module checkpoints eight unit quaternions at 16 bytes each beside a 32 × 32 float32 matrix, speculates on eight branches, and accepts a restore only if the restored state hashes to the checkpoint’s SHA-256. silisense’s own 64-byte host frame avoids the same trap another way: eight <code>uint64</code> fields, time in integer nanoseconds, no floats.</p></li>
         </ol>
       </div>
       <div>
@@ -842,6 +843,9 @@ reject_negative_cost             cost = -1
   reject  non_positive_budget_or_cost, budget stays 10
 reject_pre_cast_radius_boundary  [0,0] → [120.0, 0.02683282]   R 120
   reject  d = 120.0000030000011, compared before the float32 cast</pre>
+        <ol class="moves" style="margin-top:16px">
+          <li class="move"><span class="tag">frame64 + rollback</span><h4>Sixty-four bytes, fully specified</h4><p>The telemetry frame is sixteen little-endian float32 values, each with a named field, unit and domain. Its clock slot is relative and bounded to <span class="tex-i">2^{23}</span> s, because at a present-day Unix timestamp adjacent float32 values are 128 s apart. A companion research module checkpoints eight unit quaternions at 16 bytes each beside a 32 × 32 float32 matrix, speculates on eight branches, and accepts a restore only if the restored state hashes to the checkpoint’s SHA-256. silisense’s own 64-byte host frame avoids the same trap another way: eight <code>uint64</code> fields, time in integer nanoseconds, no floats.</p></li>
+        </ol>
       </div>
     </div>
 

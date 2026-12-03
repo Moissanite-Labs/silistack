@@ -348,7 +348,7 @@ button {
 /* Layer rail: fixed elevator on wide screens. */
 .rail {
   position: fixed;
-  left: max(14px, calc((100vw - var(--wrap)) / 2 - 92px));
+  left: calc((100vw - var(--wrap)) / 2 - 160px);
   top: 50%;
   transform: translateY(-50%);
   z-index: 40;
@@ -368,7 +368,7 @@ button {
   pointer-events: auto;
 }
 
-@media (min-width: 1420px) {
+@media (min-width: 1580px) {
   .rail {
     display: flex;
   }
@@ -924,7 +924,7 @@ button {
   }
 
   /* On one column, read the heading and prose before the instrument they introduce. */
-  .split.flip > :first-child:has(> figure.instrument) {
+  .split.flip > :first-child:has(> figure.instrument, > pre.codeblock) {
     order: 2;
   }
 }
@@ -2014,5 +2014,20 @@ p .katex {
 
   .atlas-body .tex {
     font-size: 0.84rem;
+  }
+}
+
+/* A lone code block beside a long list stays in view while the list scrolls past. */
+@media (min-width: 1021px) {
+  .split.flip > :first-child:has(> pre.codeblock:only-child) {
+    position: sticky;
+    top: 88px;
+  }
+}
+
+@media (max-width: 520px) {
+  .codeblock {
+    font-size: 11px;
+    padding: 14px 12px;
   }
 }

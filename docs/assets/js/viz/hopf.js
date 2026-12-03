@@ -204,13 +204,18 @@ export default function mount(root) {
         ctx.fill();
       }
     }
-    ctx.fillStyle = INK.lo;
+    // Labels get a dark halo so the curves crossing them stay legible.
+    const halo = (txt, x, y, colour) => {
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(6, 9, 18, 0.92)';
+      ctx.strokeText(txt, x, y);
+      ctx.fillStyle = colour;
+      ctx.fillText(txt, x, y);
+    };
     ctx.textAlign = 'left';
-    ctx.fillText('antipode 180°', px0 + 6, Y(180) - 5);
-    ctx.fillStyle = accent;
-    ctx.fillText(`bound ${cap.toFixed(1)}°`, px0 + 6, Y(cap) - 5);
-    ctx.fillStyle = INK.lo;
-    ctx.fillText('trained', X(0) + 4, py1 - 6);
+    halo('antipode 180°', px0 + 6, Y(180) - 5, INK.lo);
+    halo(`bound ${cap.toFixed(1)}°`, px0 + 6, Y(cap) - 5, accent);
+    halo('trained', X(0) + 4, Y(180) + 16, INK.lo);
     ctx.textAlign = 'center';
     for (const r of [0, 3, 6, 9, 12]) ctx.fillText(String(r), X(r), py1 + 14);
     ctx.textAlign = 'right';

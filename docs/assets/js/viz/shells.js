@@ -465,7 +465,7 @@ export default function mount(root) {
     ctx.fill();
     if (time !== null && time < 1) {
       const r2 = shownR2 * time * time;
-      const lg = t.a16.lgCum[Math.floor(r2 / 2)];
+      const lg = t.a16.lgCum[Math.min(t.a16.lgCum.length - 1, Math.floor(r2 / t.a16.step))];
       ctx.fillStyle = INK.hi;
       ctx.beginPath();
       ctx.arc(X(r2), Y(lg), 2.4, 0, TAU);
@@ -516,6 +516,8 @@ export default function mount(root) {
     }
     const still = reducedMotion();
     const target = cur.ball.r2;
+    // A smaller group's table ends below the previous ball: snap rather than ease in from outside it.
+    if (shownR2 > (cur.t.a16.lgCum.length - 1) * cur.t.a16.step) shownR2 = target;
     shownR2 = still || Math.abs(target - shownR2) < 0.5 ? target : shownR2 + (target - shownR2) * (1 - Math.exp(-dt * 12));
     const time = still ? null : smooth(clamp((clock % 7) / 3.4, 0, 1)) * (clock % 7 < 3.4 ? 1 : 2);
     const wide = W >= 500;

@@ -588,7 +588,7 @@ export default function mount(root) {
     ring(cx, cy, 4, INK.mid, 1);
     line(cx - 7, cy, cx + 7, cy, INK.mid);
     line(cx, cy - 7, cx, cy + 7, INK.mid);
-    text('h*', cx + 7, cy + 14, INK.mid, 'left', 10);
+    text('h*', cx - 8, cy - 8, INK.mid, 'right', 10);
     let lastLab = null;
     for (let p = 0; p <= Math.min(shown, K_MAX); p += 1) {
       const [x, y] = P(pts[p]);
@@ -614,7 +614,9 @@ export default function mount(root) {
         line(x - 4, y - 4, x + 4, y + 4, haltCol, 1.6);
         line(x - 4, y + 4, x + 4, y - 4, haltCol, 1.6);
       }
-      const up = y > o.y + 44;
+      let up = y > o.y + 44;
+      // Keep the halt label off the last pass label.
+      if (lastLab && Math.hypot(lastLab[0] - x, lastLab[1] - (up ? y - 11 : y + 19)) < 16) up = !up;
       text(haltLab, clamp(x, o.x + 26, o.x + o.w - 26), up ? y - 11 : y + 19, haltCol, 'center', 10, 500);
       if (sim.hPrime) {
         const [hx, hy] = P(sim.hPrime);

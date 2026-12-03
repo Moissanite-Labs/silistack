@@ -170,7 +170,7 @@ export default function mount(root) {
     out.set('crest', `${state.crestIn.toFixed(2)} → ${state.crestRot.toFixed(2)}`, 'acc');
     out.set('snr', `${state.snr.toFixed(1)} dB`, 'ok');
     out.set('raw', `${state.snrRaw.toFixed(1)} dB`, 'warn');
-    out.set('size', '49 B · 3.0625 b');
+    out.set('size', '49 B · 3.0625 bits');
     const gain = state.snr - state.snrRaw;
     status.set(
       `Every entry of the rotation has magnitude 1/√128, so each output coordinate is an equal-weight signed sum of all 128 inputs: the peak-to-RMS ratio ${state.crestRot < state.crestIn ? 'falls' : 'goes'} from <span class="acc">${state.crestIn.toFixed(2)}</span> to <span class="acc">${state.crestRot.toFixed(2)}</span>, about what a Gaussian vector shows, so eight Gaussian levels fit. ` +
@@ -242,7 +242,7 @@ export default function mount(root) {
     y0 += hh + gap;
     // 4 reconstruction
     hh = usable * rows[3];
-    label('back: with rotation (colour) vs without (amber), over the input (white)', y0);
+    label(w < 480 ? 'back: rotated (colour), unrotated (amber)' : 'back: with rotation (colour) vs without (amber), over the input (white)', y0);
     bars(state.x, y0, hh, '#e9eef8', 0.28, maxIn);
     const mid = y0 + hh / 2;
     const dots = (vals, colour, r) => {
