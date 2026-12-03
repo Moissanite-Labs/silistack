@@ -141,17 +141,25 @@ export function animate(root, frame) {
   let last = 0;
   let clock = 0;
   let stopped = false;
+  let inFrame = false;
   const tick = (now) => {
     raf = 0;
     if (stopped) return;
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
     last = now;
     clock += dt;
-    frame(clock, dt);
-    if (visible && !document.hidden && !reducedMotion()) raf = requestAnimationFrame(tick);
+    inFrame = true;
+    try {
+      frame(clock, dt);
+    } finally {
+      inFrame = false;
+    }
+    if (!raf && visible && !document.hidden && !reducedMotion()) raf = requestAnimationFrame(tick);
   };
+  // A kick from inside the frame callback (state changed while drawing) is already covered by the
+  // frame being drawn; scheduling there would start a second requestAnimationFrame chain.
   const kick = () => {
-    if (stopped) return;
+    if (stopped || inFrame) return;
     if (!raf) {
       last = 0;
       raf = requestAnimationFrame(tick);
