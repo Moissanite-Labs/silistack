@@ -2004,3 +2004,15 @@ p .katex {
     color: #111;
   }
 }
+
+/* Phones: display formulas a step smaller so the widest ones fit their cards without scrolling. */
+@media (max-width: 520px) {
+  .math-card .tex {
+    font-size: 0.86rem;
+    padding: 12px 4px;
+  }
+
+  .atlas-body .tex {
+    font-size: 0.84rem;
+  }
+}

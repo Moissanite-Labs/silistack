@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import ast
 import hashlib
+from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
@@ -64,6 +65,47 @@ _RX_SECRET = re.compile(
     r"(?:hf_[A-Za-z0-9]{20}|ghp_[A-Za-z0-9]{20}|gho_[A-Za-z0-9]{20}|"
     r"github_pat_[A-Za-z0-9_]{20}|sk-[A-Za-z0-9]{20}|AKIA[0-9A-Z]{16})"
 )
+
+
+_SITE_TEXT_EXTS = {".html", ".css", ".js", ".mjs", ".svg"}
+_SITE_ALLOWED_HOSTS = ("https://cdn.jsdelivr.net/", "https://fonts.googleapis.com", "https://fonts.gstatic.com")
+_RX_JS_IMPORT = re.compile(r"""(?:from|import)\s*\(?\s*['"](\.{1,2}/[^'"$]+)['"]""")
+
+
+class _SiteIndexParser(HTMLParser):
+    """Collect ids, in-page anchors, instrument mounts, and asset references from docs/index.html."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.ids: list[str] = []
+        self.anchors: list[str] = []
+        self.viz: list[str] = []
+        self.local_assets: list[str] = []
+        self.remote_assets: list[tuple[str, bool]] = []
+        self.inline_handlers: list[str] = []
+        self.inline_scripts = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        amap = {k: (v or "") for k, v in attrs}
+        if "id" in amap:
+            self.ids.append(amap["id"])
+        if "data-viz" in amap:
+            self.viz.append(amap["data-viz"])
+        for key in amap:
+            if key.startswith("on"):
+                self.inline_handlers.append(f"{tag}[{key}]")
+        if tag == "a" and amap.get("href", "").startswith("#"):
+            self.anchors.append(amap["href"][1:])
+        if tag == "script" and "src" not in amap:
+            self.inline_scripts += 1
+        ref = amap.get("src") if tag == "script" else amap.get("href") if tag == "link" else None
+        if ref and tag == "link" and amap.get("rel") in ("canonical", "preconnect", "icon"):
+            ref = None
+        if ref:
+            if ref.startswith(("http://", "https://")):
+                self.remote_assets.append((ref, "integrity" in amap))
+            else:
+                self.local_assets.append(ref)
 
 
 class TestSiliStackCpu(unittest.TestCase):
@@ -191,6 +233,56 @@ class TestSiliStackCpu(unittest.TestCase):
                     for node in ast.walk(tree):
                         self.assertNotIsInstance(node, ast.Assert, f"Bare assert forbidden in {p.name}")
         self.assertGreaterEqual(py_count, 6)
+
+    def test_06_pages_site_integrity(self) -> None:
+        site = REPO_ROOT / "docs"
+        index = site / "index.html"
+        self.assertTrue(index.is_file(), "docs/index.html missing")
+        self.assertTrue((site / ".nojekyll").is_file(), "docs/.nojekyll missing")
+
+        parser = _SiteIndexParser()
+        parser.feed(index.read_text(encoding="utf-8"))
+        self.assertEqual(len(parser.ids), len(set(parser.ids)), "Duplicate element ids in docs/index.html")
+        ids = set(parser.ids)
+        for anchor in parser.anchors:
+            self.assertIn(anchor, ids, f"Dangling in-page anchor #{anchor}")
+        for layer in range(1, 9):
+            self.assertIn(f"layer-{layer}", ids, f"Layer section {layer} missing from site")
+        self.assertGreaterEqual(len(parser.viz), 8)
+        for name in parser.viz:
+            self.assertRegex(name, r"^[a-z0-9-]+$")
+            self.assertTrue((site / "assets" / "js" / "viz" / f"{name}.js").is_file(), f"Instrument module missing: {name}")
+        for ref in parser.local_assets:
+            self.assertTrue((site / ref).is_file(), f"Missing local asset: {ref}")
+        for ref, has_integrity in parser.remote_assets:
+            self.assertTrue(ref.startswith(_SITE_ALLOWED_HOSTS), f"Unexpected third-party host: {ref}")
+            if ref.startswith("https://cdn.jsdelivr.net/"):
+                self.assertTrue(has_integrity, f"CDN asset without subresource integrity: {ref}")
+        # The page ships a strict Content-Security-Policy: no inline scripts or event handlers.
+        self.assertEqual(parser.inline_scripts, 0, "Inline <script> forbidden")
+        self.assertEqual(parser.inline_handlers, [], "Inline event handlers forbidden")
+
+        home_unix = "/" + "home/"
+        home_mac = "/" + "Users/"
+        unseeded_rng = "Math." + "random"
+        js_count = 0
+        for p in sorted(site.rglob("*")):
+            if not p.is_file() or p.suffix not in _SITE_TEXT_EXTS:
+                continue
+            raw = p.read_bytes()
+            self.assertNotIn(b"\r", raw, f"CRLF forbidden: {p}")
+            txt = raw.decode("utf-8")
+            self.assertNotIn(home_unix, txt, f"Unix home leak in {p}")
+            self.assertNotIn(home_mac, txt, f"macOS home leak in {p}")
+            self.assertIsNone(_RX_SECRET.search(txt), f"Secret leak in {p}")
+            self.assertIsNone(_RX_INTERNAL.search(txt), f"Internal ID leak in {p}")
+            if p.suffix in (".js", ".mjs"):
+                js_count += 1
+                # Every visitor must see the same thing: instruments draw from a seeded generator.
+                self.assertNotIn(unseeded_rng, txt, f"Unseeded RNG in {p}")
+                for spec in _RX_JS_IMPORT.findall(txt):
+                    self.assertTrue((p.parent / spec).resolve().is_file(), f"{p.name}: unresolved import {spec}")
+        self.assertGreaterEqual(js_count, 8)
 
 
 def main() -> int:
