@@ -146,13 +146,877 @@
     <noscript><p class="viz-status">The interactive map needs JavaScript. The same graph is in the <a class="link ext" href="https://github.com/Moissanite-Labs/silistack#end-to-end-stack-architecture-dag">README</a>.</p></noscript>
   </div>
 </section>
-<!-- section layer-1 is still being written -->
-<!-- section layer-2 is still being written -->
-<!-- section layer-3 is still being written -->
-<!-- section layer-4 is still being written -->
-<!-- section layer-5 is still being written -->
-<!-- section layer-6 is still being written -->
-<!-- section layer-7 is still being written -->
+<section class="section layer" id="layer-1" data-spy="layers" style="--accent:var(--l1)">
+  <div class="wrap">
+    <header class="layer-head reveal">
+      <div class="layer-num" aria-hidden="true">01</div>
+      <div>
+        <div class="eyebrow">Layer 1 · Tokens &amp; contracts</div>
+        <h2>Rule out the edge before blaming the weights.</h2>
+        <p class="layer-lede">A language model is fed integers and graded by an average. Both steps happen outside the weights, and both can go wrong without an error message: a tokenizer drops the begin-of-sequence (BOS) token, two config files disagree about the chat template, an evaluation averages per-sequence losses where it should average per-token. The score moves, and it can pass for a model that quantization broke. The repository’s README reports one such case for the Gemma 4 tokenizer: a WikiText-2 loss of 11.10 nats without BOS against 4.65 with it (a nat is the unit of loss when logarithms are natural). It states that figure; it ships no harness that reproduces it.</p>
+        <p class="layer-lede"><code>silitok</code> writes those edge invariants down as contracts and enforces them fail-closed: on a violation it raises a typed error and stops, instead of scoring a subtly wrong prompt. It is standard-library Python with a matching C11/C++20 header and no dependencies. The same layer fixes the byte layout of a 262,144-token per-layer embedding table that stays in host RAM and is designed to reach the accelerator at most 16 rows at a time, through two alternating staging banks.</p>
+        <div class="repo-chips">
+          <a class="repo-chip" data-repo="silitok" href="https://github.com/Moissanite-Labs/silitok" rel="noopener">silitok <span class="meta"></span></a>
+        </div>
+      </div>
+    </header>
+
+    <div class="split reveal">
+      <div>
+        <div class="sub-head"><div class="eyebrow">Contracts at the edge</div><h3>Where a healthy model gets a bad score</h3></div>
+        <ol class="moves">
+          <li class="move"><span class="tag">Contract</span><h4>One frozen record per model family</h4><p>A <code>TokenizerContract</code> is an immutable record of vocabulary size, BOS/EOS/PAD ids and strings, whether BOS is required, and the chat markers a template must contain. It validates itself on construction. The Gemma 4 preset pins vocabulary 262,144, BOS 2, EOS {1, 106}, PAD 0; presets for <code>qwen25</code> and <code>inkling2</code> ship beside it.</p></li>
+          <li class="move"><span class="tag">BOS guard</span><h4>Repair by default, refuse on request</h4><p><code>encode_with_bos_guard</code> first checks the tokenizer object’s own ids against the contract. In repair mode it encodes with <code>add_special_tokens=False</code>, prepends BOS only if it is not already first, then re-asserts the prefix and that every id lies in <span class="tex-i">[0, V)</span>, where <span class="tex-i">V</span> is the contract’s vocabulary bound. With <code>strict_upstream=True</code> it takes the upstream encoding as-is and raises <code>MISSING_BOS</code> if the tokenizer left it out.</p></li>
+          <li class="move"><span class="tag">Batches</span><h4>Left padding cannot hide a missing prefix</h4><p><code>check_batch_bos_invariant</code> scans each row’s 0/1 attention mask for the first active position and requires BOS there. A fully masked row, a mask value other than 0 or 1 met during that scan, and a wrong first token each raise their own code.</p></li>
+          <li class="move"><span class="tag">Files</span><h4>Config files must agree with each other</h4><p><code>verify_tokenizer_dir</code> reads the tokenizer, generation and model configs, rejects a token id that maps to two different strings, and compares the chat template inside <code>tokenizer_config.json</code> with <code>chat_template.jinja</code> by SHA-256. JSON with a duplicate key, <code>NaN</code>, a byte-order mark or a carriage return is refused outright. By default a file that is absent is skipped, not flagged.</p></li>
+          <li class="move"><span class="tag">Loss</span><h4>Every token counts once</h4><p>The per-token loss is the negative log-likelihood (NLL) of the correct next token. The accumulator validates each value, sums with Neumaier compensation inside a sequence and again across sequences, and divides by the count of active tokens. The mean of per-sequence means is kept only as a diagnostic: <code>verify_no_mixing</code> raises <code>NLL_AGGREGATION_MIXING</code> when a reported value sits more than <span class="tex-i">10^{-9}</span> nats, the default tolerance, from the token-weighted one.</p></li>
+        </ol>
+      </div>
+      <div>
+        <figure class="instrument">
+          <div class="instrument-bar"><span class="lamp"></span><span class="title">Contract gate and loss meter</span><span>BOS guard + token-weighted NLL</span><span class="kind exact">exact</span></div>
+          <div class="viz" data-viz="tokgate"></div>
+          <figcaption class="instrument-note">Two token rows go through a JavaScript port of silitok's begin-of-sequence (BOS) guard: Gemma 4 contract, BOS id 2, vocab 262,144, with the repo's own error codes. Surviving tokens feed its Neumaier-compensated token-weighted NLL accumulator and the <code>verify_no_mixing</code> check, which uses the repo's default tolerance of 1e-9. The logic is exact, but the tokenizer is a stand-in built from the repo's test mock and the per-token losses are slider values, not model outputs.</figcaption>
+        </figure>
+        <pre class="codeblock" style="margin-top:16px" aria-label="The guard and the accumulator in Python"><span class="c"># every silitok error is a ValueError subclass carrying a [CODE]</span>
+from silitok import (TokenWeightedNllAccumulator,
+                     assert_sequence_has_bos)
+
+assert_sequence_has_bos([2, 31, 106], bos_id=2,
+                        vocab_size=262144)  <span class="c"># returns the ids</span>
+assert_sequence_has_bos([31, 106], bos_id=2)  <span class="c"># [MISSING_BOS]</span>
+
+acc = TokenWeightedNllAccumulator()
+acc.add_sequence([1.0, 1.0])
+acc.add_sequence([3.0] * 6)
+acc.verify_no_mixing(2.5)  <span class="c"># passes: 20.0 / 8 tokens</span>
+acc.verify_no_mixing(2.0)  <span class="c"># [NLL_AGGREGATION_MIXING]</span></pre>
+      </div>
+    </div>
+
+    <div class="split flip reveal">
+      <div>
+        <figure class="instrument">
+          <div class="instrument-bar"><span class="lamp"></span><span class="title">Ping-pong staging</span><span>262K PLE table to two banks</span><span class="kind exact">exact</span></div>
+          <div class="viz" data-viz="pingpong"></div>
+          <figcaption class="instrument-note">This runs silitok's Gemma 4 per-layer embedding layout in your browser. A 4.375 GiB BF16 table (262,144 x 35 x 256 x 2 B) stays in host RAM. Each decode step gathers n x 17,920 B into bank <code>s mod 2</code> of two real 286,720-byte buffers while the 35 layers read the other bank, and a reuse of a busy bank is refused with the repo's DMA_BANK_HAZARD error. Byte counts, offsets and the 0-difference parity check against a direct lookup are exact. The timing is illustrated: the repo's streamer is a single-threaded Python reference with no real transfer, and its microsecond figure is an estimate from an assumed 16 GB/s link. The table rows are seeded stand-ins, not model weights.</figcaption>
+        </figure>
+        <pre class="codeblock" style="margin-top:16px" aria-label="Layout command and an excerpt of its output"><span class="c"># Python 3.11+, standard library only</span>
+<span class="p">$ </span>python3 -I -B silitok/cli.py ple-layout   <span class="c"># excerpt</span>
+  "bytes_per_token": 17920,
+  "dma_b1_us": 1.12,      <span class="c"># estimate: 1 row at an assumed 16 GB/s</span>
+  "dma_bmax_us": 17.92,   <span class="c"># estimate: a full 16-row bank</span>
+  "stage_bank_bytes": 286720,
+  "table_bytes": 4697620480,
+  "total_stage_bytes": 573440,
+<span class="p">$ </span>make test-3mode   <span class="c"># C11 + C++20 + 3 Python modes, cmp'd</span></pre>
+      </div>
+      <div>
+        <div class="sub-head"><div class="eyebrow">Per-layer embeddings</div><h3>A 4.375 GiB table designed to stay off the accelerator</h3><p>The Gemma 4 layout gives each of 262,144 tokens one 256-value vector for every one of 35 layers. One step stages at most 16 of those rows.</p></div>
+        <ol class="moves">
+          <li class="move"><span class="tag">Layout</span><h4>One token, one contiguous run</h4><p>The table is a rank-3 array stored in BF16, the top 16 bits of a float32. A token’s 35 layer vectors sit back to back in one 17,920-byte row, so gathering a token is a single copy.</p></li>
+          <li class="move"><span class="tag">Two banks</span><h4>Step <span class="tex-i">s</span> owns bank <span class="tex-i">s \bmod 2</span></h4><p>Staging is two fixed banks of 16 rows. <code>submit_gather</code> copies the batch rows into its step’s bank (pad and unset rows become zeros) and returns an envelope naming the bank, offset and byte count. The driver submits step <span class="tex-i">s+1</span> into the opposite bank before it reads step <span class="tex-i">s</span> layer by layer.</p></li>
+          <li class="move"><span class="tag">Hazard</span><h4>A busy bank refuses to be overwritten</h4><p>Each bank carries an in-flight flag that only <code>release_step</code> clears. Writing into a bank that is still owned raises <code>DMA_BANK_HAZARD</code>. The test suite provokes it on purpose: submit steps 0, 1, then 2 with no release.</p></li>
+          <li class="move"><span class="tag">Lookup</span><h4>Each layer reads only its slice</h4><p><code>await_layer</code> reads 256 BF16 values at a computed offset inside the bank, widens them to float32 and multiplies by <span class="tex-i">\sqrt{256} = 16</span>. Storing a float32 as BF16 rounds to nearest, ties to even; reading it back only shifts the 16 bits up, which is exact. So the staged path must equal a direct table read bit for bit, and the parity check passes only at a maximum absolute difference of 0.0.</p></li>
+          <li class="move"><span class="tag">C mirror</span><h4>The same layout without Python</h4><p>One C11/C++20 header with no heap allocation carries the contract struct, the layout calculator, the BF16 gather and per-layer unpack, and a Neumaier accumulator. It returns negative status codes instead of raising.</p></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="math-row reveal">
+      <article class="math-card"><h4>Two averages, one accepted</h4><div class="tex">\begin{aligned} \bar\ell_{\mathrm{tok}} &amp;= \frac{\sum_{i} S_i}{\sum_{i} n_i} \qquad \bar\ell_{\mathrm{ex}} = \frac{1}{N}\sum_{i} \frac{S_i}{n_i} \\[6pt] &amp;\text{reject } r \iff \big|\,r - \bar\ell_{\mathrm{tok}}\big| &gt; \tau \end{aligned}</div><p><span class="tex-i">S_i</span> is the summed loss of sequence <span class="tex-i">i</span> over its <span class="tex-i">n_i</span> active tokens, <span class="tex-i">N</span> the number of sequences, <span class="tex-i">r</span> the reported loss, <span class="tex-i">\tau = 10^{-9}</span> nats by default. Unequal lengths pull the two means apart: the repo’s example gives 2.5 against 2.0.</p></article>
+      <article class="math-card"><h4>Neumaier compensated sum</h4><div class="tex">\begin{aligned} t &amp;= s + x \\ c &amp;\mathrel{+}= \begin{cases} (s - t) + x &amp; |s| \ge |x| \\ (x - t) + s &amp; |s| &lt; |x| \end{cases} \\ s &amp;= t \end{aligned}</div><p><span class="tex-i">s</span> is the running float64 sum, <span class="tex-i">x</span> the next loss, <span class="tex-i">t</span> a temporary, <span class="tex-i">c</span> the low-order bits each addition dropped. The result is <span class="tex-i">s + c</span>: the rounding error of every addition is carried forward instead of discarded. Python applies it within each sequence, then across sequence totals.</p></article>
+      <article class="math-card"><h4>Table and staging bytes</h4><div class="tex">\begin{aligned} P &amp;= L\,D\,w &amp;&amp;= 17{,}920 \\ T &amp;= V\,P &amp;&amp;= 4{,}697{,}620{,}480 \\ K &amp;= \lceil B P / A \rceil\, A &amp;&amp;= 286{,}720 \\ S &amp;= 2K &amp;&amp;= 573{,}440 \end{aligned}</div><p><span class="tex-i">V = 262{,}144</span> tokens, <span class="tex-i">L = 35</span> layers, <span class="tex-i">D = 256</span> dimensions, <span class="tex-i">w = 2</span> bytes per BF16 value, <span class="tex-i">B = 16</span> rows per batch, <span class="tex-i">A = 256</span>-byte alignment. <span class="tex-i">P</span> is one token row, <span class="tex-i">T</span> the table, <span class="tex-i">K</span> one bank, <span class="tex-i">S</span> all staging: <span class="tex-i">T / S = 8{,}192</span>.</p></article>
+      <article class="math-card"><h4>Bank, slice, scale</h4><div class="tex">\begin{aligned} \mathrm{bank}(s) &amp;= s \bmod 2 \\ \mathrm{off}(b,\ell) &amp;= (b\,L\,D + \ell\,D)\,w \\ e_{b,\ell,j} &amp;= \sqrt{D}\;\mathrm{f32}\big(q_{b,\ell,j}\big) \end{aligned}</div><p>Step <span class="tex-i">s</span> writes bank <span class="tex-i">s \bmod 2</span>. Layer <span class="tex-i">\ell</span> of batch slot <span class="tex-i">b</span> is 256 consecutive BF16 values <span class="tex-i">q</span> starting at byte <span class="tex-i">\mathrm{off}(b,\ell)</span>; each is widened to float32 and scaled by <span class="tex-i">\sqrt{D} = 16</span> to give the embedding value <span class="tex-i">e</span>. <span class="tex-i">j</span> counts the <span class="tex-i">D</span> values of a slice; <span class="tex-i">L</span>, <span class="tex-i">D</span> and <span class="tex-i">w</span> are as in the previous card.</p></article>
+    </div>
+
+    <div class="facts reveal">
+      <div class="fact"><div class="fact-v">4.375 GiB</div><div class="fact-k">per-layer embedding table, kept in host RAM by design</div><div class="fact-c">262,144 × 35 × 256 BF16 = 4,697,620,480 B. Layout arithmetic checked as an integer identity in the Python, C and C++ tests; never allocated there. <a class="link ext" href="https://github.com/Moissanite-Labs/silitok/blob/main/silitok/cpu_ple.py" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">573,440 B</div><div class="fact-k">staging for both ping-pong banks</div><div class="fact-c">2 banks × 16 rows × 17,920 B, 256-byte aligned: 1/8,192 of the table. <a class="link ext" href="https://github.com/Moissanite-Labs/silitok/blob/main/include/silitok_contract.h" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">0 B</div><div class="fact-k">accelerator memory for the table, by design</div><div class="fact-c">A property of the layout as stated in the README. The repo has no GPU code and no VRAM measurement; staged batch rows still land on the device. <a class="link ext" href="https://github.com/Moissanite-Labs/silitok/blob/main/README.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">2.5 vs 2.0</div><div class="fact-k">nats: token-weighted mean vs mean of means</div><div class="fact-c">Synthetic worked example: 2 tokens at 1.0 nat and 6 tokens at 3.0 nats. Shows the aggregation error; not a model result. <a class="link ext" href="https://github.com/Moissanite-Labs/silitok/blob/main/README.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">11.10 → 4.65</div><div class="fact-k">nats on WikiText-2, without BOS and with it, as reported</div><div class="fact-c">README statement for the Gemma 4 tokenizer. Checkpoint, quantization and hardware are not stated, and no script or log in the repo reproduces it. <a class="link ext" href="https://github.com/Moissanite-Labs/silitok/blob/main/README.md" rel="noopener">source</a></div></div>
+    </div>
+
+    <div class="status reveal">
+      <div class="status-k">Honest status</div>
+      <ul>
+        <li>The missing-BOS figures (11.10 → 4.65 nats on WikiText-2, 2.38 → 1.33 for an unnamed reasoning evaluation) appear only as README text; the first pair is also hard-coded in the tests, as inputs to a threshold check. The upstream drop is exercised against a mock tokenizer, and the README says upstream paths <em>may</em> omit BOS. Treat them as a reported observation, not a benchmark.</li>
+        <li>The embedding streamer is a single-threaded pure-Python reference. There is no GPU code, no pinned memory and no real transfer in the repository; the transfer time is an estimate from an assumed 16 GB/s link. The full table is never loaded, and bit-exact parity is tested on a compact layout (6 layers × 16 dimensions, max batch 4), not on 35 × 256 × 16.</li>
+        <li>The guard repairs by default: a missing BOS becomes an error only with <code>strict_upstream=True</code>. The <code>qwen25</code> and <code>inkling2</code> presets declare no required BOS, so the guard checks their tokenizer metadata and id range but never a prefix.</li>
+        <li>The C header is a parallel implementation, not generated from the Python. Its accumulator sums in one pass and skips a sequence with no active tokens where Python raises, and its gather has no in-flight flag, so the busy-bank refusal exists only in Python. Agreement is checked on the test cases only. The package is version 0.1.0, tested on CPU with no real tokenizer library or weights.</li>
+      </ul>
+    </div>
+    <div class="layer-links reveal">
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/silitok" rel="noopener">Repository</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/silitok/blob/main/include/silitok_contract.h" rel="noopener">C11/C++20 header</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/silitok/blob/main/tests/test_silitok_cpu.py" rel="noopener">Test suite</a>
+    </div>
+  </div>
+</section>
+<section class="section layer" id="layer-2" data-spy="layers" style="--accent:var(--l2)">
+  <div class="wrap">
+    <header class="layer-head reveal">
+      <div class="layer-num" aria-hidden="true">02</div>
+      <div>
+        <div class="eyebrow">Layer 2 · Lattice quantization</div>
+        <h2>Weights rounded onto a lattice that checks itself.</h2>
+        <p class="layer-lede">At batch 1, generating one token streams every weight of the model through memory once, so bytes per weight set the speed ceiling: 4.5 bits instead of 16 lifts it by <span class="tex-i">16/4.5 = 3.56\times</span> on paper. Ordinary 4-bit schemes get there by rounding one weight at a time and clamping each small block to a per-weight range. That spends bits badly twice: the rounding cell is a cube and so is the clipping region, and the repository measures a gain from making each of them rounder.</p>
+        <p class="layer-lede"><code>siliquant</code> rounds sixteen weights at once to a point of A<sub>16</sub>, the lattice of integer vectors whose odd/even pattern is a codeword of the extended Hamming [16,11,4] code, and cuts the codebook with one Euclidean ball per group of weights, counted exactly. Because the grid is built from an error-detecting code, the stored weights carry their own parity checks.</p>
+        <div class="repo-chips">
+          <a class="repo-chip" data-repo="siliquant" href="https://github.com/Moissanite-Labs/siliquant" rel="noopener">siliquant <span class="meta"></span></a>
+        </div>
+      </div>
+    </header>
+
+    <div class="split reveal">
+      <div>
+        <div class="sub-head"><div class="eyebrow">The rounding grid</div><h3>A lattice built from a Hamming code</h3></div>
+        <ol class="moves">
+          <li class="move"><span class="tag">Lattice</span><h4>The low bits must spell a codeword</h4><p>A<sub>16</sub> is every integer vector of length 16 whose low bits form one of the 2,048 codewords of the code: one parity pattern in 32 is allowed. That restriction makes the cell rounder than a cube and keeps all 32 axis vectors <span class="tex-i">\pm 2e_j</span> among the shortest. Small weights round to exactly zero: 93 to 96 percent of the smallest ones (under 0.05 of their matrix’s RMS) at 4.5 bits on three 1–2B models, against 83.7 to 85.9 for Hadamard-turned E8.</p></li>
+          <li class="move"><span class="tag">Decoder</span><h4>The exact nearest point in sixteen steps</h4><p>Each coordinate offers its nearest even and its nearest odd integer. Taking the odd one XORs a 5-bit running syndrome with <span class="tex-i">h_i = 16 + i</span>, the index <span class="tex-i">i</span> with a leading 1. A dynamic program over the 32 syndrome states keeps the cheapest path into each state and returns the one that ends at zero. No search, no approximation.</p></li>
+          <li class="move"><span class="tag">Self-check</span><h4>Five parities, one flipped bit named</h4><p>Split each rounded integer as <span class="tex-i">y = 2k + c</span>. The sixteen low bits <span class="tex-i">c</span> of a block are a codeword, so five parities over them are all zero. Flip one low bit and the overall parity turns 1 while the other four spell its position in binary. Two flips are detected but cannot be located.</p></li>
+          <li class="move"><span class="tag">Engine layout</span><h4>The check costs zero extra bytes</h4><p>The engine stores each weight as a 4-bit code <span class="tex-i">u = q + 8</span>: 32 weights in 16 bytes plus a 2-byte FP16 scale. All sixteen low bits are already present, so the kernel checks every block with one bitwise instruction and five population counts while it multiplies. The masks were confirmed against the code on all 65,536 16-bit patterns.</p></li>
+        </ol>
+      </div>
+      <div>
+        <figure class="instrument">
+          <div class="instrument-bar"><span class="lamp"></span><span class="title">One block, end to end</span><span>A16 quantise · store · verify</span><span class="kind exact">exact</span></div>
+          <div class="viz" data-viz="a16block"></div>
+          <figcaption class="instrument-note">Sixteen demo weights (a seeded heavy-tailed sample, the same for every visitor) are divided by the scale t and sent to the exact nearest point of A16 by the repo's 32-state syndrome-trellis dynamic program. The stored integers split as y = 2k + c, and the five parity checks read only the low bits c: flip one and the syndrome names it so it can be repaired; flip two and the error is detected but cannot be located. The comparison with plain integer rounding covers this one block and is not a benchmark.</figcaption>
+        </figure>
+        <pre class="codeblock" style="margin-top:16px" aria-label="One real block of a released model: lattice point, quotient and low bits"><span class="c"># one block of a released model:</span>
+<span class="c"># Qwen2.5-1.5B, layer 0 k_proj, after</span>
+<span class="c"># the 4-wide turn, in units of its scale</span>
+<span class="c"># (0.004349)</span>
+<span class="c"># y = 2k + c: point, quotient, low bit</span>
+j    0   1   2   3   4   5   6   7
+y  -28  -9  31  14  -4  -5  -4   1
+k  -14  -5  15   7  -2  -3  -2   0
+c    0   1   1   0   0   1   0   1
+
+j    8   9  10  11  12  13  14  15
+y    5   6  -8   3  -1   4  -3  12
+k    2   3  -4   1  -1   2  -2   6
+c    1   0   0   1   1   0   1   0
+
+p0 s0 s1 s2 s3 = 0 0 0 0 0   <span class="c">valid</span>
+<span class="c"># flip c5: y5 = -6, syndrome 1 0101 = 5</span></pre>
+      </div>
+    </div>
+
+    <div class="math-row reveal">
+      <article class="math-card"><h4>Construction A</h4><div class="tex">\begin{aligned} A_{16} &amp;= C + 2\mathbb{Z}^{16} \\ &amp;= \{\, y \in \mathbb{Z}^{16} : y \bmod 2 \in C \,\} \end{aligned}</div><p><span class="tex-i">C</span> is the extended Hamming code: length 16, 11 information bits, minimum distance 4. In these integer coordinates the cell has volume 32, the squared minimum distance is 4, and each point has <span class="tex-i">2 \cdot 16 + 16 \cdot 140 = 2{,}272</span> nearest neighbours.</p></article>
+      <article class="math-card"><h4>Nearest point by syndrome trellis</h4><div class="tex">\begin{aligned} &amp; S_{i+1}[s] = \min\big(\, S_i[s] + (x_i - e_i)^2, \\ &amp; \qquad S_i[s \oplus h_i] + (x_i - o_i)^2 \,\big) \end{aligned}</div><p><span class="tex-i">x</span> is the scaled block, <span class="tex-i">e_i</span> and <span class="tex-i">o_i</span> the even and odd integers nearest <span class="tex-i">x_i</span>, <span class="tex-i">s</span> one of 32 partial syndromes, <span class="tex-i">\oplus</span> bitwise XOR. Start from <span class="tex-i">S_0[0] = 0</span> and <span class="tex-i">\infty</span> elsewhere; <span class="tex-i">S_{16}[0]</span> is the squared distance to the lattice, and tracing back gives the point.</p></article>
+      <article class="math-card"><h4>Five parity checks</h4><div class="tex">p_0 = \bigoplus_{j=0}^{15} c_j, \qquad s_b = \bigoplus_{j:\ \lfloor j/2^b \rfloor\ \mathrm{odd}} c_j</div><p><span class="tex-i">c_j = y_j \bmod 2</span> is the low bit of weight <span class="tex-i">j</span>; <span class="tex-i">b = 0,1,2,3</span>. A block is valid when all five are zero. One flip at position <span class="tex-i">j</span> gives <span class="tex-i">p_0 = 1</span> and <span class="tex-i">(s_3 s_2 s_1 s_0) = j</span> in binary. As 16-bit masks: <code>FFFF</code>, <code>AAAA</code>, <code>CCCC</code>, <code>F0F0</code>, <code>FF00</code>.</p></article>
+    </div>
+
+    <div class="split flip reveal">
+      <div>
+        <figure class="instrument">
+          <div class="instrument-bar"><span class="lamp"></span><span class="title">Shells and the bit budget</span><span>exact theta-series counting</span><span class="kind exact">exact</span></div>
+          <div class="viz" data-viz="shells"></div>
+          <figcaption class="instrument-note">Exact BigInt counts of A16 lattice points on every squared-radius shell, built from the Hamming [16,11,4] weight enumerator (the first shell is the kissing number 2,272) and convolved over the blocks of a group. The ball is the largest whole squared radius whose running count fits in 2^bits. The presets reproduce the repo's radii: 1207 and 151 for 32 weights, 5213 and 651 for 128, and the integer-lattice ball of 3380 at 560 bits. Ring brightness follows log2 of each shell's count; the 16 scale bits for a lone 16-weight block are this demo's assumption.</figcaption>
+        </figure>
+        <pre class="codeblock" style="margin-top:16px" aria-label="Bit accounting for the three 4.5-bit layouts and the Hugging Face container"><span class="c"># three ways to spend 4.5 bits a weight:</span>
+<span class="c"># point + scale, over the group</span>
+counted arm  560 + 16 bits / 128 weights
+packed file  136 +  8 bits /  32 weights
+engine       16 + 2 bytes  /  32 weights
+
+<span class="c"># the Hugging Face container spends more</span>
+k at 2-4 bits + 11/16 low bits
++ FP16 scale per 32 or 128 weights
++ overflow list, column scales,
+  permutation
+= 5.17 to 5.44 packed, for a 4.5 target</pre>
+      </div>
+      <div>
+        <div class="sub-head"><div class="eyebrow">The codebook</div><h3>One ball per group, counted to the last point</h3></div>
+        <ol class="moves">
+          <li class="move"><span class="tag">Region</span><h4>A ball replaces the per-weight clamp</h4><p>A group of weights (128 in the recommended arm, 32 in the packed file) shares one scale, found by bisection: the finest scale at which the rounded group still lies inside a ball of fixed squared radius. Nothing is clipped. In weight error on real matrices, plain integer levels cut by a ball reach 76 to 89 percent of the E8 code’s gain over scalar rounding, with no lattice at all.</p></li>
+          <li class="move"><span class="tag">Counting</span><h4>The radius is an integer count, not a fit</h4><p>The code has 1, 140, 448, 870, 448, 140 and 1 words of weight 0, 4, 6, 8, 10, 12 and 16. From those seven numbers the points on every shell follow exactly, and the ball is the largest one holding at most <span class="tex-i">2^b</span> points.</p></li>
+          <li class="move"><span class="tag">File</span><h4>Every point in the ball gets a number</h4><p>The compact file stores a block of 32 weights as one scale-code byte plus the 136-bit rank of its point among all points in the ball: 18 bytes, read back bit for bit. It decodes at 9.4 to 10.1 million weights per second on one core, 2.5 to 3.0 times slower than the integer file. No engine reads it directly; the engine uses the nibble layout.</p></li>
+          <li class="move"><span class="tag">Formula</span><h4>Error predicted with no fitted constant</h4><p>Weight error factors into cell, region and rate. With one ball per group the region term is the same for any weights: the A<sub>16</sub> arm measured −25.707 dB on all three models. Proposals are read against proved limits first: no cell shape in any dimension is worth more than 1.533 dB over the cube, and in 8 dimensions a ball region at most 4.50 dB over a cube.</p></li>
+          <li class="move"><span class="tag">Turns</span><h4>One rotation helps E8 and hurts A<sub>16</sub></h4><p>Rotating blocks of weights by an orthonormal Hadamard matrix before rounding spreads outliers. The order-8 turn puts E8’s shortest vectors on the axes; the full order-16 turn doubles A<sub>16</sub>’s shortest step along an axis, and a 4-wide block turn restores it. Most released recipes use the 4-wide turn and deal sorted quads of columns across the balls, so loud columns do not crowd into one ball.</p></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="math-row reveal">
+      <article class="math-card"><h4>Shell counts and the ball</h4><div class="tex">\begin{aligned} N_r &amp;= \sum_{w} A_w \,[q^r]\, O(q)^{w} E(q)^{16-w} \\ R^2 &amp;= \max\Big\{ R : \sum_{r \le R} N^{(g)}_r \le 2^{b} \Big\} \end{aligned}</div><p><span class="tex-i">N_r</span> counts points of squared length <span class="tex-i">r</span> in one block; <span class="tex-i">A_w</span> codewords of weight <span class="tex-i">w</span>; <span class="tex-i">E</span> and <span class="tex-i">O</span> are the theta series of the even and odd integers and <span class="tex-i">[q^r]</span> picks a coefficient. <span class="tex-i">N^{(g)}</span> is the block series convolved over a group of <span class="tex-i">g</span> weights; <span class="tex-i">b</span> is the bits for the point.</p></article>
+      <article class="math-card"><h4>Error = cell × region × rate</h4><div class="tex">\frac{\text{error}}{\lVert w \rVert^{2}} = G \cdot n V_n^{2/n} \cdot 2^{-2b/n} \cdot f</div><p><span class="tex-i">G</span> is the cell’s normalised second moment (1/12 for the cube, 929/12960 for E8, 0.0697 by Monte Carlo for A<sub>16</sub>); <span class="tex-i">n</span> the weights under one ball; <span class="tex-i">V_n</span> the volume of the unit <span class="tex-i">n</span>-ball; <span class="tex-i">b</span> the bits of the point; <span class="tex-i">f = 1 + 2/n</span> the cost of an exactly bisected scale. No weight is read and nothing is fitted. It assumes fine cells: the repository finds it accurate from 4 bits up and 0.8 dB low at 2 bits.</p></article>
+      <article class="math-card"><h4>Hadamard turn and axis ratio</h4><div class="tex">\begin{aligned} Q_b &amp;= I_{d/b} \otimes \tfrac{1}{\sqrt{b}} H_b \\[4pt] \rho_{\mathrm{axis}} &amp;= \frac{\min \lVert c\, e_0 \rVert^{2}}{d_{\min}^{2}} \end{aligned}</div><p><span class="tex-i">H_b</span> is the Sylvester Hadamard matrix of order <span class="tex-i">b</span>, applied to runs of <span class="tex-i">b</span> columns out of <span class="tex-i">d</span>. The minimum runs over non-zero lattice vectors <span class="tex-i">c\,e_0</span> on a coordinate axis of the turned lattice; <span class="tex-i">d_{\min}</span> is the minimum distance. For A<sub>16</sub> the ratio is 1, 2, 1, 2, 4 at <span class="tex-i">b = 1, 2, 4, 8, 16</span>; for E8 it is 2 unturned and 1 at <span class="tex-i">b = 8</span>. Exact algebra, with theorems checked by the Lean kernel.</p></article>
+    </div>
+
+    <div class="facts reveal">
+      <div class="fact"><div class="fact-v">0.018974</div><div class="fact-k">mean KL of A<sub>16</sub> at 4.5 bits, against 0.031690 for Q4_K_M at about 4.8</div><div class="fact-c">Qwen2.5-1.5B-Instruct · no calibration data · KL to the 16-bit model, WikiText-2 test, 10,200 positions · 16-bit activations on both sides · research arm with counted bits, not a released model · <a class="link ext" href="https://github.com/Moissanite-Labs/siliquant/blob/main/experiments/hamming-lattices-real-weights-2026-11-24/README.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">18 bytes</div><div class="fact-k">per 32 weights in the packed file: 4.5 bits per weight</div><div class="fact-c">136-bit point number + 8-bit scale code · read back bit for bit · weight error 0.827 to 0.828 dB below the integer file of identical size, six files on three models · mean KL 0.021171 on Qwen2.5-1.5B-Instruct, above the counted 128-weight arm’s 0.018974 · <a class="link ext" href="https://github.com/Moissanite-Labs/siliquant/blob/main/experiments/packed-hamming-2026-11-24/README.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">400.58 tok/s</div><div class="fact-k">full-model engine, 5.6× eager PyTorch BF16</div><div class="fact-c">Qwen2.5-0.5B · batch 1 · one RTX 3080 Laptop GPU · baseline 71.58 tok/s on the same GPU · not compared with llama.cpp · the engine’s model is an uncalibrated speed demonstration · <a class="link ext" href="https://github.com/Moissanite-Labs/siliquant/blob/main/studies/aletheion-qwen25-live-llm-engine/ALETHEION_LIVE_LLM_ENGINE_REPORT.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">+3.2%</div><div class="fact-k">latency with the parity check live on every block</div><div class="fact-c">same end-to-end run: 388.25 tok/s checked · 0 syndrome errors, so no real flip was caught · <a class="link ext" href="https://github.com/Moissanite-Labs/siliquant/blob/main/studies/aletheion-qwen25-live-llm-engine/ALETHEION_LIVE_LLM_ENGINE_REPORT.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">3.56×</div><div class="fact-k">smaller linear layers than BF16</div><div class="fact-c">201,277,440 against 715,653,120 bytes, exactly 32/9, for Qwen2.5-0.5B’s 357,826,560 linear weights · the BF16 embedding and output table is not packed · <a class="link ext" href="https://github.com/Moissanite-Labs/siliquant/blob/main/studies/aletheion-qwen25-live-llm-engine/ALETHEION_LIVE_LLM_ENGINE_REPORT.md" rel="noopener">source</a></div></div>
+    </div>
+
+    <div class="status reveal">
+      <div class="status-k">Honest status</div>
+      <ul>
+        <li>The quality result is a research arm: counted bits, three instruct models of 1 to 2 billion weights, one prose text. The released Hugging Face models use other A<sub>16</sub> recipes, pack their linear layers to about 5.17 to 5.44 bits per weight for a 4.5 target, and have no Q4_K_M comparison.</li>
+        <li>The check sees only the lowest bit of each 4-bit code. Flips in the other three bits, the scales, the activations or the cache go unseen, and no flipped bit has yet been caught live in a run. The Hugging Face files store 11 of the 16 low bits and rebuild the rest, so they rely on SHA-256 instead.</li>
+        <li>A<sub>16</sub> here is the Hamming-code lattice, not the Barnes–Wall lattice: 2,272 nearest neighbours against 4,320. Its cell constant is a Monte Carlo estimate, not a closed form.</li>
+        <li>Weight error does not in general predict output error, so the arms quoted here are scored on the model’s output. The exact trellis decoder is the one the experiments use; the release exporter uses a faster one-or-two-flip decoder, and the repository’s own study gives blocks where that kind of decoder misses the nearest point.</li>
+        <li>Recorded negatives: against Q4_K_M built with an importance matrix, A<sub>16</sub> with no data is behind on SmolLM2-1.7B (about 0.048 against 0.038, not exactly like for like); the custom batched prefill kernel reaches 0.885× of cuBLAS BF16.</li>
+        <li>The engine figure is one 0.5B model on one laptop GPU in a single run, and the repository marks its reproduction steps as pending confirmation on an RTX 30-series GPU. Its uncalibrated model matches BF16 on 105 of 128 teacher-forced top-1 tokens (82%) for one prompt, and its free-running output diverges after 4 tokens.</li>
+      </ul>
+    </div>
+    <div class="layer-links reveal">
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/siliquant" rel="noopener">Repository</a>
+      <a class="btn btn-sm ext" href="https://moissanite-labs.github.io/siliquant/" rel="noopener">Layer site</a>
+      <a class="btn btn-sm ext" href="https://huggingface.co/collections/ahrazzle/siliquant-stratified-lattice-quantized-llms-6b060e6988afd65942cd7768" rel="noopener">Hugging Face collection</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/siliquant/blob/main/bounds/bounds.out" rel="noopener">Table of proved limits</a>
+    </div>
+  </div>
+</section>
+<section class="section layer" id="layer-3" data-spy="layers" style="--accent:var(--l3)">
+  <div class="wrap">
+    <header class="layer-head reveal">
+      <div class="layer-num" aria-hidden="true">03</div>
+      <div>
+        <div class="eyebrow">Layer 3 · Kernels &amp; verified codegen</div>
+        <h2>Never waste a byte moved or a register held.</h2>
+        <p class="layer-lede">Generating one token for one user means reading every weight of the model once. The multiplications are cheap; the trip from memory is not. So at batch 1 a language model runs about as fast as its memory bus allows, and a kernel can lose in two quiet ways. It can move more bytes than it must: expand 4.5-bit codes back to 16-bit floats and the traffic more than triples. Or it can hold more live values than it has registers, and the compiler parks the extras in per-thread memory. That is a <em>spill</em>: extra loads and stores inside the hottest loop, with no warning.</p>
+        <p class="layer-lede">Layer 3 is the instruction stream. <code>silikernels</code> is a collection of hand-written kernels for NVIDIA Ampere GPUs (CUDA with inline PTX, the GPU’s assembly language, for the <code>sm_86</code> target) and Intel AVX-512 CPUs. They multiply directly on the packed 4-bit lattice codes of Layer 2, test the error-correcting code as the words go past, and ship with the assembler’s own report that nothing spilled. <code>holoemit</code> takes the next step, from a report to a proof: a small compiler, written in Lean 4, whose register allocation carries a machine-checked zero-spill certificate.</p>
+        <div class="repo-chips">
+          <a class="repo-chip" data-repo="silikernels" href="https://github.com/Moissanite-Labs/silikernels" rel="noopener">silikernels <span class="meta"></span></a>
+          <a class="repo-chip" data-repo="holoemit" href="https://github.com/Moissanite-Labs/holoemit" rel="noopener">holoemit <span class="meta"></span></a>
+        </div>
+      </div>
+    </header>
+
+    <div class="split reveal">
+      <div>
+        <div class="sub-head"><div class="eyebrow">3A · silikernels · the hot loop</div><h3>From a 128-bit load to a dot product, in registers</h3></div>
+        <ol class="moves">
+          <li class="move"><span class="tag">Decode</span><h4>Weights stay packed until the multiplier</h4><p>One 128-bit load brings in 32 signed 4-bit weights; with one 16-bit scale per 32 weights that is 18 bytes, 4.5 bits per weight. A three-input logic instruction (LOP3) masks the nibbles and adds a bias of 8, a byte permute (PRMT) puts them in order, and <code>dp4a</code>, a four-way 8-bit dot product, consumes them against the activations. Starting the accumulator at <span class="tex-i">-8\sum x</span> cancels the bias exactly. No dequantised weight is written anywhere.</p></li>
+          <li class="move"><span class="tag">dp4a22</span><h4>22-bit activations through 8-bit hardware</h4><p>Eight-bit activations are coarse. Each group of 32 is scaled so its largest magnitude maps to <span class="tex-i">126 \cdot 2^{14} = 2{,}064{,}384</span>, rounded once, and split into three signed bytes in radix 128. Three <code>dp4a</code> accumulators run against the same weight bytes and recombine with two shifts. The integer arithmetic is exact, so the activations lose only that one rounding before the group total is scaled back to floating point.</p></li>
+          <li class="move"><span class="tag">Integrity</span><h4>The error check rides along</h4><p>The low bits of every 16 weights form a codeword of the [16,11,4] extended Hamming code. On the raw 64-bit block, one LOP3 folds the two halves and isolates those bits; five population counts give the syndrome. Zero is clean. Odd means one flipped bit, with its position spelled out, repaired in the register. Even and non-zero means two flips: the kernel counts it and raises a halt flag rather than guess a repair. On AVX-512 one 512-bit load checks 8 blocks, 128 weights, at once.</p></li>
+          <li class="move"><span class="tag">Receipts</span><h4>Zero spill is a build gate, not a hope</h4><p>Kernels are compiled with the assembler’s verbose report, and the receipted ones are also disassembled to confirm no local-memory loads or stores. The repository-wide gate fails closed unless exactly 153 kernel entries are parsed and each reports 0 bytes of stack frame and 0 bytes of spill. JSON receipts record per-kernel register counts, most alongside the SHA-256 of the source they came from. The newer nine-kernel module set has its own gate, which also caps it at 48 registers.</p></li>
+          <li class="move"><span class="tag">Determinism</span><h4>One summation order on both machines</h4><p>The 32 threads of a GPU warp exchange registers directly (a <em>shuffle</em>), so 8- and 16-point Walsh–Hadamard butterflies need no shared memory. 128 partial sums are added in one fixed tree: five exchange-and-add stages with XOR partners 1, 2, 4, 8, 16 inside each warp, then <span class="tex-i">(W_0 + W_1) + (W_2 + W_3)</span> across the four warp totals. Float addition is not associative, so the C reference performs the same pairing as the GPU source; the CPU tests require a difference of 0 units in the last place across thread counts.</p></li>
+        </ol>
+      </div>
+      <div>
+        <figure class="instrument">
+          <div class="instrument-bar"><span class="lamp"></span><span class="title">Nibbles to dot product</span><span>XOR, mask, permute, three-limb dp4a, exact recombine</span><span class="kind exact">exact</span></div>
+          <div class="viz" data-viz="nibbledot"></div>
+          <figcaption class="instrument-note">One 32-bit register holds eight signed 4-bit weights, and your browser runs it through the kernels' own integer path: XOR with <code>0x88888888</code>, the <code>0x0F0F0F0F</code> mask split, two byte permutes, the 22-bit activation split into three int8 limbs, and dp4a accumulators. The recombined total <code>ih·16384 + im·128 + il − 8·Σq</code> matches the signed integer dot product exactly. The weights, activations and half-float weight scale are a seeded demo group of 8 (the kernels use groups of 32), so the error readouts describe this one group, not a model measurement.</figcaption>
+        </figure>
+        <pre class="codeblock" style="margin-top:16px" aria-label="The fused unpack, abbreviated from the kernel source"><span class="c">// w = 8 packed weights n0..n7, each in [-8, 7]</span>
+ue    = lop3(w,      0x0F0F0F0F, 0x08080808, 0x6A)  <span class="c">// even nibbles + 8</span>
+uo    = lop3(w &gt;&gt; 4, 0x0F0F0F0F, 0x08080808, 0x6A)  <span class="c">// odd nibbles + 8</span>
+u0123 = prmt(ue, uo, 0x5140)       <span class="c">// bytes (n0..n3) + 8</span>
+u4567 = prmt(ue, uo, 0x7362)       <span class="c">// bytes (n4..n7) + 8</span>
+acc   = dp4a(u0123, x0123, acc)    <span class="c">// u8 x s8; acc starts at -8 * sum(x)</span>
+acc   = dp4a(u4567, x4567, acc)
+<span class="c">// table 0x6A is (a &amp; b) ^ c. Unpack: 1 shift + 2 lop3 + 2 prmt, 5 ops per 8 weights</span></pre>
+      </div>
+    </div>
+
+    <div class="math-row reveal">
+      <article class="math-card"><h4>Signed weights, unsigned multiplier</h4><div class="tex">\begin{aligned} u_i &amp;= n_i + 8 = r_i \oplus 8 \\ \sum_i n_i x_i &amp;= \sum_i u_i x_i - 8\sum_i x_i \end{aligned}</div><p><span class="tex-i">r_i</span> is the stored 4-bit pattern, <span class="tex-i">n_i \in [-8,7]</span> the weight it encodes, <span class="tex-i">u_i \in [0,15]</span> the byte the multiplier sees, <span class="tex-i">x_i</span> an 8-bit activation. One XOR replaces sign extension, and the correction is one precomputed sum per 32 activations.</p></article>
+      <article class="math-card"><h4>Three limbs, radix 128</h4><div class="tex">\begin{aligned} q_i &amp;= 2^{14}h_i + 2^{7}m_i + l_i \\ \textstyle\sum_i n_i q_i &amp;= 2^{14}I_h + 2^{7}I_m + I_l \\ &amp;\phantom{=}\; - 8\,\textstyle\sum_i q_i \end{aligned}</div><p><span class="tex-i">q_i = \mathrm{round}(x_i/s)</span> with one scale <span class="tex-i">s = \max|x| / (126 \cdot 2^{14})</span> per group of 32, where <span class="tex-i">x</span> is the activation after the kernel’s fused 4-point Hadamard step. <span class="tex-i">h_i, m_i, l_i</span> are signed bytes (<span class="tex-i">|h_i| \le 126</span>, the others at most 64 in magnitude), and <span class="tex-i">I_h = \sum_i u_i h_i</span> and its two siblings are the three accumulators. An integer identity: nothing is approximated after <span class="tex-i">q</span>.</p></article>
+      <article class="math-card"><h4>Syndrome on the raw block</h4><div class="tex">\begin{aligned} p_x &amp;= (\mathrm{lo} \oplus \mathrm{hi}) \wedge \mu \\ \sigma &amp;= p + \textstyle\sum_{k=0}^{3} 2^{k+1} s_k \end{aligned}</div><p><span class="tex-i">\mathrm{lo}, \mathrm{hi}</span> are the 32-bit halves of a 16-weight block and <span class="tex-i">\mu</span> = <code>0x11111111</code> keeps the low bit of each nibble. <span class="tex-i">p</span> is the parity of <span class="tex-i">p_x</span>; <span class="tex-i">s_0, s_1, s_2</span> are its parities under masks <code>0x10101010</code>, <code>0x11001100</code>, <code>0x11110000</code>; <span class="tex-i">s_3</span> is the parity of <span class="tex-i">\mathrm{hi} \wedge \mu</span>. A flipped low bit at weight <span class="tex-i">j</span> gives syndrome <span class="tex-i">\sigma = 2j + 1</span>: one logic op, five population counts.</p></article>
+    </div>
+
+    <div class="split flip reveal">
+      <div>
+        <figure class="instrument">
+          <div class="instrument-bar"><span class="lamp"></span><span class="title">Check, locate, heal</span><span>GF(2^61 − 1) · two spare rows</span><span class="kind exact">exact</span></div>
+          <div class="viz" data-viz="freivalds"></div>
+          <figcaption class="instrument-note">A seeded 6 × 8 integer matrix times an 8 × 4 batch, verified the way the repo's reference does: two Freivalds rounds modulo 2<sup>61</sup> − 1, then two spare checksum rows that name a single faulty output row and repair it. A repair is applied only if the healed product passes both rounds again, so faults in two rows are flagged, not mended. The matrices are small for the demo; the arithmetic is exact.</figcaption>
+        </figure>
+      </div>
+      <div>
+        <div class="sub-head"><div class="eyebrow">3A · silikernels · exact contracts</div><h3>Know when a shortcut is exact, and check the answer anyway</h3></div>
+        <ol class="moves">
+          <li class="move"><span class="tag">Freivalds</span><h4>Verify a product without recomputing it</h4><p>A CPU study, not part of the inference engines. For a batched product <span class="tex-i">Y = WX</span>, draw a random vector <span class="tex-i">r</span> in the 61-bit Mersenne prime field and compare <span class="tex-i">r^{\top}Y</span> with <span class="tex-i">(r^{\top}W)X</span>. Two independent rounds cost <span class="tex-i">2(MB + MK + KB)</span> multiply-adds against <span class="tex-i">MKB</span> for the product itself, so the check is cheap only when the batch <span class="tex-i">B</span> is large or <span class="tex-i">r^{\top}W</span> is precomputed.</p></li>
+          <li class="move"><span class="tag">Spare rows</span><h4>Two checksums name the row and repair it</h4><p>In the same study each weight matrix carries two precomputed rows: the plain column sums and the column sums weighted by row number, counting from 1. When one output row is wrong, the ratio of the two discrepancies is the row number and the plain discrepancy is the correction. A fault spanning more than one row is caught by the Freivalds check and flagged, not healed.</p></li>
+          <li class="move"><span class="tag">Saturation</span><h4>Exactly where the old multiply-add lies</h4><p>The legacy pairwise byte multiply-add clamps its sum to 16 bits without telling anyone. An exhaustive count over all <span class="tex-i">2^{32}</span> inputs finds 153,563,371 that saturate (3.575426%), and the exact safe ceiling for the unsigned operand is 128. Four-bit weight bytes never exceed 15, so they are always safe; wider operands are detected and diverted to an exact widening multiply.</p></li>
+          <li class="move"><span class="tag">Layout</span><h4>Writers apart, readers together</h4><p>On a CPU the unit that matters is the 64-byte cache line. Per-thread accumulators are spaced at least 64 bytes apart so no two cores fight over one line; the shared activation tile is read 64 bytes, one vector register, at a time. A benchmark sweeps the accumulator stride from 8 to 128 bytes on 8 cores, and a Lean file proves the address arithmetic behind the rule.</p></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="math-row reveal">
+      <article class="math-card"><h4>Freivalds check</h4><div class="tex">\begin{gathered} r^{\top} Y \equiv (r^{\top} W)\,X \pmod{p} \\ p = 2^{61} - 1 \\ \Pr[\text{miss}] \le p^{-2} \\ p^{-2} \approx 1.88 \times 10^{-37} \end{gathered}</div><p><span class="tex-i">W</span> is the <span class="tex-i">M \times K</span> integer weight matrix, <span class="tex-i">X</span> the <span class="tex-i">K \times B</span> activation batch, <span class="tex-i">Y</span> the claimed product, <span class="tex-i">r</span> a random vector of <span class="tex-i">M</span> field elements. A wrong <span class="tex-i">Y</span> survives a round only if <span class="tex-i">r</span> is orthogonal to the error; the bound shown is the repository’s for two rounds. Reduction mod <span class="tex-i">p</span> is a shift and an add.</p></article>
+      <article class="math-card"><h4>Locate and heal</h4><div class="tex">\begin{aligned} s_0 &amp;= \textstyle\sum_i y_i - \langle w^{\Sigma}, x \rangle \\ s_1 &amp;= \textstyle\sum_i (i{+}1)\,y_i - \langle w^{\mathrm{lin}}, x \rangle \\ i^{*} &amp;= s_1 / s_0 - 1 \\ y_{i^{*}} &amp;\leftarrow y_{i^{*}} - s_0 \end{aligned}</div><p><span class="tex-i">y</span> is one column of the possibly corrupted output and <span class="tex-i">x</span> the matching activation column. The spare rows are <span class="tex-i">w^{\Sigma}_k = \sum_i W_{i,k}</span> and <span class="tex-i">w^{\mathrm{lin}}_k = \sum_i (i{+}1) W_{i,k}</span>, with <span class="tex-i">i</span> the row index from 0. If row <span class="tex-i">i^{*}</span> alone is off by <span class="tex-i">e</span>, then <span class="tex-i">s_0 = e</span> and <span class="tex-i">s_1 = (i^{*}{+}1)e</span>: the ratio finds the row, <span class="tex-i">s_0</span> repairs it.</p></article>
+      <article class="math-card"><h4>Saturation-free domain</h4><div class="tex">\begin{gathered} a = u_0 t_0 + u_1 t_1 \\ \mathrm{sat}_{16}(a) = a \;\; \text{for all } u_0, u_1 \le U \\ \text{and all } t_0, t_1 \iff U \le 128 \end{gathered}</div><p><span class="tex-i">u_0, u_1</span> are unsigned bytes under a common ceiling <span class="tex-i">U</span>, <span class="tex-i">t_0, t_1</span> range over all signed bytes <span class="tex-i">[-128, 127]</span>, and <span class="tex-i">\mathrm{sat}_{16}</span> clamps to <span class="tex-i">[-32768, 32767]</span>. The edge is sharp: <span class="tex-i">2 \cdot 128 \cdot (-128) = -32768</span> just fits, <span class="tex-i">2 \cdot 129 \cdot (-128) = -33024</span> does not. A hardware-independent fact, settled by counting.</p></article>
+    </div>
+
+    <div class="facts reveal">
+      <div class="fact"><div class="fact-v">646.51 Gw/s</div><div class="fact-k">fused 4.5-bit matrix–vector throughput, in billions of weights per second</div><div class="fact-c">102.03% of the same GPU’s measured STREAM Triad (356.68 GB/s; a measured baseline, not the bus peak) · one RTX 3080 Laptop GPU · isolated kernel on a synthetic 8192 × 14336 matrix, not a model · <a class="link ext" href="https://github.com/Moissanite-Labs/silikernels/blob/main/README.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">0.4% · 4.3%</div><div class="fact-k">cost of keeping the syndrome check switched on</div><div class="fact-c">0.4%: 643.29 vs 645.76 Gw/s, same protocol, synthetic benchmark · 4.3%: full Qwen2.5-0.5B backbone run · same laptop GPU · <a class="link ext" href="https://github.com/Moissanite-Labs/silikernels/blob/main/README.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">146.892 Gw/s</div><div class="fact-k">multicore AVX-512 VNNI with the 64-byte layout</div><div class="fact-c">Intel i9-11900H, 8 cores, 2048 × 11008 matrix · 6.98× per weight over a deliberately false-shared layout (accumulators 8 bytes apart, different repetition count), not over another library · <a class="link ext" href="https://github.com/Moissanite-Labs/silikernels/blob/main/README.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">3.2775%</div><div class="fact-k">Freivalds verification, as a share of the product’s multiply-adds</div><div class="fact-c">1536 × 8960 at batch 64: 28,868,608 vs 880,803,840 · 1.715% at batch 128 · an operation count, not a timing · <a class="link ext" href="https://github.com/Moissanite-Labs/silikernels/blob/main/exact16_freivalds_secded/README.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">153</div><div class="fact-k">kernel entries in the fail-closed zero-spill gate</div><div class="fact-c">each must report 0 B stack frame and 0 B spill · needs a local <code>nvcc</code> for <code>sm_86</code>; not run in hosted CI · <a class="link ext" href="https://github.com/Moissanite-Labs/silikernels/blob/main/Makefile" rel="noopener">source</a></div></div>
+    </div>
+
+    <div class="split reveal">
+      <div>
+        <div class="sub-head"><div class="eyebrow">3B · holoemit</div><h3>A compiler small enough to prove</h3><p>A receipt says what one compiler did on one day. <code>holoemit</code> asks for more on a deliberately small target: three bit-level error-correction kernels, written once and compiled with theorems attached.</p></div>
+        <ol class="moves">
+          <li class="move"><span class="tag">IR</span><h4>One program, two machines</h4><p>Kernels are straight-line programs in a 12-opcode intermediate representation over 32-bit values; one opcode is the three-input logic table <code>lop3</code>. The same program lowers to <code>sm_86</code> PTX and to 16-lane AVX-512 C. Both lowerings are proven: the PTX result equals the IR result, and each of the 16 vector lanes equals the IR run on that lane’s inputs.</p></li>
+          <li class="move"><span class="tag">Allocation</span><h4>Prove the checker, not the allocator</h4><p>An ordinary linear-scan allocator proposes a map from unlimited virtual registers to <code>%r0..%r30</code>. It never spills; if it runs out, it returns an error. A separate one-pass checker accepts or rejects the map, and only the checker is proven: if it says yes, the physical program returns the same 32-bit value as the virtual one for every input, with spill count 0.</p></li>
+          <li class="move"><span class="tag">Scratch</span><h4>The hidden write is in the model</h4><p>A variable shift is emitted as two PTX lines that overwrite <code>%r31</code>. The formal machine model performs that write, the checker bans <code>%r31</code> from every map, and a regression theorem exhibits the miscompile that results otherwise: 64 where the program means 16.</p></li>
+          <li class="move"><span class="tag">SECDED</span><h4>Every codeword, without enumeration</h4><p>Parity of a population count is linear under XOR, so the 5-bit syndrome is too. Lean’s kernel evaluates only small finite facts (11 generator words, 16 single bits, the pairs of bits) and linearity lifts them to every codeword and every one- or two-bit fault, through the compiled code on both targets.</p></li>
+          <li class="move"><span class="tag">Audit</span><h4>A small, named trust base</h4><p>The proofs import nothing beyond Lean’s built-in <code>Init</code> library. CI rebuilds cold, replays the environment through the kernel and rejects classical choice, native evaluation, solver-certificate axioms and <code>sorry</code>. The one unproven part, printing instruction objects as text, is named as such and checked offline: the PTX is assembled and disassembled, and the generated C is compiled and run on all 65,536 16-bit inputs.</p></li>
+        </ol>
+      </div>
+      <div>
+        <figure class="instrument">
+          <div class="instrument-bar"><span class="lamp"></span><span class="title">One instruction, any gate</span><span>lop3.b32 / vpternlogd</span><span class="kind exact">exact</span></div>
+          <div class="viz" data-viz="lop3"></div>
+          <figcaption class="instrument-note">The 8-bit immediate of the GPU’s <code>lop3</code> instruction, and of AVX-512 <code>vpternlogd</code>, is a truth table. At each bit position the three input bits form an index from 0 to 7 that selects one bit of the immediate, and all 32 positions are evaluated at once. Pick a table and watch three 32-bit words combine exactly: <code>0x96</code> is three-way XOR, which <code>holoemit</code>’s folded-parity kernel emits; majority (<code>0xE8</code>) and multiplexer (<code>0xCA</code>) are proven exact in the repository but not used by its three kernels. The input words are chosen for the demo.</figcaption>
+        </figure>
+        <pre class="codeblock" style="margin-top:16px" aria-label="The scratch-register counterexample proven in holoemit"><span class="c">// v2 := v0 &lt;&lt; v1, arguments [1, 4]. The program means 1 &lt;&lt; 4 = 16</span>
+<span class="c">// a legal map never uses %r31: v0 in %r0, v1 in %r1, v2 in %r2</span>
+  and.b32 %r31, %r1, 31;      <span class="c">// %r31 = 4</span>
+  shl.b32 %r2, %r0, %r31;     <span class="c">// %r2  = 1 &lt;&lt; 4 = 16</span>
+<span class="c">// forged map: v0 parked in %r31</span>
+  and.b32 %r31, %r1, 31;      <span class="c">// %r31 = 4, the 1 is gone</span>
+  shl.b32 %r2, %r31, %r31;    <span class="c">// %r2  = 4 &lt;&lt; 4 = 64</span></pre>
+      </div>
+    </div>
+
+    <div class="math-row reveal">
+      <article class="math-card"><h4>Liveness and the one local condition</h4><div class="tex">\begin{gathered} L^{-} = \mathrm{use} \cup (L^{+} \setminus \{d\}) \\ \forall\, v \in L^{+} \setminus \{d\}: \; \varphi(v) \ne \varphi(d) \end{gathered}</div><p>For each instruction, <span class="tex-i">d</span> is the register it writes, <span class="tex-i">\mathrm{use}</span> the registers it reads, <span class="tex-i">L^{-}</span> and <span class="tex-i">L^{+}</span> the sets of values still needed before and after it, <span class="tex-i">\varphi</span> the map to physical registers 0..30. Walking backwards from the return value, the checker demands that no write lands on a value that is still alive. Together with range and parameter checks, this one-pass test is all the equivalence proof needs.</p></article>
+      <article class="math-card"><h4>What an accepted certificate proves</h4><div class="tex">\begin{aligned} \mathcal{E}_{\mathrm{PTX}}(\varphi P,\ \vec{x}) &amp;= \mathcal{E}(P,\ \vec{x}) \\ \mathcal{E}_{\mathrm{AVX}}(\varphi P,\ \vec{V})_{\ell} &amp;= \mathcal{E}(P,\ \vec{V}_{\ell}) \end{aligned}</div><p><span class="tex-i">P</span> is the program over virtual registers, <span class="tex-i">\varphi P</span> its renaming, <span class="tex-i">\mathcal{E}</span> the IR evaluator, <span class="tex-i">\mathcal{E}_{\mathrm{PTX}}, \mathcal{E}_{\mathrm{AVX}}</span> the repository’s symbolic machine models, <span class="tex-i">\vec{V}_{\ell}</span> lane <span class="tex-i">\ell \in 0..15</span> of the vector arguments. If the check passes, both hold for all inputs, with zero spills and at most 31 registers.</p></article>
+      <article class="math-card"><h4>Linearity does the enumeration</h4><div class="tex">\begin{gathered} s(c \oplus e) = s(c) \oplus s(e) = s(e) \\ s(2^{i}) = 2i + 1 \\ s(2^{i} \oplus 2^{j}) = 2\,(i \oplus j) \ne 0 \end{gathered}</div><p><span class="tex-i">s</span> is the 5-bit syndrome: the parities of a 16-bit word under masks <code>FFFF</code>, <code>AAAA</code>, <code>CCCC</code>, <code>F0F0</code>, <code>FF00</code>. Parity is additive under XOR, so for a codeword <span class="tex-i">c</span> and error <span class="tex-i">e</span> the syndrome sees only the error. One flip at bit <span class="tex-i">i</span> spells <span class="tex-i">i</span>: correct it. Two flips at different bits give an even, non-zero value: flag it, touch nothing. States covered: <span class="tex-i">2^{11} = 2{,}048</span> codewords, <span class="tex-i">\times 16 = 32{,}768</span> single faults, <span class="tex-i">\times \tbinom{16}{2} = 245{,}760</span> double faults.</p></article>
+    </div>
+
+    <div class="facts reveal">
+      <div class="fact"><div class="fact-v">24</div><div class="fact-k">public theorems, checked by Lean’s kernel</div><div class="fact-c">Lean 4.36.0, <code>Init</code> library only, zero packages · axioms limited to <code>propext</code> and <code>Quot.sound</code> · <a class="link ext" href="https://github.com/Moissanite-Labs/holoemit/blob/main/README.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">2,048 · 32,768 · 245,760</div><div class="fact-k">codewords, single-fault and double-fault states covered</div><div class="fact-c">proven for the compiled kernel on all 16 lanes, under the repository’s symbolic PTX and AVX-512 models · <a class="link ext" href="https://github.com/Moissanite-Labs/holoemit/blob/main/lean/HoloEmit/Proofs.lean" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">8 / 8 / 10</div><div class="fact-k">registers the assembler reports for the three kernels, 0 B spilled</div><div class="fact-c">6, 29 and 47 IR instructions · 0 B stack, 0 B spill stores, 0 B spill loads · offline <code>ptxas</code> for <code>sm_86</code> on the authors’ host, not reproduced in CI · <a class="link ext" href="https://github.com/Moissanite-Labs/holoemit/blob/main/README.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">16 vs 64</div><div class="fact-k">right and wrong answers in the scratch-register theorem</div><div class="fact-c"><code>v2 := v0 &lt;&lt; v1</code>, arguments [1, 4], forged map placing <code>v0</code> in <code>%r31</code> · settled by kernel evaluation · <a class="link ext" href="https://github.com/Moissanite-Labs/holoemit/blob/main/lean/HoloEmit/Proofs.lean" rel="noopener">source</a></div></div>
+    </div>
+
+    <div class="status reveal">
+      <div class="status-k">Honest status</div>
+      <ul>
+        <li>Every GPU timing here comes from one consumer laptop GPU (RTX 3080 Laptop) and every CPU timing from one laptop CPU (Intel i9-11900H), under uncontrolled thermal and frequency conditions. Nothing is measured on datacentre hardware.</li>
+        <li>A recorded negative result: batched prefill at batch 32 on the custom integer Tensor Core path reaches 8,383.5 tok/s on Qwen2.5-0.5B against 9,473.7 tok/s for the PyTorch BF16 baseline, timed across the model’s 168 quantized linear matrices. That is 0.885×, slower.</li>
+        <li>The repository’s single-stream speedups over PyTorch BF16 on Qwen2.5-0.5B (7.43× for the backbone, 5.60× end to end) are not at equal output quality: the engine receipt records 82.0% teacher-forced top-1 agreement with the BF16 model, 105 of 128 tokens on one prompt.</li>
+        <li>Hosted CI has no GPU, no CUDA toolkit and no AVX-512. It re-verifies committed receipts and source hashes and runs CPU checks; the zero-spill gate must be run locally. The <code>dp4a22</code> kernels and the rest of the newer module set are verified by offline compilation, machine-code inspection and CPU tests only: that verification never executes them on a GPU, and no GPU timing is claimed. Their 48-register cap does not extend to the other zero-spill kernels, which use up to 128. One committed engine disassembly receipt pins a source hash from before a later fix; the repository keeps it unchanged and says so.</li>
+        <li>The inline check covers only the least-significant bit of each 4-bit weight, one quarter of the payload bits, and two flips in a block are detected, not corrected. Freivalds verification and the spare rows are a study with a C probe and a Python verifier, not wired into the inference engines. At batch 1 a fresh random check costs as much as the product unless <span class="tex-i">r^{\top}W</span> is precomputed; the spare rows heal single-row faults only, and the fault-injection evidence is sampled (1,200 injections per shape).</li>
+        <li><code>holoemit</code>’s proofs are relative to the repository’s own symbolic models of PTX and AVX-512, not to vendor hardware or toolchains, and they exclude the functions that print the PTX and C text. Its allocator is fail-closed, not proven to succeed or to be optimal.</li>
+        <li><code>holoemit</code> covers three small straight-line bit kernels, not the matrix kernels above, and reports no throughput number. Its emitted PTX is assembled and disassembled but never executed on a GPU by its tests. The Lean files inside <code>silikernels</code> prove integer facts and an abstract cache-line cost model, not hardware behaviour.</li>
+      </ul>
+    </div>
+    <div class="layer-links reveal">
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/silikernels" rel="noopener">silikernels repository</a>
+      <a class="btn btn-sm ext" href="https://moissanite-labs.github.io/silikernels/" rel="noopener">silikernels layer site</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/silikernels/tree/main/receipts" rel="noopener">Compiler and benchmark receipts</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/holoemit" rel="noopener">holoemit repository</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/holoemit/blob/main/lean/HoloEmit/RegAlloc.lean" rel="noopener">RegAlloc.lean</a>
+    </div>
+  </div>
+</section>
+<section class="section layer" id="layer-4" data-spy="layers" style="--accent:var(--l4)">
+  <div class="wrap">
+    <header class="layer-head reveal">
+      <div class="layer-num" aria-hidden="true">04</div>
+      <div>
+        <div class="eyebrow">Layer 4 · Loop dynamics &amp; the 3-sphere</div>
+        <h2>Deeper without more cache. Rotations in one register quad.</h2>
+        <p class="layer-lede">Depth is the expensive way to let a model think longer. Every added layer brings its own weights and, in an ordinary transformer, its own key/value cache entry for every token of context. Geometry is expensive in a different way: layers built from rotations and unit-norm projections crawl when they are written as chains of small framework operations. HoloSphere measured its own mechanisms running 2.57× and 3.913× slower than their baselines in eager PyTorch, and attributes the time to memory round-trips, not arithmetic.</p>
+        <p class="layer-lede">This layer works on what happens between the weights and the answer. <code>sililoop</code> buys depth by re-running a block of upper layers that own no key/value projections, and supplies the guards that decide whether such a loop is settling or must be refused. <code>holosphere</code> is a small research transformer that makes the algebraic unit and the hardware unit the same object: a unit quaternion is a rotation, a point on the 3-sphere <span class="tex-i">S^3</span>, and exactly one 128-bit <code>float4</code> register quad.</p>
+        <div class="repo-chips">
+          <a class="repo-chip" data-repo="sililoop" href="https://github.com/Moissanite-Labs/sililoop" rel="noopener">sililoop <span class="meta"></span></a>
+          <a class="repo-chip" data-repo="holosphere" href="https://github.com/Moissanite-Labs/holosphere" rel="noopener">holosphere <span class="meta"></span></a>
+        </div>
+      </div>
+    </header>
+
+    <div class="split reveal">
+      <div>
+        <div class="sub-head"><div class="eyebrow">4A · sililoop</div><h3>Depth without new cache, if the loop holds still</h3><p>A reference library in standard-library Python with matching C11 and C++20 headers. It treats the hidden state after each pass, <span class="tex-i">h_1, h_2, \dots</span>, as an orbit and asks one question of it: are the steps shrinking?</p></div>
+        <ol class="moves">
+          <li class="move"><span class="tag">Loop</span><h4>Nine layers run again, zero bytes of new cache</h4><p>In the 35-layer Gemma-4 layout the repo encodes, layers 15–34 have no key or value projections; they read the cache written by layers 13 and 14. Re-running layers 25–33 for <span class="tex-i">K</span> passes gives <span class="tex-i">35 + 9(K-1)</span> effective layers (44 at two passes, 53 at three) and writes nothing new. A validator refuses any loop layer that owns K/V projections or whose cache source sits at or beyond the loop start. Later passes receive the previous pass through rank-16 <span class="tex-i">\tanh</span> gates whose output weights start at zero, so an untrained loop reproduces the single-pass output exactly.</p></li>
+          <li class="move"><span class="tag">Extrapolate</span><h4>Push along the change, leave the spikes alone</h4><p>Two hidden states that already exist are combined per channel: <span class="tex-i">h' = h_R + \omega\,(h_R - h_b)</span>. Any channel whose magnitude exceeds 8 times the state’s RMS (the default threshold) is passed through untouched, so rare, very large channels keep their exact value. In the test, a 2,304-wide state with one channel set to 120 keeps that channel at 120 while every other channel moves from 2.0 to 2.3.</p></li>
+          <li class="move"><span class="tag">Project + damp</span><h4>A step that is not allowed to outgrow the last one</h4><p>The raw update is split by a projector onto a protected “keep” subspace. The projector is applied twice (double Gram–Schmidt), so the second sweep removes the rounding residue of the first; a leak above <span class="tex-i">10^{-7}</span> raises an error. The orthogonal part is scaled and capped against the previous step’s length, the keep part gets its own scale, and the total is capped again. A total cap of 0.618034 or more is rejected before any arithmetic runs.</p></li>
+          <li class="move"><span class="tag">Halt</span><h4>Stop early, or refuse outright</h4><p>After each pass the code measures the relative step, the cosine between successive states and the ratio of consecutive step lengths, with outlier channels excluded from the step used for halting. When that cleaned step falls under a threshold (defaults 0.85 on pass 1 and 1.15 after; real thresholds are calibrated per model), the loop halts, anywhere from pass 1 to 5. But a step ratio at or above 0.618034, a relative step of 1.5 or more, or a cosine under 0.75 raises a contraction error. A diverging loop yields a refusal, not an answer.</p></li>
+          <li class="move"><span class="tag">Determinism</span><h4>One summation order in three languages</h4><p>Floating-point addition is not associative, so the float32 sums behind the halting and damping decisions use one fixed tree: 128 float32 lanes folded pairwise in 7 stages, then the block sums folded by the same tree. The CPU test compares the resulting 32-bit pattern between Python and the C++20 build and requires them to be identical.</p></li>
+        </ol>
+      </div>
+      <div>
+        <figure class="instrument">
+          <div class="instrument-bar"><span class="lamp"></span><span class="title">Loop orbit</span><span>sililoop guards · toy map</span><span class="kind exact">exact</span></div>
+          <div class="viz" data-viz="looporbit"></div>
+          <figcaption class="instrument-note">A seeded toy map <span class="tex-i">h \mapsto Ah + b</span> on 128 channels stands in for the looped block, and you set its spectral radius from contracting to expanding. The halting rule, the damped step and the outlier-guarded blend are ported from sililoop in float32 with its fixed summation tree. The halt uses the outlier-cleaned step and refuses a step ratio of 0.618034 or more, a relative step of 1.5 or more, or a cosine under 0.75; the damper runs with sililoop's self-test constants 0.35 / 0.58 / 0.55 / 0.56. <b>The map is a toy, not a transformer</b>, and the single halting threshold τ is a demo choice. With the damper on, an expanding map still produces steps capped at 0.56 of the previous one: that limits how far the state moves, not whether the map converges.</figcaption>
+        </figure>
+        <ol class="moves" style="margin-top:16px">
+          <li class="move"><span class="tag">Residency</span><h4>Which experts stay on the GPU</h4><p>For mixture-of-experts models with 128 experts per layer, a hysteresis policy, shipped as a reference simulator, decides who holds a VRAM slot. Each routed hit adds to an expert’s score (three times as much inside loop layers) and to its neighbourhood of 8, formed by reversing the 7-bit expert index; scores halve every 128 steps. A cold expert’s first lone miss only sets a ghost bit and is left to the CPU. Promotion needs a second hit and evicts idle residents first; otherwise it needs five hits and 3.2× the score of the weakest resident that has held its slot for 24 steps. An audit checks that slots and experts stay in bijection and that VRAM spans never overlap. On the repo’s synthetic trace this swaps at least 90% less often than a one-hit LRU.</p></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="math-row reveal">
+      <article class="math-card"><h4>Orbit diagnostics</h4><div class="tex">\begin{aligned} s_p &amp;= \frac{\lVert h_p-h_{p-1}\rVert}{\lVert h_{p-1}\rVert+10^{-6}} \\[4pt] c_p &amp;= \frac{\langle h_{p-1},\,h_p\rangle}{\lVert h_{p-1}\rVert\,\lVert h_p\rVert} \\[4pt] \hat\rho_p &amp;= \frac{\lVert h_p-h_{p-1}\rVert}{\lVert h_{p-1}-h_{p-2}\rVert} \end{aligned}</div><p><span class="tex-i">h_p</span> is the hidden state leaving the loop after pass <span class="tex-i">p</span>. <span class="tex-i">s_p</span> is the relative step, <span class="tex-i">c_p</span> the direction agreement, <span class="tex-i">\hat\rho_p</span> the ratio of consecutive step lengths. Three numbers per pass decide halt, continue or refuse.</p></article>
+      <article class="math-card"><h4>The golden-ratio guard</h4><div class="tex">\begin{gathered} \hat\rho_p &lt; \varphi^{-1}=\frac{\sqrt5-1}{2}\approx 0.6180 \\[4pt] G_3(\rho)=1+\rho+\rho^2\le 2 \end{gathered}</div><p><span class="tex-i">\varphi^{-1}</span> is exactly the ratio at which <span class="tex-i">\rho+\rho^2=1</span>. Below it, the repo’s three-pass amplification polynomial <span class="tex-i">G_3</span> stays under 2: a geometric series of steps travels less than twice its first step in three passes.</p></article>
+      <article class="math-card"><h4>Damped step</h4><div class="tex">\begin{aligned} \delta &amp;= f-h,\qquad \delta_\perp=(I-QQ^{\top})^{2}\,\delta \\ u &amp;= \kappa\,(\delta-\delta_\perp)+\min\!\Big(\eta,\ \tfrac{\rho_g\lVert\delta_{\mathrm{prev}}\rVert}{\lVert\delta_\perp\rVert}\Big)\,\delta_\perp \\ h^{+} &amp;= h+\min\!\Big(1,\ \tfrac{\rho_t\lVert\delta_{\mathrm{prev}}\rVert}{\lVert u\rVert}\Big)\,u \end{aligned}</div><p><span class="tex-i">h</span> is the previous pass state, <span class="tex-i">f</span> the raw next state, <span class="tex-i">\delta_{\mathrm{prev}}</span> the previous step, <span class="tex-i">Q</span> an orthonormal keep basis. An optional low-rank correction term is omitted here. The repo’s self-test uses <span class="tex-i">\eta=0.35</span>, <span class="tex-i">\rho_g=0.58</span>, <span class="tex-i">\kappa=0.55</span>, <span class="tex-i">\rho_t=0.56</span>. The realised ratio <span class="tex-i">\lVert h^{+}-h\rVert/\lVert\delta_{\mathrm{prev}}\rVert</span> is clamped to at most <span class="tex-i">\rho_t</span>.</p></article>
+    </div>
+
+    <div class="split reveal">
+      <div>
+        <div class="sub-head"><div class="eyebrow">4B · holosphere</div><h3>Computing on the 3-sphere, inside the registers</h3><p>Position is not a fixed table here. Each token emits a bounded rotation, and a token’s position code is the product of every rotation up to it. Order matters, so the code depends on the path, not only the distance.</p></div>
+        <ol class="moves">
+          <li class="move"><span class="tag">Register</span><h4>One rotation is one <code>float4</code></h4><p>Each attention head of width <span class="tex-i">d</span> is cut into <span class="tex-i">d/4</span> four-float blocks. A block is a quaternion <span class="tex-i">(w,x,y,z)</span>: one 128-bit load into four FP32 registers. The Hamilton product of two unit quaternions is again a unit quaternion, so composed rotations stay on <span class="tex-i">S^3</span>.</p></li>
+          <li class="move"><span class="tag">Cayley</span><h4>Steps made without sine, cosine or square root</h4><p>A learned linear map emits three numbers per token and block, bounded per component by <span class="tex-i">0.75\tanh</span>. The model’s default step is the exponential map, with a sine and a cosine. The rational Cayley variant replaces it with one division and still returns a quaternion of exactly unit length. The 0.75 bound lets the norm reach <span class="tex-i">0.75\sqrt3\approx1.30</span>, so the real part stays above <span class="tex-i">-0.26</span>, far from the antipode <span class="tex-i">-1</span>; holding the norm below <span class="tex-i">t_{\max}&lt;1</span> keeps it above <span class="tex-i">(1-t_{\max}^2)/(1+t_{\max}^2)&gt;0</span>.</p></li>
+          <li class="move"><span class="tag">Scan</span><h4>32 tokens composed in 5 register shuffles</h4><p>A GPU warp is 32 threads that can read each other’s registers. In round <span class="tex-i">k</span>, every lane <span class="tex-i">i\ge 2^k</span> multiplies in the value from lane <span class="tex-i">i-2^k</span>. After 5 rounds each lane holds its full prefix product. In the fibre-major kernel, eight warps join through 144 bytes of shared memory, which includes the carry quaternion that links 256-token tiles. Because the product is associative, the same function runs as a 16-byte running state per block when streaming.</p></li>
+          <li class="move"><span class="tag">Backward</span><h4>The gradient comes back as plain additions</h4><p>Differentiating a chain of non-commuting products looks like a reverse chain of multiplies. For unit quaternions it is not: one local multiply per token, one additive suffix sum over the sequence, two local multiplies. The kernel’s backward shuffle loop adds three floats per lane and multiplies nothing. The PyTorch reference of this adjoint is checked against autograd and an FP64 gradient check.</p></li>
+          <li class="move"><span class="tag">Vocabulary</span><h4>No embedding table, no dense output matrix</h4><p>Input vectors for 256 bytes and 4 control tokens are <span class="tex-i">\pm 1/\sqrt{32}</span> sign patterns computed from bit operations, pairwise orthogonal in <span class="tex-i">\mathbb{R}^{512}</span>, with no stored embedding table. The Monarch-2 output head of an earlier version is two stages of 16 small <span class="tex-i">16\times16</span> blocks between Hadamard transforms: 8,448 parameters against 131,329 for a dense head. In a 4-layer, 300-step study (3 seeds, 512-token context) it closed 89.91% of the gap from a scalar head to the dense one and stayed 0.1885 bits per byte behind.</p></li>
+        </ol>
+      </div>
+      <div>
+        <figure class="instrument">
+          <div class="instrument-bar"><span class="lamp"></span><span class="title">Warp scan</span><span>32 quaternions · 5 shuffles</span><span class="kind exact">exact</span></div>
+          <div class="viz" data-viz="warpscan"></div>
+          <figcaption class="instrument-note">Thirty-two seeded rotation steps, each a unit quaternion from the rational Cayley map, composed by the same Hillis–Steele rounds the kernel runs in registers. Each arrow is a lane's rotation applied to a reference axis; the bar shows which steps the inspected lane has absorbed. Float64 here; the kernel works in FP32 registers and renormalises each round.</figcaption>
+        </figure>
+        <ol class="moves" style="margin-top:16px">
+          <li class="move"><span class="tag">Transport</span><h4>Queries, keys and values ride the same rotation</h4><p>Each block of Q, K and V is left-multiplied by its token’s prefix rotation, ordinary dot-product attention runs unchanged, and the output is rotated back. Algebraically, a value flowing from token <span class="tex-i">s</span> to token <span class="tex-i">t</span> is rotated by <span class="tex-i">\overline{\Pi_t}\otimes\Pi_s</span>, which depends only on the steps between them. The mechanism is exact; what it failed to learn is listed below.</p></li>
+          <li class="move"><span class="tag">Proof</span><h4>The algebra is machine-checked</h4><p>Lean 4 proofs with no Mathlib, no classical choice and no placeholders: 51 core theorems plus companion suites of 38 and 18. The core set works over exact integer quaternions (and <span class="tex-i">\mathbb{Z}[\sqrt5]</span>) and cover associativity, norm preservation, scan-equals-recurrence on an 8-lane instance, the additive backward pass, the transport identity, and the Cayley and Hopf identities.</p></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="split flip reveal">
+      <div>
+        <figure class="instrument">
+          <div class="instrument-bar"><span class="lamp"></span><span class="title">Hopf fibres</span><span>S³ → S² · loop clock</span><span class="kind exact">exact</span></div>
+          <div class="viz" data-viz="hopf"></div>
+          <figcaption class="instrument-note">Left: fibres of the Hopf map traced by the right circle action, in stereographic projection; two markers ride the white fibre. Right: the fibre angle each clock applies at loop pass <em>r</em> (counted from 0). The geometry and both clock formulas are exact; no training run is simulated.</figcaption>
+        </figure>
+      </div>
+      <div>
+        <div class="sub-head"><div class="eyebrow">4B · holosphere · the looped core</div><h3>A residual that rotates, a clock that cannot flip</h3><p>HoloSphere also loops, with shared weights. A weight-tied loop needs to tell its passes apart. HoloSphere’s signal is a rotation along a circle that the geometry already provides.</p></div>
+        <ol class="moves">
+          <li class="move"><span class="tag">Residual</span><h4>Rotate and scale instead of add</h4><p>Each four-float block of a sublayer’s output becomes an action on the matching block of the hidden state. Three channels pick a unit quaternion <span class="tex-i">u</span>, the remaining channel <span class="tex-i">\delta_0</span> a gain <span class="tex-i">g=e^{\tanh\delta_0}</span> between <span class="tex-i">1/e</span> and <span class="tex-i">e</span>, and the block becomes <span class="tex-i">g\,(u\otimes x)</span>. A zero output is the identity. It adds no parameters.</p></li>
+          <li class="move"><span class="tag">Clock</span><h4>Loop passes tick along a Hopf fibre</h4><p><span class="tex-i">S^3</span> is a 2-sphere of directions with a circle of phases over each one. Multiplying on the right by a unit complex number slides a point around its circle and leaves its direction fixed: <span class="tex-i">h\big(q\,(a+b\,\mathbf{i})\big)=(a^2+b^2)\,h(q)</span>. Pass <span class="tex-i">r</span> rotates the core’s output along that circle by <span class="tex-i">(c_r, s_r)</span>: norm preserved, cost linear in the width.</p></li>
+          <li class="move"><span class="tag">Bound</span><h4>The first clock flipped the update. This one cannot.</h4><p>An early clock advanced by a fixed phase, <span class="tex-i">2\pi r/11</span>. Trained with 3 passes and run with 6, the sixth pass sat near 164°, the update pointed backwards, and bits per byte went from 3.12 to 8.07. The rational replacement uses <span class="tex-i">t_r = 0.8\,r/(r+2)</span> through the same formula as the Cayley map. Its cosine never drops below <span class="tex-i">0.36/1.64\approx 0.22</span> for any pass count, seen in training or not. That floor is proved; this page cites no re-run at six passes.</p></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="math-row reveal">
+      <article class="math-card"><h4>Prefix rotation in five rounds</h4><div class="tex">\begin{aligned} \Pi_t &amp;= \delta u_0\otimes\delta u_1\otimes\cdots\otimes\delta u_t \\[2pt] x^{(k+1)}_i &amp;= x^{(k)}_{i-2^k}\otimes x^{(k)}_i \quad (i\ge 2^k) \\[2pt] x^{(5)}_i &amp;= \Pi_i \quad (0\le i&lt;32) \end{aligned}</div><p><span class="tex-i">\delta u_t</span> is token <span class="tex-i">t</span>’s unit-quaternion step, <span class="tex-i">\otimes</span> the Hamilton product, <span class="tex-i">x^{(0)}_i=\delta u_i</span>, <span class="tex-i">k</span> the round. Associativity makes the parallel scan equal the recurrence <span class="tex-i">\Pi_t=\Pi_{t-1}\otimes\delta u_t</span>: log depth for training, constant state for decoding.</p></article>
+      <article class="math-card"><h4>Backward pass as a suffix sum</h4><div class="tex">\begin{aligned} S_t &amp;= \sum_{j=t}^{T-1} g_j\otimes\overline{\Pi_j} \\[2pt] \frac{\partial\mathcal L}{\partial u_t} &amp;= \overline{\Pi_{t-1}}\otimes S_t\otimes\Pi_t \end{aligned}</div><p><span class="tex-i">g_j</span> is the upstream gradient at <span class="tex-i">\Pi_j</span>, the bar is the conjugate (the inverse of a unit quaternion), <span class="tex-i">\Pi_{-1}=1</span>, <span class="tex-i">T</span> the sequence length. The only sequence-wide operation is a commutative sum. The real part of <span class="tex-i">S_t</span> only moves <span class="tex-i">u_t</span> along itself, which the unit-norm constraint discards, so the kernel carries the three imaginary floats.</p></article>
+      <article class="math-card"><h4>One rational formula, two jobs</h4><div class="tex">\begin{gathered} \mathrm{Cay}(\omega)=\Big(\frac{1-n^2}{1+n^2},\ \frac{2\,\omega}{1+n^2}\Big),\ \ n=\lVert\omega\rVert \\[4pt] t_r=\frac{t_{\max}\,r}{r+\tau},\ \ c_r=\frac{1-t_r^2}{1+t_r^2},\ \ s_r=\frac{2\,t_r}{1+t_r^2} \\[4pt] c_r&gt;\frac{1-t_{\max}^2}{1+t_{\max}^2}&gt;0 \end{gathered}</div><p>Top: the Cayley map from a generator <span class="tex-i">\omega\in\mathbb{R}^3</span> to a quaternion, real part first. It has unit length for every input because <span class="tex-i">(1-n^2)^2+4n^2=(1+n^2)^2</span>. Below: the loop clock for pass index <span class="tex-i">r</span> (from 0), with defaults <span class="tex-i">t_{\max}=0.8</span>, <span class="tex-i">\tau=2</span>; <span class="tex-i">(c_r,s_r)</span> is the cosine and sine of the pass rotation. The cosine floor holds for every <span class="tex-i">r</span>. Neither formula evaluates a sine, cosine or square root.</p></article>
+    </div>
+
+    <div class="facts reveal">
+      <div class="fact"><div class="fact-v">0 B</div><div class="fact-k">extra KV cache for 1 to 5 loop passes</div><div class="fact-c">sililoop reference spec for the 35-layer Gemma-4 layout, loop over layers 25–33 · gate controller 2,695,680 parameters (5.14 MiB in BF16) · a topology check, not a benchmark · <a class="link ext" href="https://github.com/Moissanite-Labs/sililoop/blob/main/sililoop/loop_core.py" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">−11.5%</div><div class="fact-k">validation bits per byte, Hopf residual vs flat residual</div><div class="fact-c">small byte-level language models at exact parameter parity (10,818,432) · two seeds per arm · the unfused version ran 2.57× slower · <a class="link ext" href="https://github.com/Moissanite-Labs/holosphere/blob/main/research/SCORECARD_S106_S114.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">−7.37%</div><div class="fact-k">bits per byte at 4× the training context, rotation scan vs a RoPE baseline</div><div class="fact-c">trained at 512 tokens, evaluated at 2,048 · 3 seeds · baseline is RoPE on the same normalised (nGPT-style) backbone · the same arm was 1.22% worse at 512 · graded PARTIAL by the repo · <a class="link ext" href="https://github.com/Moissanite-Labs/holosphere/blob/main/research/SCORECARD_S106_S114.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">0.6313×</div><div class="fact-k">step time of the RoPE baseline, fused kernels</div><div class="fact-c">71.57 ms for a full 12-layer step · 12 layers, width 320, 8 heads, batch 8, 512 tokens, BF16 · one RTX 3080 laptop GPU, author-reported · the same scan in eager PyTorch was 3.913× slower · 27 of 27 kernels with 0 B of spills (local build, no committed compiler receipt) · <a class="link ext" href="https://github.com/Moissanite-Labs/holosphere/blob/main/research/SCORECARD_S106_S114.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">2.5345</div><div class="fact-k">held-out bits per byte, flagship 15M-parameter byte-level model</div><div class="fact-c">quantisation-aware training from scratch, 1,200 steps · scored at an 8,192-token context · previous version 2.7350 on the same split · release verdict <code>overall_pass=false</code> · <a class="link ext" href="https://github.com/Moissanite-Labs/holosphere/blob/main/README.md" rel="noopener">source</a></div></div>
+    </div>
+
+    <div class="status reveal">
+      <div class="status-k">Honest status</div>
+      <ul>
+        <li><strong>Looping is a mixed result on the flagships.</strong> On SiliGemma’s Gemma-4 E2B engine, running layers 25–33 twice with a calibrated blend lowered GSM8K test loss from 2.1174 to 2.0493 nats (128 held-out items), was slightly worse within noise on WikiText-2 and Countdown, and three passes were worse than one on all three sets. Silqing’s published benchmarks ran a fixed three passes; adaptive halting is implemented but is not what those numbers measure. In HoloSphere’s own study, adaptive loop pacing gave no gain over a uniform two passes.</li>
+        <li><strong>sililoop’s guards are reference implementations.</strong> They are validated on synthetic states in CPU tests. The 0.618 limit is an empirical check on observed step lengths, not a proof that a model’s loop contracts, and the repository ships no model and no benchmark.</li>
+        <li><strong>Covariant transport was falsified on its own test.</strong> Fully covariant Q/K/V attention reached 35.30% out-of-distribution accuracy on non-commutative group tracking (<span class="tex-i">S_3</span>) against a 50% gate, and stayed near chance on <span class="tex-i">A_5</span> (2.58% against 2.42% for the RoPE baseline). The repo attributes this to softmax averaging pulling outputs off the group.</li>
+        <li><strong>The flagship does not pass its own gates.</strong> The verdict is <code>overall_pass=false</code>: 4 of 5 gate groups pass. Batch-1 throughput was 2,634 tokens/s against a 3,500 target, and peak training memory was 4.080 GiB against 3.50.</li>
+        <li><strong>The Hopf clock is not special.</strong> A random-rotation clock matched it in the looped-core study, so the gain comes from breaking the symmetry between passes; the Hopf rotation wins only on cost. The repo grades the result PARTIAL.</li>
+        <li><strong>Proofs are about algebra, measurements about one laptop.</strong> The Lean theorems are exact integer algebra and say nothing about floating-point execution; the 32-lane kernel itself is not formalised, and its FP32 agreement (error at most 5.87e-6) is a separate measurement. Every HoloSphere model here is a byte-level research model of about 15M parameters or fewer, measured by its authors on one RTX 3080 laptop GPU and not re-run in CI.</li>
+      </ul>
+    </div>
+    <div class="layer-links reveal">
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/sililoop" rel="noopener">sililoop repository</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/holosphere" rel="noopener">holosphere repository</a>
+      <a class="btn btn-sm ext" href="https://moissanite-labs.github.io/holosphere/" rel="noopener">HoloSphere explorer</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/holosphere/tree/main/lean" rel="noopener">Lean proofs</a>
+      <a class="btn btn-sm ext" href="https://huggingface.co/ahrazzle/SiliSphere-2.0" rel="noopener">Hugging Face</a>
+    </div>
+  </div>
+</section>
+<section class="section layer" id="layer-5" data-spy="layers" style="--accent:var(--l5)">
+  <div class="wrap">
+    <header class="layer-head reveal">
+      <div class="layer-num" aria-hidden="true">05</div>
+      <div>
+        <div class="eyebrow">Layer 5 · Adaptation without backprop</div>
+        <h2>Adapt a quantized model with forward passes only.</h2>
+        <p class="layer-lede">Backpropagation asks for two things this stack has given up. It needs every layer’s activations held in memory for a backward sweep, and it needs weights that can move by an arbitrarily small real amount. Below this layer the weights are integer points on a lattice, some models loop over a block of layers, and the kernels are inference kernels: they compute a forward pass. The standard way to adjust a model no longer fits the machine it runs on.</p>
+        <p class="layer-lede">Evolution strategies (ES) need only that forward pass. Nudge the parameters in mirrored pairs, score each copy, and the score differences point uphill. <code>silitrain</code> is the reference library for doing this carefully: structured probe directions, a seeded commit-or-rollback loop, updates that stay on the lattice, a cache that stops frozen early layers being recomputed for every probe, and evaluation checks that raise instead of guessing. It is standard-library Python that specifies and tests the algorithms; it does not run models.</p>
+        <div class="repo-chips">
+          <a class="repo-chip" data-repo="silitrain" href="https://github.com/Moissanite-Labs/silitrain" rel="noopener">silitrain <span class="meta"></span></a>
+        </div>
+      </div>
+    </header>
+
+    <div class="split reveal">
+      <div>
+        <div class="sub-head"><div class="eyebrow">The forward-only step</div><h3>Probe, compare, commit or roll back</h3></div>
+        <ol class="moves">
+          <li class="move"><span class="tag">Estimator</span><h4>Mirrored probes replace the backward pass</h4><p>Each step draws <span class="tex-i">n</span> directions and scores the reward at <span class="tex-i">\theta+\sigma\varepsilon</span> and at <span class="tex-i">\theta-\sigma\varepsilon</span>. A direction is weighted by the reward difference of its pair, so anything the two probes share cancels. One step costs <span class="tex-i">2n</span> reward evaluations plus one for the candidate. No activation is stored and no layer is differentiated. A single-sided leave-one-out variant, LOO-ROLL, ships as a standalone function.</p></li>
+          <li class="move"><span class="tag">Directions</span><h4>Four ways to aim the probes</h4><p>Gaussian noise; Rademacher corners <span class="tex-i">\{\pm1\}^d</span>; plastic-ratio blocks of 64 coordinates, a low-discrepancy additive recurrence on the unit cube, mapped through the inverse normal CDF, rotated by one seeded orthogonal matrix and rescaled to length <span class="tex-i">\sqrt{64}=8</span>, the length of a corner vector; and the 24 vertices of the four-dimensional 24-cell, 12 exact mirrored pairs. Every family is emitted as <span class="tex-i">+v</span> then <span class="tex-i">-v</span>.</p></li>
+          <li class="move"><span class="tag">Commit / rollback</span><h4>A regressing step is undone bit for bit</h4><p>Each step’s random seed is derived from the run seed and the step index, and the step size follows a cosine schedule. The candidate is scored; if its reward is below the best so far, the parameters are restored from the best snapshot. Otherwise the step is committed and a new best is re-snapshotted with a SHA-256 digest. Regressions cannot pile up.</p></li>
+          <li class="move"><span class="tag">Lattice update</span><h4>An update must land on a valid block</h4><p>In this stack a quantized weight block is 16 integers whose low bits form an extended Hamming [16,11,4] codeword (the <a class="link" href="#layer-2">Layer 2</a> lattice). The step the repo calls FT-PIWL adds the requested change and a carried residual, tries all 2,048 codewords to find the nearest valid block, and keeps the rounding error for next time, so changes smaller than one lattice step accumulate instead of vanishing. A block that fails parity on entry is rejected. If clamping to the integer rail breaks parity, the whole block reverts.</p></li>
+        </ol>
+      </div>
+      <div>
+        <figure class="instrument">
+          <div class="instrument-bar"><span class="lamp"></span><span class="title">ES probe bench</span><span>antithetic estimate · toy objective</span><span class="kind exact">exact</span></div>
+          <div class="viz" data-viz="esprobe"><p class="viz-status">Loading probe bench…</p></div>
+          <figcaption class="instrument-note">Left: where the selected family puts its probe directions, from a JavaScript port of the repo's generators and of Python's random generator, so a seed gives the repo's directions to rounding error. Right: the repo's antithetic estimate and commit-or-rollback rule driving a toy objective in 64 dimensions (a rotated quadratic with condition number 30 plus a small ripple, chosen for this demo, not a model), with backward passes at 0. The bundled loop accepts only the Gaussian, Rademacher and plastic-QMC families and only the antithetic estimate; the 24-cell is a standalone 4-D generator, and running LOO-ROLL inside the loop is this demo's addition.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="split flip reveal">
+      <div>
+        <figure class="instrument">
+          <div class="instrument-bar"><span class="lamp"></span><span class="title">Prefix hoist</span><span>layer evaluations per ES step</span><span class="kind exact">exact</span></div>
+          <div class="viz" data-viz="hoist"><p class="viz-status">Loading prefix hoist…</p></div>
+          <figcaption class="instrument-note">Top grid: the naive step, all 2n members walking all L layers. Bottom grid: one pass through the frozen prefix, a cached state, then suffix-only rollouts, so P + 2n(L−P) layer evaluations replace 2nL. Counts, ratio and the bound L/(L−P) are exact arithmetic, and the parity readout comes from running the repo's synthetic residual layer y = x + 0.25 (W+δ) x both ways in your browser. Timing is illustrated (every layer is one equal tick), and the stored reference speed-ups are constants copied from the repo, not measurements.</figcaption>
+        </figure>
+        <pre class="codeblock" style="margin-top:16px" aria-label="silitrain verification commands"><span class="c"># Python 3.11+, standard library only, CPU</span>
+<span class="p">$ </span>git clone https://github.com/Moissanite-Labs/silitrain.git &amp;&amp; cd silitrain
+<span class="p">$ </span>python3 -m pip install --no-build-isolation --no-deps -e .
+
+<span class="p">$ </span>silitrain selftest --json   <span class="c"># hoist parity, ES run, lattice step</span>
+<span class="p">$ </span>make test-3mode             <span class="c"># 3 interpreter modes, cmp'd</span></pre>
+      </div>
+      <div>
+        <div class="sub-head"><div class="eyebrow">Affordable and checkable</div><h3>Pay for the frozen layers once</h3></div>
+        <ol class="moves">
+          <li class="move"><span class="tag">Prefix hoist</span><h4>Frozen layers run once, not 2n times</h4><p>ES training costs roughly inference times population size. But when only later layers are perturbed, the hidden state after the frozen prefix is identical for every member. <code>capture_prefix_cache</code> runs layers <span class="tex-i">0..P-1</span> once per batch input and freezes the result with a SHA-256 of its inputs; <code>run_hoisted_suffix</code> replays only layers <span class="tex-i">P..L-1</span> for each member. In the reference code these are the same float operations in the same order, so the output is identical, not merely close. Per batch input the <span class="tex-i">2n</span> probes cost <span class="tex-i">P + 2n(L-P)</span> layer evaluations instead of <span class="tex-i">2nL</span>, a ratio that climbs toward <span class="tex-i">L/(L-P)</span> as the population grows.</p></li>
+          <li class="move"><span class="tag">Valves</span><h4>Tune the knobs the model already has</h4><p>Norm gains, attention biases and per-layer residual scalars are small floating-point tensors the model already has. The repo calls them valves and counts them exactly per architecture: for Qwen2.5-1.5B, layers 10..26 hold <span class="tex-i">17\times 5{,}120 = 87{,}040</span> valve parameters beside 51 low-rank adapter targets; a Gemma-4 configuration lists 84 valve tensors perturbed at <span class="tex-i">\sigma = 0.0005</span>; the looped-model spec lists 168 controller and projection tensors and touches zero bulk expert tensors.</p></li>
+          <li class="move"><span class="tag">Contracts</span><h4>Evaluation that refuses to flatter</h4><p>A split registry fingerprints every item and raises on any overlap between calibration, validation, test and out-of-distribution sets. Sequences must start with the BOS token. Loss is total token loss over total tokens; the mean of per-example means is reported only as a diagnostic. Answers are checked by a restricted expression evaluator over exact fractions. Paired gains get an exact sign-flip test over all <span class="tex-i">2^m</span> sign patterns for <span class="tex-i">m \le 14</span> items. Checks raise explicit errors, never a bare <code>assert</code> (a test scans the source for them), so <code>python -O</code> cannot strip them.</p></li>
+          <li class="move"><span class="tag">Loops</span><h4>Stability gates are calibrated here too</h4><p>This repository’s calibration module carries its own contraction gate, damped step and threshold calibrator for norm-gated halting in looped models. The mechanisms are explained with the loop itself in <a class="link" href="#layer-4">Layer 4</a>.</p></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="math-row reveal">
+      <article class="math-card"><h4>Antithetic ES estimate</h4><div class="tex">\begin{aligned} r_p^{\pm} &amp;= R(\theta \pm \sigma\,\varepsilon_p) \\ \hat g &amp;= \frac{1}{2\sigma n}\sum_{p=1}^{n}\bigl(r_p^{+}-r_p^{-}\bigr)\,\varepsilon_p \\ \theta &amp;\leftarrow \theta + \eta_t\,\hat g \end{aligned}</div><p><span class="tex-i">\theta</span> is the parameter vector, <span class="tex-i">R</span> a scalar reward computed by forward passes, <span class="tex-i">\varepsilon_p</span> the <span class="tex-i">p</span>-th direction, <span class="tex-i">\sigma</span> the probe scale, <span class="tex-i">n</span> the number of pairs and <span class="tex-i">\eta_t</span> the cosine-scheduled step. The update climbs reward using nothing but <span class="tex-i">R</span>.</p></article>
+      <article class="math-card"><h4>Plastic-ratio probe directions</h4><div class="tex">\begin{aligned} \varphi_d^{\,d+1} &amp;= \varphi_d + 1,\quad \varphi_d &gt; 1 \\ u_{k,j} &amp;= \bigl\{\,u^{(0)}_j + k\,\varphi_d^{-(j+1)}\bigr\} \\ \varepsilon_k &amp;= \sqrt{d}\;\frac{Q^{\top}\Phi^{-1}(u_k)}{\lVert Q^{\top}\Phi^{-1}(u_k)\rVert_2} \end{aligned}</div><p><span class="tex-i">\{\cdot\}</span> is the fractional part, <span class="tex-i">j</span> the coordinate, <span class="tex-i">k</span> the direction index, <span class="tex-i">u^{(0)}</span> a seeded offset, <span class="tex-i">\Phi^{-1}</span> the inverse normal CDF and <span class="tex-i">Q</span> one seeded orthogonal matrix. <span class="tex-i">\varphi_1</span> is the golden ratio, <span class="tex-i">\varphi_2</span> the plastic ratio; the code uses <span class="tex-i">d = 64</span> and builds each block of 64 coordinates this way. The aim is probes that spread out instead of clumping; the repo does not measure it.</p></article>
+      <article class="math-card"><h4>Lattice-preserving update</h4><div class="tex">\begin{aligned} t &amp;= s\,y + \Delta w + e \\ y' &amp;= Q_\Lambda(t/s),\quad \Lambda = 2\mathbb{Z}^{16} + \mathcal{C} \\ e' &amp;= t - s\,y' \end{aligned}</div><p><span class="tex-i">y</span> is a block of 16 integer codes, <span class="tex-i">s</span> its scale, <span class="tex-i">\Delta w</span> the requested real-valued change, <span class="tex-i">e</span> the carried residual, <span class="tex-i">\mathcal{C}</span> the [16,11,4] code and <span class="tex-i">Q_\Lambda</span> the nearest lattice point. A coordinate pinned at the rail with its error pushing outward keeps its old residual, so the residual cannot wind up.</p></article>
+    </div>
+
+    <div class="facts reveal">
+      <div class="fact"><div class="fact-v">0.0</div><div class="fact-k">largest difference, full forward vs hoisted</div><div class="fact-c">synthetic linear residual stack, pure Python on CPU (default check: 12 layers, 4 hoisted, 6 members) · not a real model or GPU kernel · <a class="link ext" href="https://github.com/Moissanite-Labs/silitrain/blob/main/silitrain/es_core.py" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">1.564×</div><div class="fact-k">stored reference speed-up, Qwen2.5-1.5B</div><div class="fact-c">10 of 28 layers frozen · a constant in the preset with no benchmark receipt; also 1.345× (Inkling-2-Mini, 6 of 24) and 1.266× (Gemma-4-E2B, 10 of 35) · <a class="link ext" href="https://github.com/Moissanite-Labs/silitrain/blob/main/README.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">87,040</div><div class="fact-k">native valve parameters, Qwen2.5-1.5B</div><div class="fact-c">layers 10..26: two RMSNorm gains of 1,536 plus q, k, v biases of 1,536, 256, 256 per layer · an accounting spec, not a training result · <a class="link ext" href="https://github.com/Moissanite-Labs/silitrain/blob/main/silitrain/valves.py" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">2,048</div><div class="fact-k">codewords tried per lattice update</div><div class="fact-c">exhaustive nearest-point search over the extended Hamming [16,11,4] code · exact, and a reference decoder rather than a fast kernel · <a class="link ext" href="https://github.com/Moissanite-Labs/silitrain/blob/main/silitrain/es_core.py" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">3 modes</div><div class="fact-k">byte-identical test and selftest output</div><div class="fact-c">three isolated interpreter runs (plain, <code>-O</code>, warnings as errors) compared with <code>cmp</code> · 7 CPU unit tests · zero runtime dependencies · <a class="link ext" href="https://github.com/Moissanite-Labs/silitrain/blob/main/Makefile" rel="noopener">source</a></div></div>
+    </div>
+
+    <div class="status reveal">
+      <div class="status-k">Honest status</div>
+      <ul>
+        <li>This is a pure standard-library Python reference library. The repository contains no GPU code, loads no model, and reports no accuracy, perplexity or task score. Its tests exercise the algorithms on small synthetic inputs; nothing here shows a real model improving.</li>
+        <li>The three prefix-hoist speed-ups are stored reference constants with no benchmark script, hardware description or receipt. Two of them, 1.564 and 1.345, sit slightly above the layer-count bounds the same spec computes (1.556 and 1.333). The preset notes mention a frozen embedding stage that a layer count leaves out, but the repo gives no derivation.</li>
+        <li>The Qwen2.5-1.5B, Gemma-4-E2B and Inkling-2-Mini entries are specifications: layer ranges and tensor counts fixed by arithmetic and checked by tests, not evidence that those models were tuned with this code.</li>
+        <li>The leave-one-out estimator (LOO-ROLL) carries a docstring claim that it halves mean-squared error on quadratics. No test measures that. The tests check that shifting every reward by a constant leaves the estimate unchanged, and one exact ratio on a four-direction probe. The pieces are also separate: the bundled loop moves a plain float vector with the antithetic estimate, and nothing in the repo connects LOO-ROLL, the 24-cell, the lattice step, the prefix cache or the valve state to it.</li>
+      </ul>
+    </div>
+    <div class="layer-links reveal">
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/silitrain" rel="noopener">Repository</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/silitrain/blob/main/silitrain/es_core.py" rel="noopener">es_core.py</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/silitrain/blob/main/tests/test_silitrain_cpu.py" rel="noopener">CPU test suite</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/silitrain/issues/1" rel="noopener">Breakthrough tracker</a>
+    </div>
+  </div>
+</section>
+<section class="section layer" id="layer-6" data-spy="layers" style="--accent:var(--l6)">
+  <div class="wrap">
+    <header class="layer-head reveal">
+      <div class="layer-num" aria-hidden="true">06</div>
+      <div>
+        <div class="eyebrow">Layer 6 · Telemetry, host &amp; guards</div>
+        <h2>A number is only as clean as its machine.</h2>
+        <p class="layer-lede">A benchmark figure depends on things nobody wrote down. The GPU’s power reading behaves like a sample-and-hold at about 10 Hz, so a fault or a throttle can sit unseen for 100 ms. A desktop compositor takes a slice of an 8 GiB card. Two jobs share the GPU. Two power schedules with the same mean watts can differ widely in energy-delay product.</p>
+        <p class="layer-lede">This layer watches the machine. <code>silisense</code> specifies an error canary that the kernel checks on every token, and the controller that reads it; <code>ml-os</code> compiles the host’s configuration into a hashed artefact and leases the GPU to one job at a time; <code>weft</code> specifies the checks an adapting system must pass before it may change itself. All three are built to refuse or to flag: a run under unclean conditions is rejected or marked, never passed off as clean. The layer also publishes its failures: three falsified hypotheses and a safety gate that never binds at its default are reported here as results.</p>
+        <div class="repo-chips">
+          <a class="repo-chip" data-repo="silisense" href="https://github.com/Moissanite-Labs/silisense" rel="noopener">silisense <span class="meta"></span></a>
+          <a class="repo-chip" data-repo="ml-os" href="https://github.com/Moissanite-Labs/ml-os" rel="noopener">ml-os <span class="meta"></span></a>
+          <a class="repo-chip" data-repo="weft" href="https://github.com/Moissanite-Labs/weft" rel="noopener">weft <span class="meta"></span></a>
+        </div>
+      </div>
+    </header>
+
+    <div class="split reveal">
+      <div>
+        <div class="sub-head"><div class="eyebrow">6A · silisense</div><h3>A canary in the weights, checked every token</h3><p>Pure Python standard library plus one C/CUDA header. Its only output to the engine is a small, hash-pinned tuning profile.</p></div>
+        <ol class="moves">
+          <li class="move"><span class="tag">Canary</span><h4>Sixteen weights carry their own checksum</h4><p>A block of sixteen signed 4-bit weights stores an extended Hamming <span class="tex-i">[16,11,4]</span> codeword in its least-significant bits. The kernel recomputes five parities per token: one flipped low bit is located and healed in place, two are flagged and never miscorrected. The host sees one 64-byte cache line of sixteen little-endian <code>uint32</code> words, and a clean cycle writes nothing to it.</p></li>
+          <li class="move"><span class="tag">Closure</span><h4>The hole the code cannot see, counted and closed</h4><p>Parity over the low bit is blind to the other three: the plain code detects 0 of the 48 possible single flips in nibble bits 1–3. Three added checks close the gap: one folded parity bit <span class="tex-i">f=\bigoplus_j (b_{j,1}\oplus b_{j,2}\oplus b_{j,3})</span>, where <span class="tex-i">b_{j,i}</span> is bit <span class="tex-i">i</span> of weight <span class="tex-i">j</span>; a bit-plane check that rotates with the epoch (plane <span class="tex-i">e \bmod 4</span>); and a CRC-16. The folded bit and the CRC each catch all 48 on every epoch; the rotating check covers all 48 only across four consecutive epochs. The counts come from exhaustive software enumeration, not hardware fault injection.</p></li>
+          <li class="move"><span class="tag">Controller</span><h4>Three tiers, exact rationals, no chatter</h4><p>Once per 256-token epoch the controller reads the counter deltas. A double-bit or upper-bit fault is tier 2: margin +25 mV, a 64-epoch latch and a rollback. Two or more corrections, or a smoothed rate of at least 2/256, is tier 1: +12 mV and a 4-epoch hold; a single isolated correction leaves the margin where it is. Margin comes back down 2 mV at a time, and only after 16 clean epochs with a passing health snapshot. The rollback returns to the last clean 32-token boundary, where the checkpointed rotation is one unit quaternion: 16 bytes.</p></li>
+          <li class="move"><span class="tag">Airlock + hygiene</span><h4>Fail closed on sensors and on conditions</h4><p>A two-mode sensor airlock refuses cameras and infrared in every mode and microphones by default; the opt-in audio mode needs an explicit flag, a token and a window of at most 300 s. Around each benchmark a contention sentinel records background load and refuses comparisons across contention bands, a read-only classifier names the GPU’s clock regime, and a single-loader resource guard holds an exclusive lock.</p></li>
+        </ol>
+      </div>
+      <div>
+        <figure class="instrument">
+          <div class="instrument-bar"><span class="lamp"></span><span class="title">The canary and the controller</span><span>[16,11,4] canary → 64-byte record → three-tier controller, scripted faults</span><span class="kind exact">exact</span></div>
+          <div class="viz" data-viz="canaryloop"></div>
+          <figcaption class="instrument-note">The repo's real logic runs on a scripted fault sequence: the [16,11,4] syndrome check with the folded-parity, rotated-plane and CRC-16 upper-bit checks, the 64-byte little-endian canary record, the Q16-floored EWMA three-tier controller, and the chunk-32 rollback snapshot. Faults are injected in software and this is not a hardware run. The coverage figures (16/16, 120/120, 0/48 → 48/48) come from the repo's exhaustive enumeration, and the blind-window strip compares design cadences as exact fractions, not measured latencies. Margin and power cap are the controller's internal numbers; the knob it emits is inter-step cooldown, and no stability or energy gain is claimed.</figcaption>
+        </figure>
+        <pre class="codeblock" style="margin-top:16px" aria-label="Exact witness: same mean watts, different energy-delay product"><span class="c"># why mean watts is not enough: an exact-rational witness</span>
+schedule   power (W)   step time   mean W   EDP
+steady     95,  95     1, 1        95       95
+bursty     60, 130     1, 3/2      95       1275/8 = 159.375
+<span class="c"># the 130 W step crosses a 110 W power cap; its 3/2 slowdown
+# is an assumption of the witness, not a measurement</span></pre>
+        <ol class="moves" style="margin-top:16px">
+          <li class="move"><span class="tag">Lock</span><h4>A loop may not outrun its sensor</h4><p>The delay-bandwidth lock keeps a control loop below one sixth of its sensor’s sample rate. A power reading held for 100 ms caps the loop at 5/3 Hz. The canary’s design cadence is one check per token, 30 kHz at a nominal 33.33 µs per token, which lifts the cap to 5,000 Hz. Both are exact fractions and stability bounds, not demonstrated loop rates.</p></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="math-row reveal">
+      <article class="math-card"><h4>[16,11,4] syndrome</h4><div class="tex">\begin{aligned} s_k &amp;= \bigoplus_{i \in M_k} w_i \quad (k = 0,\dots,4) \\ s &amp;= \sum_{k=0}^{4} 2^{k} s_k \end{aligned}</div><p><span class="tex-i">w_i</span> is the low bit of the weight in lane <span class="tex-i">i</span>; <span class="tex-i">M_0</span> is all sixteen lanes and <span class="tex-i">M_k</span> the lanes whose index has bit <span class="tex-i">k-1</span> set. <span class="tex-i">s=0</span>: clean. <span class="tex-i">s</span> odd: one flip, in lane <span class="tex-i">\lfloor s/2 \rfloor</span>, healed by one XOR. <span class="tex-i">s</span> even and nonzero: two flips, flagged.</p></article>
+      <article class="math-card"><h4>Q16-floored error rate</h4><div class="tex">\begin{aligned} r_t &amp;= \tfrac{31}{32}\,e_t + \tfrac{1}{32}\cdot\tfrac{\Delta_{\mathrm{sec}}}{256} \\ e_{t+1} &amp;= 2^{-16}\,\bigl\lfloor 2^{16}\, r_t \bigr\rfloor \end{aligned}</div><p><span class="tex-i">e_t</span> is the smoothed corrected-error rate per token and <span class="tex-i">\Delta_{\mathrm{sec}}</span> the single-bit corrections in one 256-token epoch. The average is computed in exact rationals and floored to a 16-bit grid, so its denominator never exceeds 65,536 however long the run.</p></article>
+      <article class="math-card"><h4>Delay-bandwidth lock</h4><div class="tex">\begin{aligned} \bigl|1 - e^{-i 2\pi f \tau}\bigr| &amp;= 2\,\lvert \sin \pi f \tau \rvert &lt; 1 \\ \iff\quad f\tau &amp;&lt; \tfrac{1}{6} \end{aligned}</div><p><span class="tex-i">f</span> is the control-loop frequency in Hz, <span class="tex-i">\tau</span> the sensor delay in seconds. On the principal band the phasor must stay within a 60° arc of 1, so <span class="tex-i">f_{\max} = 1/(6\tau)</span>. In the repository’s checks, 20 Hz on a 5 ms sensor passes and 5 Hz on an 80 ms sensor fails.</p></article>
+    </div>
+
+    <div class="facts reveal">
+      <div class="fact"><div class="fact-v">0/48 → 48/48</div><div class="fact-k">upper-bit single faults detected, before and after the closure</div><div class="fact-c">exhaustive software enumeration on CPU; the plain code already covers 16/16 single and 120/120 double low-bit flips · <a class="link ext" href="https://github.com/Moissanite-Labs/silisense/blob/main/README.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">0 writes</div><div class="fact-k">bus traffic from the canary on a clean cycle</div><div class="fact-c">by construction: the emitter is guarded by a fault mask; a fault cycle issues 2–4 release operations · <a class="link ext" href="https://github.com/Moissanite-Labs/silisense/blob/main/include/razor_abi_4byte_sys.h" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">5/3 vs 5,000</div><div class="fact-k">loop-rate ceiling in Hz under the lock: held power reading vs canary</div><div class="fact-c">sample rate ÷ 6 for a 10 Hz hold and a 30 kHz design cadence (a 3,000× ratio of periods, not a measured latency) · <a class="link ext" href="https://github.com/Moissanite-Labs/silisense/blob/main/silisense/razor.py" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">16/16 + 1/1</div><div class="fact-k">single faults healed and double fault flagged on a live GPU</div><div class="fact-c">companion kernel receipts on one RTX 3080 Laptop GPU; pinned by commit, not produced inside silisense · <a class="link ext" href="https://github.com/Moissanite-Labs/silisense/blob/main/README.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">−9.30%</div><div class="fact-k">change in power-cap stall fraction with the precursor governor, against a −25% gate</div><div class="fact-c">vs no governor (−5.63% vs a duty-matched shuffled-trigger control); uncontrolled RTX 3080 laptop, 3 seeds, paired contrast uncorrected; graded falsified by the repository · <a class="link ext" href="https://github.com/Moissanite-Labs/silisense/blob/main/README.md" rel="noopener">source</a></div></div>
+    </div>
+
+    <div class="split flip reveal">
+      <div>
+        <div class="sub-head"><div class="eyebrow">6B · ml-os</div><h3>The host as a compiled, hashed artefact</h3><p>One TOML profile describes the machine. Everything else is derived from it, checked against it, or refused.</p></div>
+        <ol class="moves">
+          <li class="move"><span class="tag">Rings</span><h4>Three rings and a diff gate that fails closed</h4><p>Ring 0 is the locked safety core, Ring 1 the measured hardware and resource topology, Ring 2 the small part a user may tune. A proposed edit is validated and diffed before anything is written: a change under any of nine locked top-level sections, or a new top-level key, is rejected with a named error and zero bytes on disk. Accepted edits are written atomically and appended to a hash-chained ledger.</p></li>
+          <li class="move"><span class="tag">Compiler</span><h4>Profile in, 22 artefacts out, byte for byte</h4><p><code>mlos compile</code> renders the profile into 22 operating-system files as a pure function: no timestamps, no host lookups. Each file is hashed, then the sorted listing is hashed again. Verification re-renders everything and compares raw bytes, naming missing, drifted and untracked files. The reference blueprint verifies with 0 bytes of drift.</p></li>
+          <li class="move"><span class="tag">Lease</span><h4>One GPU, one job, clean on both sides</h4><p><code>mlos gpu-lease</code> takes a non-blocking exclusive file lock; a second job fails at once with <code>ERR_GPU_LEASE_BUSY</code>, with no queue. Entry is refused if any compute VRAM is already allocated. On exit, lingering compute VRAM raises <code>ERR_GPU_VRAM_LEAK</code>.</p></li>
+        </ol>
+      </div>
+      <div>
+        <ol class="moves">
+          <li class="move"><span class="tag">Stamper</span><h4>Every run leaves a self-hashed receipt</h4><p><code>mlos stamp-run</code> wraps a command, applies a determinism zone (A: fixed hash seed and single-threaded maths libraries; B: adds deterministic CUDA settings and offline mode) and samples the GPU before and after. The receipt carries the profile hash, both snapshots, the anomaly list, a <code>clean_hardware_run</code> flag and its own SHA-256.</p></li>
+          <li class="move"><span class="tag">0 MiB</span><h4>The desktop gets none of the discrete GPU</h4><p>The desktop is pinned to the integrated GPU, so the discrete card is compute-only. Telemetry splits used memory into compute and everything else, and anything else above 0 MiB is an anomaly. One documented exception: on Linux, up to 4 MiB of kernel-driver metadata, and only when the process query succeeded and found no graphics process.</p></li>
+        </ol>
+        <pre class="codeblock" style="margin-top:16px" aria-label="ml-os commands"><span class="c"># Python 3.11+, standard library only, from a fresh checkout</span>
+<span class="p">$ </span>python3 ./bin/mlos compile --profile profiles/ux582hs-rtx3080-8gb.toml \
+    --verify-dir blueprints/ux582hs-rtx3080-8gb   <span class="c"># 0-byte drift</span>
+<span class="p">$ </span>python3 ./bin/mlos gpu-lease --mode train -- \
+    python3 ./bin/mlos stamp-run --profile profiles/ux582hs-rtx3080-8gb.toml \
+    --zone B --output run-receipt.json -- python3 -c "print('experiment ok')"</pre>
+      </div>
+    </div>
+
+    <div class="math-row reveal">
+      <article class="math-card"><h4>Blueprint tree hash</h4><div class="tex">\begin{aligned} h_r &amp;= \operatorname{SHA\text{-}256}(b_r) \\ T &amp;= \operatorname{SHA\text{-}256}\bigl(\ell_{r_1} \Vert\, \ell_{r_2} \Vert \cdots \Vert\, \ell_{r_{22}}\bigr) \end{aligned}</div><p><span class="tex-i">b_r</span> is the bytes of artefact <span class="tex-i">r</span>; <span class="tex-i">\ell_r</span> is the line “<span class="tex-i">h_r</span>, two spaces, path, newline”, taken in sorted path order and concatenated (<span class="tex-i">\Vert</span>). One digest <span class="tex-i">T</span> fingerprints the whole compiled host.</p></article>
+      <article class="math-card"><h4>Compute vs desktop VRAM</h4><div class="tex">\begin{aligned} D &amp;= \max\Bigl(0,\; U - \sum_{p \in \mathcal{C}} m_p\Bigr) \\ \text{anomaly} &amp;\iff D &gt; 0 \,\wedge\, \neg A \end{aligned}</div><p><span class="tex-i">U</span> is used GPU memory in MiB, <span class="tex-i">\mathcal{C}</span> the compute processes and <span class="tex-i">m_p</span> their memory. The allowance <span class="tex-i">A</span> holds only when the host is Linux, the process query succeeded, it found zero graphics processes and <span class="tex-i">D \le 4</span>. Any attached graphics process is an anomaly on its own, even at 0 MiB.</p></article>
+      <article class="math-card"><h4>Clock-event mask</h4><div class="tex">\begin{aligned} \text{thermal} &amp;\iff m \mathbin{\&amp;} \mathtt{0x60} \neq 0 \\ \text{slowdown} &amp;\iff m \mathbin{\&amp;} \mathtt{0xEC} \neq 0 \end{aligned}</div><p><span class="tex-i">m</span> is the bitmask the GPU reports for why its clocks are reduced. Idle (<code>0x1</code>) and an application clock setting (<code>0x2</code>) are benign; so are the other informational bits. Thermal bits <code>0x20</code>, <code>0x40</code> and power or hardware bits <code>0x4</code>, <code>0x8</code>, <code>0x80</code> make the run anomalous. The code tests by reason name; these masks are the equivalent unions.</p></article>
+    </div>
+
+    <div class="split reveal">
+      <div>
+        <div class="sub-head"><div class="eyebrow">6C · weft</div><h3>A model may change itself only inside a ball</h3><p>Early research, not an inference-speed project: weft specifies the checks an adapting model must pass, and byte layouts small enough for several languages to agree on.</p></div>
+        <ol class="moves">
+          <li class="move"><span class="tag">Gate</span><h4>Distance from a saved baseline, not size</h4><p>A candidate update is committed only if its Frobenius distance from a saved baseline is at most <span class="tex-i">R</span> and the remaining budget covers a strictly positive cost. Checks run in a fixed order (finite parameters, positive cost and budget, sufficient budget, shape, finite weights, distance) and a reject never spends budget. Distance is measured from the baseline, not the previous step, so small accepted steps cannot add up to unbounded drift.</p></li>
+          <li class="move"><span class="tag">Conformance</span><h4>One gate, three languages, 38 shared vectors</h4><p>The same gate exists in Python, a C11 header and browser JavaScript, tested against one shared file of 38 cases: 24 weight-update, 8 tension, 6 integer-split. Python and C11 run all 38; the JavaScript port covers weight updates only and runs 18 of the 24. One deferred case is a known bug: the published browser gate still subtracts a negative cost.</p></li>
+          <li class="move"><span class="tag">Last bit</span><h4>No floating-point escape hatches</h4><p>The Python and C11 gates accumulate distance in double precision with scaling and Neumaier compensation, and compare with <span class="tex-i">R</span> before any cast to float32. A cost below the float spacing cannot buy free steps: in float32, <span class="tex-i">100 - 3\times10^{-6}</span> rounds back to 100, so the gate forces the budget down to the next representable value.</p></li>
+        </ol>
+      </div>
+      <div>
+        <figure class="instrument">
+          <div class="instrument-bar"><span class="lamp"></span><span class="title">Ball, not shell</span><span>‖W − W₀‖ ≤ R</span><span class="kind exact">exact</span></div>
+          <div class="viz" data-viz="weftgate"></div>
+          <figcaption class="instrument-note">The repo's rotation witness: a baseline of norm 12.81 turned through 37 angles. A size comparison accepts every one; the distance gate accepts three. The chord formula is exact for any norm-preserving rotation; the 256 × 256 matrix itself is not drawn.</figcaption>
+        </figure>
+        <pre class="codeblock" style="margin-top:16px" aria-label="Four of the shared conformance vectors"><span class="c"># four of the 38 shared vectors: baseline → candidate, R</span>
+matching_sizes_large_move        [1,0,0,1] → [-1,0,0,-1]   R 0.5
+  reject  d = 2.8284271247461903, budget stays 10
+valid_exact_radius_and_budget    [1,0,0,1] → [1.5,0,0,1]   R 0.5
+  accept  d = 0.5 (boundary inclusive), budget 1 → 0
+reject_negative_cost             cost = -1
+  reject  non_positive_budget_or_cost, budget stays 10
+reject_pre_cast_radius_boundary  [0,0] → [120.0, 0.02683282]   R 120
+  reject  d = 120.0000030000011, compared before the float32 cast</pre>
+        <ol class="moves" style="margin-top:16px">
+          <li class="move"><span class="tag">frame64 + rollback</span><h4>Sixty-four bytes, fully specified</h4><p>The telemetry frame is sixteen little-endian float32 values, each with a named field, unit and domain. Its clock slot is relative and bounded to <span class="tex-i">2^{23}</span> s, because at a present-day Unix timestamp adjacent float32 values are 128 s apart. A companion research module checkpoints eight unit quaternions at 16 bytes each beside a 32 × 32 float32 matrix, speculates on eight branches, and accepts a restore only if the restored state hashes to the checkpoint’s SHA-256. silisense’s own 64-byte host frame avoids the same trap another way: eight <code>uint64</code> fields, time in integer nanoseconds, no floats.</p></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="math-row reveal">
+      <article class="math-card"><h4>Commit predicate</h4><div class="tex">\lVert W' - W_0 \rVert_F \le R \quad\text{and}\quad b \ge c &gt; 0</div><p><span class="tex-i">W'</span> is the candidate, <span class="tex-i">W_0</span> the saved baseline, <span class="tex-i">\lVert\cdot\rVert_F</span> the Frobenius norm, <span class="tex-i">b</span> the remaining budget, <span class="tex-i">b_0</span> its starting value and <span class="tex-i">c</span> the step cost. Every committed state lies in the closed ball <span class="tex-i">B(W_0, R)</span>, and, in exact arithmetic, at most <span class="tex-i">\lfloor b_0/c \rfloor</span> updates are ever committed.</p></article>
+      <article class="math-card"><h4>Why size is not a bound</h4><div class="tex">\begin{aligned} W_\theta &amp;= \cos\theta\, W_0 + \sin\theta\, Q \\ \lVert W_\theta \rVert_F &amp;= \lVert W_0 \rVert_F \\ \lVert W_\theta - W_0 \rVert_F &amp;= 2 \sin\tfrac{\theta}{2}\, \lVert W_0 \rVert_F \end{aligned}</div><p><span class="tex-i">Q</span> is any matrix orthogonal to <span class="tex-i">W_0</span> with the same norm. The norm never moves, so a size check reports no change at any angle, while the true distance grows to twice the baseline norm at <span class="tex-i">\theta = \pi</span>.</p></article>
+      <article class="math-card"><h4>The hidden second cap</h4><div class="tex">\begin{aligned} T &amp;= 20 + 2.5\,d \\ T \le 85 \;&amp;\Longrightarrow\; d \le 26 \end{aligned}</div><p><span class="tex-i">d = \lVert W' - W_0 \rVert_F</span> and <span class="tex-i">T</span> is the cell’s “tension”, today a linear function of distance rather than an independent measurement. Its bound of 85 is therefore a second distance cap, and the effective radius under defaults is <span class="tex-i">\min(R, 26)</span>.</p></article>
+    </div>
+
+    <div class="facts reveal">
+      <div class="fact"><div class="fact-v">22 · 0 B</div><div class="fact-k">compiled host artefacts, bytes of drift from the profile</div><div class="fact-c">ml-os reference laptop profile, verified on Linux, Windows and macOS CI runners; a configuration check, not a booted system · <a class="link ext" href="https://github.com/Moissanite-Labs/ml-os/blob/main/docs/ARCHITECTURE.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">0 MiB</div><div class="fact-k">desktop VRAM allowed on the discrete GPU</div><div class="fact-c">locked ml-os profile value for an 8 GiB RTX 3080 Laptop GPU; the bring-up notes record a Linux driver holding 2 MiB of metadata with no process attached, and up to 4 MiB of it is accepted · <a class="link ext" href="https://github.com/Moissanite-Labs/ml-os/blob/main/profiles/ux582hs-rtx3080-8gb.toml" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">38</div><div class="fact-k">conformance vectors shared by the weft gate’s implementations</div><div class="fact-c">Python and C11 run all 38; JavaScript runs 18 of the 24 weight-update cases · <a class="link ext" href="https://github.com/Moissanite-Labs/weft/blob/main/docs/interfaces/I3-invariant-gate.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">37/37 vs 3/37</div><div class="fact-k">rotations accepted: size comparison vs distance gate</div><div class="fact-c">256 × 256 random baseline, norm 12.81, R = 3.20, 0–180° in 5° steps on a CPU; 34 of the size check’s accepts lie beyond R · <a class="link ext" href="https://github.com/Moissanite-Labs/weft/blob/main/papers/01-models-as-cells/paper.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">≈ 260×</div><div class="fact-k">default radius over any distance the default cycle reaches</div><div class="fact-c">R = 120 against a largest distance of 0.46: one 256 × 256 linear map, synthetic target, 10 seeds × 12 generations on a CPU; reported by weft as a calibration gap: the gate never binds at its default · <a class="link ext" href="https://github.com/Moissanite-Labs/weft/blob/main/papers/01-models-as-cells/paper.md" rel="noopener">source</a></div></div>
+    </div>
+
+    <div class="status reveal">
+      <div class="status-k">Honest status</div>
+      <ul>
+        <li><strong>silisense, negative results.</strong> All three of its preregistered laptop hypotheses are reported as falsified: kernel fusion had to cut two telemetry lenses by at least 20% and one moved only −14.66%, the precursor governor cut the power-cap stall fraction by 9.30% against a 25% gate, and the anti-gaming ratchet rejected the composite autotuner’s candidates on 3 of 3 seeds. The repository also discloses that the preregistration file was first committed after the run ended.</li>
+        <li><strong>silisense, no energy claims.</strong> Recent laptop runs were uncontrolled (the machine was moved, in use or unplugged). Every power report is tagged <code>UNCONTROLLED_LAPTOP_NOT_CLAIMED</code> and energy per token is not reported as a result.</li>
+        <li><strong>silisense, where its numbers come from.</strong> Canary latency and live heal-and-flag figures come from companion kernel receipts on one RTX 3080 laptop. The coverage counts are software enumeration, not fault injection. The controller’s margin and power-cap values are internal state: the only knob it emits is an inter-step cooldown, and nothing here actuates voltage or clocks. “Exact” means exact rational arithmetic with exhaustive or witness tests, not a machine-checked proof.</li>
+        <li><strong>ml-os is a v0.1 seed.</strong> Live execution on the reference laptop, virtual-machine boot gates, the 15-minute 95 W thermal sweep and bare-metal installation are listed as not yet done. CI runs on hosted Linux, Windows and macOS runners, where the GPU paths are tested against synthetic <code>nvidia-smi</code> output. The repository contains no throughput numbers at all. The stack manifest still records its licence as <code>NOASSERTION</code>, although the repository itself carries an Apache-2.0 licence file.</li>
+        <li><strong>ml-os guards are cooperative.</strong> The GPU lease is a file lock: it excludes only jobs that also take the lease, and where <code>nvidia-smi</code> is absent its VRAM gates pass vacuously. Determinism zones are environment-variable requests, not a measured guarantee of bit-identical outputs.</li>
+        <li><strong>weft is early research.</strong> It makes no inference-speed claims for this stack, and its paper shows nothing on a trained network: the test cell is one 256 × 256 linear map fitted to a synthetic target. Its own README says the working hypothesis is not yet shown and that the first toy transfer run was judged confounded on independent review. The default radius never binds, the gate does not stop small targeted edits (a rank-1 overwrite of the watermark at distance 4.32 passes it; only the separate watermark check catches it), and there is no mechanised proof of the gate. The weft repository does not describe an integration with a SiliStack runtime; the manifest lists it as a specification dependency of the telemetry layer.</li>
+      </ul>
+    </div>
+    <div class="layer-links reveal">
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/silisense" rel="noopener">silisense</a>
+      <a class="btn btn-sm ext" href="https://moissanite-labs.github.io/silisense/" rel="noopener">silisense site</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/ml-os" rel="noopener">ml-os</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/ml-os/blob/main/docs/ARCHITECTURE.md" rel="noopener">ml-os architecture</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/weft" rel="noopener">weft</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/weft/blob/main/docs/interfaces/I3-invariant-gate.md" rel="noopener">weft gate interface</a>
+    </div>
+  </div>
+</section>
+<section class="section layer" id="layer-7" data-spy="flagships" style="--accent:var(--l7)">
+  <div class="wrap">
+    <header class="layer-head reveal">
+      <div class="layer-num" aria-hidden="true">07</div>
+      <div>
+        <div class="eyebrow">Layer 7 · Flagship runtimes</div>
+        <h2>Four models run on it. Their misses are published.</h2>
+        <p class="layer-lede">A codec, a kernel and a proof can each pass their own tests and still fail the only test that counts: a whole model decoding tokens on a real GPU. On an 8 GiB laptop card two costs dominate. Decoding one token streams the model’s weights through memory once, and the key/value (KV) cache, the stored attention state of every past token in every layer, grows with the context at a customary 16 bits per number.</p>
+        <p class="layer-lede">Layer 7 is where the stack is pinned together and measured. SiliQwen runs Qwen2.5-1.5B-Instruct, SiliGemma runs Gemma-4 E2B and E4B, Silqing runs the 26B-parameter looped mixture-of-experts Inkling-2-Mini, and HoloSphere is a 15M-parameter quaternion model trained from scratch. Each is a hand-written CUDA engine specialised to its model and to one GPU architecture (NVIDIA Ampere, <code>sm_86</code>). Each states its targets, then reports the ones it missed.</p>
+        <div class="repo-chips">
+          <a class="repo-chip" data-repo="siliqwen" href="https://github.com/Moissanite-Labs/siliqwen" rel="noopener">siliqwen <span class="meta"></span></a>
+          <a class="repo-chip" data-repo="siligemma" href="https://github.com/Moissanite-Labs/siligemma" rel="noopener">siligemma <span class="meta"></span></a>
+          <a class="repo-chip" data-repo="silqing" href="https://github.com/Moissanite-Labs/silqing" rel="noopener">silqing <span class="meta"></span></a>
+          <a class="repo-chip" data-repo="holosphere" href="https://github.com/Moissanite-Labs/holosphere" rel="noopener">holosphere <span class="meta"></span></a>
+        </div>
+      </div>
+    </header>
+
+    <div class="sub-head reveal">
+      <div class="eyebrow">Read live from the manifest</div>
+      <h3>The four flagships</h3>
+      <p>These cards are built in your browser from <code>stack_manifest.json</code>. Each model’s name, upstream checkpoint, ordered stage commands and verification contracts are read at load time, so the page cannot drift from the manifest. The short description, the layer map and the measured tiles on each card are editorial, quoted from that repository’s own reports, misses included.</p>
+    </div>
+    <div id="flagship-cards" class="reveal" data-viz="flagships" data-manifest><p class="viz-status">Loading flagship plans from stack_manifest.json…</p></div>
+
+    <div class="split reveal" style="margin-top:clamp(28px,4vw,48px)">
+      <div>
+        <div class="sub-head"><div class="eyebrow">Shared mechanism 1 · the KV cache</div><h3>Three bits per cached number, attention without unpacking</h3><p>SiliQwen, SiliGemma and Silqing store keys and values with the same construction. HoloSphere keeps a fixed-size state instead and has no growing cache to compress.</p></div>
+        <ol class="moves">
+          <li class="move"><span class="tag">Rotate</span><h4>Flatten the vector with sign flips and additions</h4><p>Each 128-dimensional key or value head vector is multiplied by an orthogonal matrix built from the 8×8 Sylvester Hadamard matrix, the 16×16 Had.16.3 matrix from Sloane’s library and two seeded ±1 diagonals. Every entry has magnitude <span class="tex-i">1/\sqrt{128}</span>, so a spike in one coordinate is spread evenly over all 128.</p></li>
+          <li class="move"><span class="tag">Quantize</span><h4>One scale, eight fixed levels</h4><p>After rotation the coordinates are close to Gaussian, so each is snapped to the nearest of the eight Lloyd-Max levels for a unit normal (±0.2451, ±0.7560, ±1.3439, ±2.1520) under a per-vector scale refit twice by least squares. SiliQwen and SiliGemma use these textbook levels with no calibration data; the Silqing release calibrates its levels on WikiText-2 validation.</p></li>
+          <li class="move"><span class="tag">Pack</span><h4>49 bytes instead of 256</h4><p>128 three-bit codes fill 48 bytes; one 8-bit float scale makes 49. A key plus a value is 98 bytes for 256 numbers: 49/16 = 3.0625 bits each, 256/49 ≈ 5.22× smaller than BF16. On Qwen2.5-1.5B (28 layers, 2 KV heads) a cached token costs 5,488 bytes instead of 28,672. SiliGemma’s 256- and 512-dimensional heads use a larger outer Hadamard factor and land on the same 49/16.</p></li>
+          <li class="move"><span class="tag">Attend</span><h4>Scores are taken on the packed codes</h4><p>An orthogonal map preserves dot products. The engine rotates the query once, dots it against level × scale read straight from the packed bytes, sums the values in the rotated basis under a streaming softmax, and applies one inverse rotation to the final sum: two transforms per head per step instead of one per cached token.</p></li>
+          <li class="move"><span class="tag">SiliQwen</span><h4>The key bias costs zero stored bits</h4><p>Qwen2’s key projection carries a bias of magnitude about 5–30 that swamps a low-bit quantizer. Rotary position embedding (RoPE) is a linear map, so only the bias-free part is cached and the bias’s exact contribution to every score is recomputed on the query side. In the repo’s ablation, passkey retrieval is 40/40 with the separation and 0/40 with the bias folded into the cache.</p></li>
+        </ol>
+      </div>
+      <div>
+        <figure class="instrument">
+          <div class="instrument-bar"><span class="lamp"></span><span class="title">Flatten, quantize, pack</span><span>128-D head → 49 bytes</span><span class="kind exact">exact</span></div>
+          <div class="viz" data-viz="kvcodec"></div>
+          <figcaption class="instrument-note">One synthetic 128-value vector through the cache codec: the exact Hadamard rotation (Sylvester H₈ with Sloane's Had.16.3), a per-vector scale, eight fixed Gaussian levels, and back. Amber shows the same quantizer without the rotation. Sign diagonals are this page's seeded ones, and the scale is not rounded to its storage byte.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="split flip reveal">
+      <div>
+        <pre class="codeblock" aria-label="SiliQwen arena arithmetic and live checks"><span class="c"># SiliQwen 3.0 arena, as siliqwen/v3_kv.py computes it</span>
+<span class="c"># (MiB; every region 256-byte aligned)</span>
+fixed = weights + scale/check words
+      + norms + 24 MiB scratch
+      + 64 KiB canary              1,000.44
+kv    = 28 layers × (K + V)
+      × batch × context × 2 heads × 49 B
+
+<span class="c"># batch 1, 131,072 tokens</span>
+3-bit cache    kv   686.00   total  1,686.44
+BF16 cache     kv 3,584.00   total  4,584.44
+
+<span class="c"># batch 16, against a 5,939.2 MiB budget</span>
+32,768 tokens                total  3,744.44
+131,072 tokens               total 11,976.44  <span class="c"># refused</span>
+
+<span class="c"># author's run, RTX 3080 Laptop GPU</span>
+live device memory, batch 1, 128K   2,076.06
+position 131,071 finite, 131,072 trapped
+1,000 graph replays, memory delta    0 B</pre>
+      </div>
+      <div>
+        <div class="sub-head"><div class="eyebrow">Shared mechanism 2 · the static arena</div><h3>One allocation, decided before the first token</h3></div>
+        <ol class="moves">
+          <li class="move"><span class="tag">Layout</span><h4>Memory is a formula, not an observation</h4><p>In SiliQwen a closed-form function sums 256-byte-aligned regions: weight words, scale and check words, norms, a 24 MiB activation scratch, a 64 KiB canary region and the KV slots for batch × context. A Python copy of the formula, in exact integer arithmetic, is checked against the C++ self-test in CI. SiliGemma and Silqing pin their layouts with compile-time assertions.</p></li>
+          <li class="move"><span class="tag">Refuse</span><h4>Too big is rejected before allocation</h4><p>A request over the 5.8 GiB budget never reaches the allocator: SiliQwen accepts batch 16 at 32K tokens each and refuses batch 16 at 128K. Positions past the cache capacity are trapped instead of written (131,072 on SiliQwen and SiliGemma, 32,768 on Silqing).</p></li>
+          <li class="move"><span class="tag">Decode</span><h4>Zero bytes allocated while generating</h4><p>SiliQwen captures one decode step as a CUDA Graph, replays it 1,000 times and compares free device memory before and after: 0 B. SiliGemma records the same 0 B delta over 1,000 decode steps.</p></li>
+          <li class="move"><span class="tag">Registers</span><h4>Kernels that never touch the stack</h4><p>A Makefile audit parses the compiler’s resource report and the disassembly of every kernel and fails the build on a stack frame, a spill or more than 48 registers. SiliQwen passes on 62 of 62 kernels; HoloSphere’s 17 inference kernels stay within 40. The audit needs a local CUDA toolchain, so CI does not run it.</p></li>
+          <li class="move"><span class="tag">ECC</span><h4>Every weight word is checked as it is read</h4><p>SiliQwen, SiliGemma and HoloSphere carry a Hamming(72,64) check byte for each 64-bit weight word and recompute it with popcounts on load. One flipped bit is corrected in the register. Two set a poisoned flag in a 64-byte canary record, and the step is rolled back before a token is committed. In SiliQwen, scales and norms are covered by checksums instead. Silqing hides a [16,11,4] code in the weights’ least-significant bits, which protects that bit plane only.</p></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="sub-head reveal" style="margin-top:clamp(28px,4vw,48px)">
+      <div class="eyebrow">Beyond the shared machinery</div>
+      <h3>What each runtime adds</h3>
+    </div>
+    <div class="split reveal">
+      <ol class="moves">
+        <li class="move"><span class="tag">siliqwen</span><h4>A dense 28-layer transformer at 4.73 bits per weight</h4><p>183 of 197 weight matrices are signed 4-bit integers with one FP16 scale per 32 columns (4.5 bits per weight); the first and last layers stay in 8-bit floating point. The container is 912,714,688 bytes. At batch 1 each activation is rounded to a 22-bit integer and split into three 8-bit limbs, so the matrix-vector products are exact integer dot products.</p></li>
+        <li class="move"><span class="tag">siligemma</span><h4>Two weight tiers, and depth that costs no cache</h4><p>The Gemma-4 E4B file keeps 226 linear layers at 4.5 bits per weight and upgrades 118 sensitivity-ranked ones to 8.5. Gemma’s upper layers read keys and values written lower down, so the E2B engine can re-run layers 25–33 at 0 bytes of extra cache. The result is mixed: two passes with a calibrated blend lower GSM8K loss (2.1174 → 2.0493 nats) but not WikiText-2, and three passes are worse than one.</p></li>
+      </ol>
+      <ol class="moves">
+        <li class="move"><span class="tag">silqing</span><h4>A 26B-parameter mixture of experts on an 8 GiB card</h4><p>Inkling-2-Mini has 24 layers, a 12-layer core run three times and 128 experts per layer, 8 routed per token. The arena keeps a hot bank of experts in VRAM under a 6.200 GiB cap; the rest stay in host RAM and run on the CPU through AVX-512 kernels that use exact integer dot products and a fixed reduction order, matching their scalar reference to 0 ULP. Bytes saved by the 3-bit cache go back to hot expert slots.</p></li>
+        <li class="move"><span class="tag">holosphere</span><h4>A state that does not grow with context</h4><p>A byte-level model with 6 layers of width 512. Each head carries 8 running unit quaternions, one 32×32 fast-weight matrix and an 8-slot key/value ring, updated every token, so decode memory is fixed: the whole inference arena is 28.98 MiB. Its 260 input vectors are computed from Hadamard sign patterns, with no stored embedding table. Held-out loss on its own byte-level corpus is 2.5345 bits per byte (8,192-byte context).</p></li>
+      </ol>
+    </div>
+
+    <div class="math-row reveal" style="margin-top:clamp(28px,4vw,48px)">
+      <article class="math-card"><h4>Kronecker sign rotation</h4><div class="tex">\begin{aligned} M &amp;= \tfrac{1}{\sqrt{128}}\,(H_8 \otimes I_{16})\,D_s \\ &amp;\qquad\ \cdot\,(I_8 \otimes G_{16})\,D_d \\ M^{\top}M &amp;= I_{128}, \quad |M_{ij}| = \tfrac{1}{\sqrt{128}} \end{aligned}</div><p><span class="tex-i">H_8</span> is the Sylvester Hadamard matrix with entries <span class="tex-i">(-1)^{\mathrm{popcount}(i \wedge j)}</span>, <span class="tex-i">G_{16}</span> is Had.16.3, <span class="tex-i">D_d, D_s</span> are seeded ±1 diagonals (different per layer and for keys and values) and <span class="tex-i">\otimes</span> is the Kronecker product. Applying it costs additions, sign flips and one final scaling, never a dense 128×128 multiply, and it preserves every dot product.</p></article>
+      <article class="math-card"><h4>Lloyd-Max code and its rate</h4><div class="tex">\begin{gathered} c_j = \arg\min_{c}\,\big|\,y_j/\sigma - \mu_c\,\big| \\ \sigma \leftarrow \frac{\sum_j y_j\,\mu_{c_j}}{\sum_j \mu_{c_j}^{2}} \\ \frac{8\,(49 + 49)}{2 \cdot 128} = \frac{49}{16} = 3.0625 \end{gathered}</div><p><span class="tex-i">y = Mx</span> is the rotated vector, <span class="tex-i">\mu_0 \dots \mu_7</span> the eight fixed levels, <span class="tex-i">c_j</span> the stored 3-bit code and <span class="tex-i">\sigma</span> the per-vector scale, which starts at the root-mean-square of <span class="tex-i">y</span>. A head is <span class="tex-i">128 \cdot 3 / 8 + 1 = 49</span> bytes; one key head plus one value head over 256 numbers gives 49/16 bits per number, exact by construction.</p></article>
+      <article class="math-card"><h4>RoPE is linear, so the bias separates</h4><div class="tex">\begin{gathered} R_t(W_k h + b_k) = R_t W_k h + R_t b_k \\ \begin{aligned} \langle \tilde q,\, R_t b_k \rangle = \sum_{i=0}^{63} \big( &amp;A_i \cos t\theta_i \\ {}+{} &amp;B_i \sin t\theta_i \big) \end{aligned} \end{gathered}</div><p><span class="tex-i">R_t</span> is RoPE at token position <span class="tex-i">t</span>: 64 plane rotations by angles <span class="tex-i">t\theta_i</span>, <span class="tex-i">\theta_i = \Theta^{-2i/128}</span>, <span class="tex-i">\Theta = 10^{6}</span>. <span class="tex-i">h</span> is the hidden state, <span class="tex-i">W_k, b_k</span> the key projection and its bias, <span class="tex-i">\tilde q</span> the query after its own rotation. Only <span class="tex-i">R_t W_k h</span> is cached. With <span class="tex-i">A_i = \tilde q_i b_i + \tilde q_{i+64} b_{i+64}</span> and <span class="tex-i">B_i = \tilde q_{i+64} b_i - \tilde q_i b_{i+64}</span> computed once per query, the bias term never passes through the quantizer and costs no stored bits.</p></article>
+      <article class="math-card"><h4>Hamming(72,64) decision rule</h4><div class="tex">\begin{gathered} S = \sum_{k=0}^{6} 2^{k}\,(c_k \oplus \hat c_k) \\ \begin{cases} \text{clean} &amp; S = 0,\ P = 0 \\ \text{correct} &amp; P = 1 \\ \text{poison} &amp; S &gt; 0,\ P = 0 \end{cases} \end{gathered}</div><p><span class="tex-i">c_k</span> are the seven stored check bits, <span class="tex-i">\hat c_k</span> the parities recomputed over the codeword positions whose index has bit <span class="tex-i">k</span> set, and <span class="tex-i">P</span> the parity of all 64 data and 8 check bits. With odd <span class="tex-i">P</span> the syndrome <span class="tex-i">S</span> names the flipped position (zero or a power of two means the check byte itself; above 71 is treated as uncorrectable). Even <span class="tex-i">P</span> with <span class="tex-i">S &gt; 0</span> means two flips: detected, not correctable.</p></article>
+    </div>
+
+    <div class="facts reveal">
+      <div class="fact"><div class="fact-v">49/16 bits</div><div class="fact-k">per cached key or value number, against 16</div><div class="fact-c">3.0625 bits, exact by construction: 49 bytes per 128-dimensional head in SiliQwen and Silqing, 98 and 196 bytes for SiliGemma’s 256- and 512-dimensional heads. A storage ratio of 256/49 ≈ 5.22×, not a speed-up. <a class="link ext" href="https://github.com/Moissanite-Labs/siliqwen/blob/main/README.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">40/40 vs 0/40</div><div class="fact-k">passkey retrieval with and without key-bias separation</div><div class="fact-c">SiliQwen, 40 prompts, 3-bit cache. WikiText-2 perplexity is 10.847 with the separation and 26,464.5 with the bias folded into the cache. Author’s run on one RTX 3080 Laptop GPU. <a class="link ext" href="https://github.com/Moissanite-Labs/siliqwen/blob/main/docs/V3_REPORT.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">4,994 → 3,322 MiB</div><div class="fact-k">SiliGemma arena at 131,072 tokens, BF16 cache vs 3-bit</div><div class="fact-c">Gemma-4 E4B, batch 1: 4,994.31 and 3,322.14 MiB from the compile-time layout. The 3-bit cache costs +0.0293 nats of WikiText-2 loss against the original BF16 model. <a class="link ext" href="https://github.com/Moissanite-Labs/siligemma/blob/main/docs/V3_REPORT.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">+109 slots</div><div class="fact-k">hot expert slots freed by Silqing’s 3-bit cache</div><div class="fact-c">Against an FP32 cache at batch 16 with three loop passes: 1,614 experts resident in VRAM instead of 1,505, and 134.07 instead of 120.74 tok/s, still below the 155 tok/s target. Uncontrolled laptop observation, short contexts. <a class="link ext" href="https://github.com/Moissanite-Labs/silqing/blob/main/README.md" rel="noopener">source</a></div></div>
+      <div class="fact"><div class="fact-v">28.98 MiB</div><div class="fact-k">HoloSphere’s whole inference arena</div><div class="fact-c">15M-parameter model with fixed-size recurrent state; 0 B of dynamic allocation during inference; 17 of 17 inference kernels within 40 registers and 0 B of spill. Author-reported on a laptop GPU (<code>sm_86</code>). <a class="link ext" href="https://github.com/Moissanite-Labs/holosphere/blob/main/receipts/v6_silisphere/silisphere_v2_report.md" rel="noopener">source</a></div></div>
+    </div>
+
+    <div class="status reveal">
+      <div class="status-k">Honest status</div>
+      <ul>
+        <li>Every GPU number here is the author’s own run on one RTX 3080 Laptop GPU (8 GiB, <code>sm_86</code>; Silqing’s CPU path ran on the same laptop’s Core i9-11900H). CI reproduces only CPU-side checks. Throughput is tagged as an uncontrolled laptop observation, and energy and power are explicitly not claimed (the repos’ status string is <code>UNCONTROLLED_LAPTOP_NOT_CLAIMED</code>).</li>
+        <li>Stated targets were missed and are published. SiliQwen: 187.90 against 190 tok/s at batch 1, 1,263.09 against 1,300 at batch 16, and a CUDA-versus-Python logit cosine of 0.9055 against a 0.9995 target. Silqing: GSM8K loss +0.0258 nats against a +0.02 target. HoloSphere’s flagship records <code>overall_pass=false</code> with 4 of 5 gate groups passing: batch-1 speed was 2,634.02 against 3,500 tok/s and training memory 4.080 against 3.50 GiB.</li>
+        <li>The compressed cache buys memory, not speed or free quality. On SiliQwen it is slower than BF16 at every measured point (45.28 against 80.75 tok/s at 16,384 tokens of context), and WikiText-2 perplexity is 10.847 against 9.708 for the dense model (10.140 with the same quantized weights and a BF16 cache). On Silqing at batch 1 it runs 36.47 against 39.34 tok/s with an FP32 cache; its batch-16 gain comes from the freed expert slots. The evaluation sets are small.</li>
+        <li>The 128K figures are layout sizes and bounds checks, not quality evaluations at that length; Qwen2.5-1.5B’s own configuration stops at 32,768 positions. The cards show the release each manifest entry pins (SiliQwen 1.0, SiliGemma 2.0, the first Silqing, HoloSphere V4/V5); the measurements quoted here come from the newer releases on each repository’s main branch.</li>
+      </ul>
+    </div>
+    <div class="layer-links reveal">
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/siliqwen" rel="noopener">siliqwen</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/siligemma" rel="noopener">siligemma</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/silqing" rel="noopener">silqing</a>
+      <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/holosphere" rel="noopener">holosphere</a>
+      <a class="btn btn-sm ext" href="https://moissanite-labs.github.io/holosphere/" rel="noopener">HoloSphere site</a>
+      <a class="btn btn-sm ext" href="https://huggingface.co/ahrazzle/SiliQwen-3.0" rel="noopener">Hugging Face · SiliQwen 3.0</a>
+      <a class="btn btn-sm ext" href="https://huggingface.co/ahrazzle/SiliGemma-3.0" rel="noopener">Hugging Face · SiliGemma 3.0</a>
+      <a class="btn btn-sm ext" href="https://huggingface.co/ahrazzle/Silqing-2.0" rel="noopener">Hugging Face · Silqing 2.0</a>
+      <a class="btn btn-sm ext" href="https://huggingface.co/ahrazzle/SiliSphere-2.0" rel="noopener">Hugging Face · SiliSphere-2.0</a>
+      <a class="btn btn-sm ext" href="https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008" rel="noopener">Flagship collection</a>
+    </div>
+  </div>
+</section>
 <section class="section layer" id="layer-8" data-spy="reproduce" style="--accent:var(--l8)">
   <div class="wrap">
     <header class="layer-head reveal">
