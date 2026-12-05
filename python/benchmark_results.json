@@ -127,16 +127,21 @@
       "control": "NEG_SPEC_ANCHOR_DRIFT",
       "expected_code": "ERR_SPEC_ANCHOR_DRIFT",
       "status": "REJECTED_AS_EXPECTED"
+    },
+    {
+      "control": "NEG_MKNN_NON_SHALLOW_FALLBACK",
+      "expected_code": "ERR_MKNN_LAYER_SELECTION",
+      "status": "REJECTED_AS_EXPECTED"
     }
   ],
   "overall_pass": true,
-  "payload_sha256": "ef21fc80473286d7942037615a59781de1fd00d084e7f9649e63e6ecaeb17505",
+  "payload_sha256": "f356be179dd16478fd6fbb07e2c68c432862a48bf73ba02b21d5de034496ac59",
   "ram_within_spec_budget": true,
   "revision": "1.0.0",
   "schema": "hbri.exact_q_benchmark_results.v1",
   "silent_s_pk_fallbacks": 0,
   "spec_max_ram_mb": 256,
-  "spec_sha256": "14dfef624212457625bf80f84cf84a72f53d28e5119383174b192f19f38e7720",
+  "spec_sha256": "c49fee84927b1a972e0fd8046c0209e1da52926d055c9e4785f1425c3da57edd",
   "status": "VERIFIED_EXACT_Q",
   "suites": {
     "T1_scale_and_outlier": {
@@ -178,7 +183,7 @@
       "total_test_swaps": 120,
       "train_entities_per_seed": 32
     },
-    "T3_csr_ladybug_hankel_bridge": {
+    "T3_csr_ladybug_bridge": {
       "cca_clean_1hop_acc_q": "1",
       "cca_nuis_rank3_1hop_acc_q": "0",
       "csr_edit_2hop_affected_acc_q": "1",
@@ -258,8 +263,8 @@
     "GATE_4_T3_CSR_SPMM_UNSUPERVISED_VECMAP_CCA_AND_CAUSAL_EDIT": true,
     "GATE_5_T4_BOTTLENECK_DISJOINT_HELDOUT_AND_FITTED_LOOP_HOLONOMY": true,
     "GATE_6_T5_MONOTONE_CONTEXT_RAMP_AND_LINEAR_XOR_PROOF": true,
-    "GATE_7_ALL_24_NEGATIVE_CONTROLS_REJECTED": true,
+    "GATE_7_ALL_25_NEGATIVE_CONTROLS_REJECTED": true,
     "GATE_8_PURE_Q_SELF_AST_AND_BUDGET_CLEAN": true
   },
-  "verifier_script_sha256": "6cb617b4a103e140344b7bce0d59e3c20bd95011dc3a0d91759084cb5c44f03a"
+  "verifier_script_sha256": "b70dfc52945a2cca553074b563237026c63b810854e9899dbba0c9eef37ff145"
 }

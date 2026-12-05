@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Fail-closed theorem coverage, zero-axiom, and fresh kernel replay verifier.
 
 Verifies the standalone Lean 4.36.0 HBRI intertwiner formalization package:

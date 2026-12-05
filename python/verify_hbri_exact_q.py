@@ -40,8 +40,9 @@ zero tautological baselines, and zero silent fallbacks:
   T5: Honest Sharpness Walls: stepwise-monotone context-interference ramp across all 8 entities
       and universal linear-probe XOR polynomial proof over Q^2 (<= 1/2) and Q^3 (<= 3/4)
       (explicitly scoped to linear probes, distinct from quadratic gated MLPs).
-  NEG: 24 domain-valid fail-closed negative controls + hardened pure-Q AST check (catching
-      ast.Attribute calls, indirections, and float format specs) + runtime RSS budget check.
+  NEG: 25 fail-closed negative controls (22 malformed-input/guard controls + 3 internal detector
+      tamper checks) + hardened pure-Q AST check (catching ast.Attribute calls, indirections, and
+      float format specs) + runtime RSS budget check.
 
 Pure Python 3 stdlib ONLY, 100% exact Fraction/int arithmetic, zero float literals/calls,
 zero ast.Div (/), zero ast.Pow (**), zero bare asserts, isolated -I bit-exact parity.
@@ -1869,6 +1870,24 @@ def require_nonzero_mknn_phi_q(phi_vec: VectorQ) -> Fraction:
     return norm_sq
 
 
+def select_mknn_transfer_vector_q(
+    mknn_l1: Fraction,
+    mknn_l2: Fraction,
+    r_l1_pk: MatrixQ,
+    s_l1_pk: Fraction,
+    w_l1_to_l2_res: MatrixQ,
+    za_l1_vec: VectorQ,
+) -> VectorQ:
+    """Fail-closed Layer-1 mKNN transfer selector (requires mknn_l1 > mknn_l2; zero PCA-3 fallback)."""
+    require_true(
+        mknn_l1 > mknn_l2,
+        "ERR_MKNN_LAYER_SELECTION",
+        f"mKNN did not select shallow Layer 1 ({q_str(mknn_l1)} <= {q_str(mknn_l2)})",
+    )
+    patched_l1 = [s_l1_pk * x for x in mat_vec_q(r_l1_pk, za_l1_vec)]
+    return mat_vec_q(w_l1_to_l2_res, patched_l1)
+
+
 def run_suite_t2_multiseed_observability(
     seed_start: int,
     seed_count: int,
@@ -2030,8 +2049,12 @@ def run_suite_t2_multiseed_observability(
         require_true(mknn_l1 < Fraction(1, 1), "ERR_T2_MKNN_TRIVIAL_ONE", q_str(mknn_l1))
         mknn_l1_sum += mknn_l1
         mknn_l2_sum += mknn_l2
-        if mknn_l1 > mknn_l2:
-            mknn_selected_l1_count += 1
+        require_true(
+            mknn_l1 > mknn_l2,
+            "ERR_MKNN_LAYER_SELECTION",
+            f"seed {seed}: mKNN did not select shallow Layer 1 ({q_str(mknn_l1)} <= {q_str(mknn_l2)})",
+        )
+        mknn_selected_l1_count += 1
 
         # Build Recipient B's 40-slot frozen Layer-2 MLP using genuinely rotated train_ids / test_ids
         p_true_b_internal = [[q_b_l2[r][c] for c in range(3)] for r in range(d_b)]
@@ -2108,7 +2131,9 @@ def run_suite_t2_multiseed_observability(
         t_scales_b = [Fraction(wb_n[0], 1), Fraction(wb_n[1], 1), Fraction(wb_n[2], 1)]
         a_wrong, g_wrong, b_wrong = build_hebbian_gated_mlp_q(z_b_l2, mat_eye_q(32), p_template_b, t_scales_b)
         del p_template_b
-        del q_b_l2  # Strictly deleted BEFORE any alignment or propagation estimator runs!
+        # Strictly delete ALL generative basis/latent arrays BEFORE any alignment or propagation estimator runs!
+        del q_a_l1, q_b_l1, q_a_l2, q_b_l2, r_mix_a
+        del u_fact_a, u_fact_a_rot, u_nuis_a, ch_a1, ch_b1, ch_a2, ch_b2, test_fact
 
         omega_hat_b = estimate_read_gramian_from_mlp_q(a_mlp, g_mlp, b_mlp, z_b_l2)
 
@@ -2156,11 +2181,14 @@ def run_suite_t2_multiseed_observability(
             za_l2_vec = [k_a_l2_test[r][donor_i] for r in range(d_a)]
             za_l1_vec = [k_a_l1_test[r][donor_i] for r in range(d_a)]
 
-            if mknn_l1 > mknn_l2:
-                patched_l1 = [s_l1_pk * x for x in mat_vec_q(r_l1_pk, za_l1_vec)]
-                q_mknn = mat_vec_q(w_l1_to_l2_res, patched_l1)
-            else:
-                q_mknn = [s_pca3 * x for x in mat_vec_q(r_pca3, za_l2_vec)]
+            q_mknn = select_mknn_transfer_vector_q(
+                mknn_l1,
+                mknn_l2,
+                r_l1_pk,
+                s_l1_pk,
+                w_l1_to_l2_res,
+                za_l1_vec,
+            )
             phi_mknn = eval_mlp_feature_vec_q(q_mknn, a_mlp, g_mlp)
             phi_norm_sq = require_nonzero_mknn_phi_q(phi_mknn)
             mknn_nonzero_phi_trials += 1
@@ -3164,7 +3192,7 @@ def verify_bottleneck_holonomy_q(
     rank_def_heldout_err_sq = mat_frob_sq_q(mat_sub_q(mat_mul_q(t_r3_via_h2, z_a3_test), z_c3_test))
 
     # Part 4c: Actual FITTED HBRI Closed-Cycle A -> B -> C -> A Grassmannian Holonomy!
-    # Three non-coplanar 2D planes in Q^3 with exact rational unit normals:
+    # Three distinct non-identical 2-planes in Q^3 with exact rational unit normals:
     #   n_A = (0, 0, 1), n_B = (0, 4/5, 3/5), n_C = (3/13, 4/13, 12/13)
     e_plane_a: MatrixQ = [
         [Fraction(1, 1), Fraction(0, 1)],
@@ -3326,7 +3354,7 @@ def run_suite_t5_honest_walls() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# Domain-Valid Fail-Closed Negative Controls (24/24) & Pure-Q AST Check
+# Fail-Closed Negative Controls (25/25: 22 Input/Guard + 3 Detector Tamper) & Pure-Q AST Check
 # ---------------------------------------------------------------------------
 
 def guard_repo_license(repo_name: str) -> None:
@@ -3404,7 +3432,7 @@ def _neg_trigger_vecmap_degenerate_cal() -> None:
 
 
 def run_negative_controls(spec: Mapping[str, Any]) -> list[dict[str, str]]:
-    """Executes all 24 required domain-valid fail-closed negative controls."""
+    """Executes all 25 required fail-closed negative controls (22 malformed-input/guard + 3 detector tamper)."""
     sample_graph = ImmutableCSRGraph(
         3,
         {0: [0, 1, 2, 2], 1: [0, 0, 1, 1]},
@@ -3580,6 +3608,18 @@ def run_negative_controls(spec: Mapping[str, Any]) -> list[dict[str, str]]:
             "ERR_SPEC_ANCHOR_DRIFT",
             lambda: run_suite_t4_cocycle_holonomy(tamper_hub=False, dims=(4, 2, 4)),
         ),
+        (
+            "NEG_MKNN_NON_SHALLOW_FALLBACK",
+            "ERR_MKNN_LAYER_SELECTION",
+            lambda: select_mknn_transfer_vector_q(
+                Fraction(1, 3),
+                Fraction(1, 2),
+                mat_eye_q(2),
+                Fraction(1, 1),
+                mat_eye_q(2),
+                [Fraction(1, 1), Fraction(0, 1)],
+            ),
+        ),
     ]
 
     required = list(spec["required_negative_controls"])
@@ -3607,7 +3647,7 @@ def run_negative_controls(spec: Mapping[str, Any]) -> list[dict[str, str]]:
 def audit_source_ast_pure_q(src: str, filename: str = "<source>") -> dict[str, int]:
     """Hardened pure-Q AST verifier: detects bare asserts, float/complex literals,
     float format specs, ast.Div, ast.Pow, bare/attribute pow/sqrt/truediv/float/round/getattr
-    indirections, and forbidden numeric imports, separating float literals from forbidden calls.
+    indirections, and forbidden floating-point/tensor imports, separating float literals from forbidden calls.
     """
     guard_no_host_paths(src)
     tree = ast.parse(src, filename=filename)
@@ -3801,6 +3841,7 @@ def evaluate_all() -> dict[str, Any]:
         ),
         "GATE_3_T2_NONGAUGE_15SEED_ZERO_ORACLE_MKNN_AND_SEPARATION": (
             q_from_str(t2["mean_mknn_l1_q"], "ERR_Q") <= q_from_str(thr["t2_mknn_layer1_StrictLtOne_max_q"], "ERR_Q")
+            and q_from_str(t2["mknn_selected_shallow_rate_q"], "ERR_Q") == Fraction(1, 1)
             and t2["mknn_nonzero_phi_trials"] == t2["total_test_swaps"]
             and q_from_str(t2["mknn_min_phi_norm_sq_q"], "ERR_Q") >= q_from_str(thr["t2_mknn_min_phi_norm_sq_min_q"], "ERR_Q")
             and q_from_str(t2["mknn_transfer_acc_q"], "ERR_Q") <= q_from_str(thr["t2_mknn_layer1_transfer_max_q"], "ERR_Q")
@@ -3858,7 +3899,7 @@ def evaluate_all() -> dict[str, Any]:
             and q_from_str(t5["homogeneous_linear_xor_universal_max_acc_q"], "ERR_Q") <= q_from_str(thr["t5_xor_linear_wall_max_q"], "ERR_Q")
             and q_from_str(t5["affine_linear_xor_universal_max_acc_q"], "ERR_Q") <= q_from_str(thr["t5_xor_affine_wall_max_q"], "ERR_Q")
         ),
-        "GATE_7_ALL_24_NEGATIVE_CONTROLS_REJECTED": (
+        "GATE_7_ALL_25_NEGATIVE_CONTROLS_REJECTED": (
             len(neg_controls) == len(spec["required_negative_controls"])
             and [row["control"] for row in neg_controls] == list(spec["required_negative_controls"])
             and all(row["status"] == "REJECTED_AS_EXPECTED" for row in neg_controls)
@@ -3886,7 +3927,7 @@ def evaluate_all() -> dict[str, Any]:
         "suites": {
             "T1_scale_and_outlier": t1,
             "T2_multiseed_observability_15seed": t2,
-            "T3_csr_ladybug_hankel_bridge": t3,
+            "T3_csr_ladybug_bridge": t3,
             "T4_cocycle_holonomy_exact": t4,
             "T5_honest_sharpness_walls": t5,
         },
@@ -3903,7 +3944,7 @@ def render_summary_md(results: Mapping[str, Any]) -> str:
     s = results["suites"]
     t1 = s["T1_scale_and_outlier"]
     t2 = s["T2_multiseed_observability_15seed"]
-    t3 = s["T3_csr_ladybug_hankel_bridge"]
+    t3 = s["T3_csr_ladybug_bridge"]
     t4 = s["T4_cocycle_holonomy_exact"]
     t5 = s["T5_honest_sharpness_walls"]
     neg_n = len(results["negative_controls"])
@@ -3914,7 +3955,7 @@ def render_summary_md(results: Mapping[str, Any]) -> str:
         f"- **Spec SHA-256:** `{results['spec_sha256']}`",
         f"- **Verifier SHA-256:** `{results['verifier_script_sha256']}`",
         f"- **Payload SHA-256:** `{results['payload_sha256']}`",
-        f"- **Compute, Domain & Purity:** CPU-only pure stdlib `Fraction` (rational-square distinct-spectrum exact-Q domain; `silent_s_pk_fallbacks=0`), peak RSS `<= {results['spec_max_ram_mb']} MiB` enforced via `/proc/self/status` `VmHWM`, `asserts=0`, `floats=0`, `divs=0`, `pows=0`, `forbidden_calls=0`, `{neg_n}/{neg_n}` fail-closed negative controls rejected.",
+        f"- **Compute, Domain & Purity:** CPU-only pure stdlib `Fraction` (rational-square distinct-spectrum exact-Q domain; `silent_s_pk_fallbacks=0`), peak RSS `<= {results['spec_max_ram_mb']} MiB` enforced via `/proc/self/status` `VmHWM`, `asserts=0`, `floats=0`, `divs=0`, `pows=0`, `forbidden_calls=0`, `{neg_n}/{neg_n}` fail-closed negative controls rejected (`22` malformed-input/guard + `3` internal detector tamper checks).",
         "",
         "## Verified Suite Summary",
         f"1. **T1 (Noiseless Reduction, `Omega=I_4, r=2` `T_HBRI == T_CCA` Boundary, & Outlier Wall):** Exact noiseless reduction `{t1['noiseless_reduction_residual_frob_sq_q']}`; on `Omega=I_4, r=2`, canonical-truncation `HBRI` matches `CCA` identically (`{t1['omega_i4_r2_canonical_hbri_vs_cca_diff_frob_sq_q']}`) while variance-PCA truncation diverges by `{t1['omega_i4_r2_varpca_vs_cca_diff_frob_sq_q']}`; `s_PK = {t1['s_pk_clean_q']}` (`{t1['pk_clean_recall_q']}`) vs `s_LS = {t1['s_ls_clean_q']}` (`{t1['ls_scale_recall_q']}`); under `{t1['donor_frob_spike_ratio_q']}` (`12.52x`) spike, `s_PK -> {t1['s_pk_outlier_q']}` (`{t1['pk_outlier_recall_q']}`) vs `HBRI` `{t1['hbri_outlier_recall_q']}` proportional & `{t1['hbri_aniso_outlier_recall_q']}` anisotropic.",

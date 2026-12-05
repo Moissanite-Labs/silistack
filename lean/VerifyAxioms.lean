@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: Apache-2.0
 import HBRIIntertwiner
 
 -- HBRICore (221/221 theorems — literal [] axioms)

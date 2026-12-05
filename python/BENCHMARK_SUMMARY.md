@@ -1,10 +1,10 @@
 # Exact-Q Benchmark Verification Summary: `HBRI-EXACT-Q-SUITE-V1`
 
 - **Status:** `VERIFIED_EXACT_Q` (`overall_pass = True`, revision `1.0.0`)
-- **Spec SHA-256:** `14dfef624212457625bf80f84cf84a72f53d28e5119383174b192f19f38e7720`
-- **Verifier SHA-256:** `6cb617b4a103e140344b7bce0d59e3c20bd95011dc3a0d91759084cb5c44f03a`
-- **Payload SHA-256:** `ef21fc80473286d7942037615a59781de1fd00d084e7f9649e63e6ecaeb17505`
-- **Compute, Domain & Purity:** CPU-only pure stdlib `Fraction` (rational-square distinct-spectrum exact-Q domain; `silent_s_pk_fallbacks=0`), peak RSS `<= 256 MiB` enforced via `/proc/self/status` `VmHWM`, `asserts=0`, `floats=0`, `divs=0`, `pows=0`, `forbidden_calls=0`, `24/24` fail-closed negative controls rejected.
+- **Spec SHA-256:** `c49fee84927b1a972e0fd8046c0209e1da52926d055c9e4785f1425c3da57edd`
+- **Verifier SHA-256:** `b70dfc52945a2cca553074b563237026c63b810854e9899dbba0c9eef37ff145`
+- **Payload SHA-256:** `f356be179dd16478fd6fbb07e2c68c432862a48bf73ba02b21d5de034496ac59`
+- **Compute, Domain & Purity:** CPU-only pure stdlib `Fraction` (rational-square distinct-spectrum exact-Q domain; `silent_s_pk_fallbacks=0`), peak RSS `<= 256 MiB` enforced via `/proc/self/status` `VmHWM`, `asserts=0`, `floats=0`, `divs=0`, `pows=0`, `forbidden_calls=0`, `25/25` fail-closed negative controls rejected (`22` malformed-input/guard + `3` internal detector tamper checks).
 
 ## Verified Suite Summary
 1. **T1 (Noiseless Reduction, `Omega=I_4, r=2` `T_HBRI == T_CCA` Boundary, & Outlier Wall):** Exact noiseless reduction `0`; on `Omega=I_4, r=2`, canonical-truncation `HBRI` matches `CCA` identically (`0`) while variance-PCA truncation diverges by `4`; `s_PK = 2` (`1`) vs `s_LS = 98/625` (`0`); under `313/25` (`12.52x`) spike, `s_PK -> 50/313` (`0`) vs `HBRI` `1` proportional & `1` anisotropic.

@@ -84,6 +84,7 @@ class HBRIExactQBenchmarkTests(unittest.TestCase):
             vhbri.q_from_str(t2_mini["mean_mknn_l1_q"], "E"),
             vhbri.q_from_str(t2_mini["mean_mknn_l2_q"], "E"),
         )
+        self.assertEqual(t2_mini["mknn_selected_shallow_rate_q"], "1")
         self.assertEqual(t2_mini["mknn_nonzero_phi_trials"], 24)
         self.assertGreater(vhbri.q_from_str(t2_mini["mknn_min_phi_norm_sq_q"], "E"), Fraction(0, 1))
         self.assertLessEqual(vhbri.q_from_str(t2_mini["mknn_transfer_acc_q"], "E"), Fraction(1, 5))
@@ -151,10 +152,31 @@ class HBRIExactQBenchmarkTests(unittest.TestCase):
         self.assertEqual(t5["homogeneous_linear_xor_universal_max_acc_q"], "1/2")
         self.assertEqual(t5["affine_linear_xor_universal_max_acc_q"], "3/4")
 
-    def test_all_24_negative_controls_and_duplicate_edit_indices(self) -> None:
+    def test_mknn_layer_selection_fail_closed_no_pca3_fallback(self) -> None:
+        r_l1 = vhbri.mat_eye_q(2)
+        w_l1_l2 = [
+            [Fraction(3, 1), Fraction(0, 1)],
+            [Fraction(0, 1), Fraction(5, 1)],
+        ]
+        za = [Fraction(2, 1), Fraction(-1, 1)]
+        for bad_l1, bad_l2 in (
+            (Fraction(1, 3), Fraction(1, 2)),
+            (Fraction(1, 2), Fraction(1, 2)),
+        ):
+            with self.assertRaises(vhbri.ProbeError) as ctx:
+                vhbri.select_mknn_transfer_vector_q(
+                    bad_l1, bad_l2, r_l1, Fraction(2, 1), w_l1_l2, za
+                )
+            self.assertEqual(ctx.exception.code, "ERR_MKNN_LAYER_SELECTION")
+        out = vhbri.select_mknn_transfer_vector_q(
+            Fraction(2, 3), Fraction(1, 2), r_l1, Fraction(2, 1), w_l1_l2, za
+        )
+        self.assertEqual(out, [Fraction(12, 1), Fraction(-10, 1)])
+
+    def test_all_25_negative_controls_and_duplicate_edit_indices(self) -> None:
         spec = vhbri.parse_strict_json(vhbri.read_regular_utf8_nofollow(vhbri.SPEC_PATH))
         neg = vhbri.run_negative_controls(spec)
-        self.assertEqual(len(neg), 24)
+        self.assertEqual(len(neg), 25)
         self.assertEqual([row["control"] for row in neg], list(spec["required_negative_controls"]))
         for row in neg:
             self.assertEqual(row["status"], "REJECTED_AS_EXPECTED")
