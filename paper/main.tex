@@ -1,0 +1,382 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\SO}{\mathrm{SO}}
+\newcommand{\Orth}{\mathrm{O}}
+\newcommand{\ImSp}{\operatorname{Im}}
+\newcommand{\Ker}{\operatorname{ker}}
+\newcommand{\Rank}{\operatorname{rank}}
+\newcommand{\Tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\HBRI}{\mathrm{HBRI}}
+\newcommand{\CCA}{\mathrm{CCA}}
+\newcommand{\PK}{\mathrm{PK}}
+\newcommand{\LS}{\mathrm{LS}}
+\newcommand{\CSR}{\mathrm{CSR}}
+\newcommand{\OmRead}{\widehat{\Omega}_{\mathrm{read},B}}
+\newcommand{\PiRead}{\widehat{\Pi}_{\mathrm{read},B}}
+
+\title{Read-Observability Intertwiners, Bottleneck Holonomy, and Zero-Spillover Sparse Memory Buses for Frozen Language Models}
+\author{Ahraz Arifuddin \\ \small Independent Research / Foundation-0}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Linear alignment between frozen neural networks succeeds across remarkably distant model families not because independent training runs discover a shared isotropic Euclidean basis, but because downstream associative circuits read only a low-rank, anisotropically scaled, causally observable slice of the residual stream. The moment representations differ sharply in spectral conditioning, carry shared high-variance nuisance inside the recipient's readout kernel, or pass through lower-dimensional hubs, isotropic Procrustes maps, variance-ranked PCA, classical CCA, unsupervised iterative Procrustes, and neighbourhood-overlap depth selectors all fail for distinct algebraic reasons. We unpack those mechanisms into a unified framework anchored in three formalised structural laws and live cross-family diagnostics. First, across three distinct frozen language model architectures (\texttt{Qwen2.5-1.5B}, \texttt{Gemma-4-E2B}, and \texttt{Inkling-2-Mini}), whitened Procrustes closes $69.8\%\text{--}99.4\%$ (mean $90.2\%$) of the cross-family Ridge regression gap and cuts live full-prefix causal grafting KL divergence by $17.8\%\text{--}78.8\%$ across all six directed pairs (Holm-corrected $p = 0.0030$), while exposing two honest negative results: extreme spectral concentration in \texttt{Qwen2.5-1.5B} ($\kappa_{64} = 9.51 \times 10^{5}$, $92.02\%$ top-1 variance share) causes whitened alignment to fail strict separation against layer-permuted nulls on four of six pairs, and zero tested bridge-free similarity metrics---raw, whitened, unembedding-weighted, linear-pullback, or Fisher-pullback \texttt{mKNN} and \texttt{CKA}---clear our causal depth-prediction bar. Second, we formalise the \emph{Read-Observability Balanced Relational Intertwiner} ($\HBRI$), projecting recipient states onto the active image of the downstream MLP-Jacobian Gramian $\OmRead$ prior to canonical whitened alignment; in Pure-\texttt{Init} Lean~4.36.0 ($353/353$ theorems with empty axiom dependencies \texttt{[]} and zero external libraries) and exact rational ($\Q$) benchmarks, we prove exact equivalence to classical CCA under full read support contrasted against $120/120$ versus $\le 2/120$ recall separation when $\Ker(\OmRead)$ carries high-correlation nuisance, resolving gauge and read-null walls left open by recent transmodal Procrustes and cross-modal bottleneck analyses. Third, we prove a constructive Gaussian-elimination bottleneck obstruction for every $d_{\mathrm{hub}} < d_{\mathrm{true}}$ alongside exact nonzero Grassmannian loop holonomy ($8/325 > 0$) across fixed subspaces, and prove universal zero-spillover non-interference ($0/21$ versus $19/21$ linear and $21/21$ gated-MLP collateral changes) when mutable relational facts are externalised into a copy-on-write Compressed Sparse Row ($\CSR$) store rather than patched into dense weights. Classical whitening and Procrustes algebra are separated explicitly from our mechanised theorems, empirical diagnostics, and a conditional sparse memory-bus architecture that remains untested at production language-model scale.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+When a single scaled orthogonal matrix transfers factual recall between two independently trained language models whose weights were never coupled during training, the temptation is to read the result as evidence of a shared Euclidean geometry \citep{cheng2026platoskey,huh2024platonic}. A closer inspection points elsewhere. In \emph{Plato's Key} \citep{cheng2026platoskey}, a closed-form Procrustes map $\hat{z}_B = \mu_B + s_{\PK} R (z_A - \mu_A)$ fitted on fewer than $5{,}000$ shared facts reaches $41\%$ median cross-model swap accuracy ($34\%\text{--}46\%$, or $73\%$ of the $55\%$ self-swap ceiling) across twelve base models and unlocks $18\%$ ($267/1{,}463$) of recipient ``dark memories'' stored in frozen weights \citep{insideout2025}; yet the exact same study records a sharper puzzle: selecting alignment layers by mutual $k$-nearest-neighbour overlap (\texttt{mKNN}) peaks in the first $5\%$ of network depth and collapses transfer to $4.5\%$, whereas functional transfer peaks between $22\%$ and $38\%$ depth. If cross-model alignment were simply an isotropic geometric match, the layers with the cleanest neighbourhood overlap would transfer best. They do not, because geometric proximity in ambient activation coordinates is indifferent to whether a direction is read by the recipient's downstream associative circuits.
+
+Four contemporary developments converge on different faces of the same problem, and reading them together exposes where linear alignment works, where it breaks, and what replaces dense weight updates when knowledge must change:
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.35em]
+  \item \textbf{Historical alignment and associative MLP circuits \citep{vasileva2026oldkeys,garcia2026hebbian}.} Placing \emph{Plato's Key} in the lineage from bilingual word-vector rotations \citep{mikolov2013exploiting,schoenemann1966procrustes,conneau2018muse,artetxe2018vecmap,grave2019unsupervised} through cross-network stitching and patching \citep{csiszarik2021frankenstein,ghandeharioun2024patchscopes} highlights that subspace equivalence ($\Orth(d) \setminus S_d$) is weaker than circuit equivalence \citep{vasileva2026oldkeys}. Mechanistically, gated feed-forward layers behave as associative kernel memories $\mathrm{MLP}(q) = B\phi(q)$ with $\phi(x) = (Ax)\odot(Gx)$ whose Voronoi basins shrink as $\sqrt{d/(F\log F)}$ \citep{garcia2026hebbian}, explaining why least-squares norm shrinkage hurts recall and why a small number of outlier tokens can wreck an unwhitened scale factor $s_{\PK}$.
+  \item \textbf{Local transmodal rotation bundles (\emph{ROSETTA}) \citep{lee2026rosetta}.} Outside language models, \emph{ROSETTA} aligns frozen visual and LiDAR encoders training-free via local Soft-EM Procrustes on $\SO(K)$ ($K=128$, $1.2\text{ ms/query}$, reaching $0.944/0.933/0.681$ \texttt{R@1@25m} on KITTI-360, VIVID, and HeLiPR), observing very low cross-covariance effective rank $r_{\mathrm{eff}}(\boldsymbol{M}) \in [1.5, 9.9]$ \citep{roy2007effective} and non-stationary angular velocity $\|\boldsymbol{\Omega}(t)\| \approx 13.1\text{ rad/frame}$ across trajectories. Yet two structural limits sit directly beneath \emph{ROSETTA}'s theorems: its Theorem~1 states that once top-$r$ singular triplets fix $r(2K-r-1)/2$ degrees of freedom on the Stiefel manifold $V_r(\R^K)$, the remaining $(K-r)(K-r-1)/2$ parameters are ``fixed by orthogonality alone,'' whereas $\boldsymbol{R}^\top\boldsymbol{R}=\boldsymbol{I}$ in fact leaves the entire null-space fibre $\SO(K-r)$ free and fixed only by an arbitrary SVD gauge choice; and its Theorem~2 bounds retrieval drift solely under the assumption $\|\boldsymbol{z}_\perp\| \ll \|\boldsymbol{z}_\parallel\|$, leaving unweighted Procrustes defenceless whenever high-variance nuisance populates the readout kernel.
+  \item \textbf{Shared scientific representations and orthogonal weight expansion (\emph{By Their Own Making}) \citep{buehler2026bytheirownmaking}.} Across $14$ models ($7.5\text{M}\text{--}32.8\text{B}$) and atomistic simulators, \citet{buehler2026bytheirownmaking} proves cross-modal MDL synergy and an information-bottleneck gauge cancellation law (Proposition~1), documents that unaligned CKA plateaus at $\le 0.180$ while linear InfoNCE bridges reach $40.2\%$ \texttt{R@10}, and shows that escaping the static-corpus nullspace wall $I(Z_0; U_\perp \mid U_\parallel) = 0$ requires active simulator queries coupled with \texttt{OrthogonalExpandingLoRALinear} ($A_t V_{\mathrm{in,ref}} = 0$, $\operatorname{col}(B_t)\perp \operatorname{span}(B_{<t})$, preserving replay $R^2 = 0.929$). Two subtle boundaries remain: unweighted cross-modal IB still locks onto nuisance shared across both dialects when that nuisance lies in the recipient's readout kernel; and input-null LoRA blocks interference only for new inputs orthogonal to the reference span $V_{\mathrm{in,ref}}$, so updating a fact about an \emph{existing} entity whose representation has nonzero inner product with neighbouring entities still incurs dense spillover.
+  \item \textbf{Sparse entity-quotient graphs (\emph{Ladybug} / \emph{Icebug} / \emph{Latentpedia}) \citep{sharma2026ladybug} and mutable serving contracts (\emph{RSInfer}) \citep{wu2026rsinfer}.} \emph{Latentpedia} organises roughly $90\text{M}$ Wikidata entities into community-ordered immutable Compressed Sparse Row ($\CSR$) arrays \citep{sharma2026ladybug} and explicitly invokes \emph{Plato's Key} as a bridge into frozen LLM spaces. Independently, \emph{RSInfer} \citep{wu2026rsinfer} decomposes inference engines into $50$ manifest-declared microkernel units ($38$ stateless logic, $12$ pinned GPU state; $3.41\,\mu\text{s}/\text{step}$ shared-memory IPC) governed by explicit \texttt{live} (CPU per-step), \texttt{by-address} (GPU pointers inside CUDA graphs), and \texttt{by-value} (frozen kernels) bindings, checking its two-phase commit protocol with bounded TLC TLA+ ($450$ lines, $4{,}743$ states, $2$ peers, $17$ mutants). Putting these two ideas together reveals why factual updates should leave weights untouched: an externalised copy-on-write $\CSR$ store sits at \emph{RSInfer}'s \texttt{live} ($1.00\text{ s}$, zero drain) or fixed-address \texttt{state} rung instead of triggering $26.6\text{ s}$ weight refits or CUDA-graph rebuilds.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{Positioning against five directly adjacent alignment, continual-learning, sparse-memory, and serving works.}
+\label{tab:positioning}
+\begin{tabular}{@{}p{2.5cm}p{3.6cm}p{3.9cm}p{4.8cm}@{}}
+\toprule
+\textbf{Work} & \textbf{Core Mechanism} & \textbf{Agreement} & \textbf{Failure Mode / Gap Resolved Here} \\
+\midrule
+Plato's Key \citep{cheng2026platoskey} & Global $s_{\PK}R$ swap ($41\%$ med., $18\%$ dark mem., \texttt{mKNN} $4.5\%$) & Confirms \texttt{mKNN} fails causal layer choice and scale matters & Explains cross-family collapse via spectral anisotropy (\S\ref{sec:anisotropy}), read-null nuisance (\S\ref{sec:hbri}), and bottleneck holonomy (\S\ref{sec:holonomy}). \\
+Ladybug / Latentpedia \citep{sharma2026ladybug} & Community-ordered immutable Arrow/Parquet $\CSR$ ($90\text{M}$ entities) & Adopts copy-on-write $\CSR$ as zero-spillover factual store & Replaces unwhitened rotation (which breaks under heavy-tail Zipf skew) with Jacobian-weighted $\HBRI$ and proves $0$-spillover vs.\ dense MLPs (\S\ref{sec:csr}). \\
+ROSETTA \citep{lee2026rosetta} & Local Soft-EM $\SO(K)$ alignment via spatial prior \& low $r_{\mathrm{eff}}(\boldsymbol{M})$ & Corroborates non-zero $\SO(K)$ curvature $\boldsymbol{\Omega}$ and low-rank cross-cov & Requires $\sigma \lesssim 35\text{ m}$ spatial prior; Thm.~1 leaves $\SO(K-r)$ null fibre free; Thm.~2 fails under $\|\boldsymbol{z}_\perp\|\gg\|\boldsymbol{z}_\parallel\|$; no algebraic $d_{\mathrm{hub}} < d_{\mathrm{true}}$ proof. \\
+By Their Own Making \citep{buehler2026bytheirownmaking} & Cross-modal IB + \texttt{OrthogonalExpandingLoRA} + simulator loops & Corroborates CKA $\le 0.18$ vs.\ linear bridge ($40.2\%$) and nullspace wall & Prop.~1 IB fails under correlated read-null nuisance; input-null LoRA still spills when edited facts share entity keys ($\langle\phi_e,\phi_u\rangle \neq 0$); unmechanised proofs. \\
+RSInfer \citep{wu2026rsinfer} & Microkernel units, \texttt{live}/\texttt{by-addr}/\texttt{by-val} ladder, bounded TLA+ & Supplies exact serving contract for zero-drain live $\CSR$ state units & Parametric edits force weight refits ($26.6\text{ s}$) or graph rebuilds; bounded $2$-peer TLC safety vs.\ our unbounded $353/353$ \texttt{[]} Lean~4 proofs. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Contributions and explicit novelty tiers.}
+To keep every claim auditable and prevent overclaiming, we separate our work into three explicit novelty tiers:
+\begin{itemize}[leftmargin=1.6em,itemsep=0.25em]
+  \item \textbf{Tier 0 (Classical and prior-art algebra):} Closed-form orthogonal Procrustes \citep{schoenemann1966procrustes}, Cauchy--Schwarz / von Neumann trace shrinkage $s_{\LS} = \rho s_{\PK} \le s_{\PK}$ \citep{vonneumann1937trace}, whitened/ZCA Procrustes as the polar factor of Ridge/\CCA/\texttt{VecMap} \citep{hotelling1936cca,artetxe2018vecmap}, reachability--observability realization framing \citep{kalman1963canonical,moore1981principal}, and linear-probe XOR capacity bounds ($\le 1/2$ homogeneous on $\Q^2$, $\le 3/4$ affine on $\Q^3$).
+  \item \textbf{Tier 1 (Verified empirical diagnostics, exact-$\Q$ separation witnesses, and mechanised Pure-\texttt{Init} Lean~4.36.0 proofs):}
+  (a) Live three-architecture cross-family anisotropy and causal grafting diagnostics across \texttt{Qwen2.5-1.5B}, \texttt{Gemma-4-E2B}, and \texttt{Inkling-2-Mini} showing $69.8\%\text{--}99.4\%$ Ridge NMSE closure and $+17.8\%\text{--}+78.8\%$ causal KL reduction ($p=0.0030$), paired with explicit reporting of two failed held-out transfer criteria (\S\ref{sec:anisotropy});
+  (b) Formalisation of the Read-Observability Balanced Relational Intertwiner ($\HBRI$), proving exact equivalence to classical $\CCA$ under full read support and strict $120/120$ versus $\le 2/120$ separation under high-correlation read-null nuisance (\S\ref{sec:hbri});
+  (c) Constructive fraction-free Gaussian elimination proving universal bottleneck rank obstructions for all $d_{\mathrm{hub}} < d_{\mathrm{true}}$ alongside exact Grassmannian closed-cycle holonomy $8/325 > 0$ (\S\ref{sec:holonomy});
+  (d) Parametric copy-on-write $\CSR$ non-interference and Gustavson two-hop composition soundness versus inevitable dense rank-1/ridge MLP spillover (\S\ref{sec:csr}); all mechanised as $353/353$ zero-axiom (\texttt{[]}) theorems in Pure-\texttt{Init} Lean~4.36.0 with zero Mathlib and zero external packages, backed by a zero-float stdlib Python verifier and $24/24$ fail-closed negative controls (Appendix~\ref{app:formal}).
+  \item \textbf{Tier 2 (Conditional architectural hypothesis, untested at production scale):} A decoupled \emph{Zero-Donor $\CSR \to \HBRI \to 1$-Slot Neutral Placeholder Memory Bus} operating as a live or fixed-address serving unit atop frozen model weights and CUDA decode graphs (\S\ref{sec:scope}). We state concrete falsification thresholds and explicitly mark live large-LLM end-to-end promotion as conditional and untested.
+\end{itemize}
+
+\section{Spectral Anisotropy, Whitened Procrustes, and Live Three-Architecture Diagnostics}
+\label{sec:anisotropy}
+
+Before introducing readout weighting, an immediate geometric obstruction explains why isotropic Procrustes $s_{\PK} R$ collapses across distinct language-model families even when a linear map between their representations exists.
+
+\subsection{Von Neumann Trace Ceiling and Whitened Factorisation (Tier 0 Algebra)}
+
+Let $X \in \R^{N \times d_X}$ and $Y \in \R^{N \times d_Y}$ be centred hidden-state matrices at matched layers of two frozen models with singular value vectors $\sigma_X, \sigma_Y$. By von Neumann's trace inequality \citep{vonneumann1937trace}, any conformal isometry $s R$ ($s > 0$, $R \in \Orth(d_X, d_Y)$) satisfies
+\begin{equation}
+  R^2(sR) \;\le\; \cos^2(\sigma_X, \sigma_Y)
+  \;=\; \frac{\left(\sum_k \sigma_{X,k}\sigma_{Y,k}\right)^2}{\|\sigma_X\|_2^2 \, \|\sigma_Y\|_2^2},
+  \label{eq:vn_ceiling}
+\end{equation}
+with optimal least-squares scalar $s_{\LS} = \rho \, s_{\PK} \le s_{\PK}$, where $s_{\PK} = \|Y\|_F / \|X\|_F$ and $\rho = \Tr(R X^\top Y) / (\|X\|_F \|Y\|_F) \in [0,1]$. When one architecture concentrates almost all variance onto a single outlier direction while another spreads energy across dozens of modes, $\cos^2(\sigma_X, \sigma_Y)$ collapses regardless of how faithfully the two models encode the same facts.
+
+Regularised linear Ridge regression $W_{\mathrm{lin}}(\lambda_X)$ removes this spectral distortion through the classical whitened factorisation (Tier 0 prior art shared with $\CCA$ and \texttt{VecMap} \citep{hotelling1936cca,artetxe2018vecmap}):
+\begin{equation}
+  W_{\mathrm{lin}}(\lambda_X)
+  \;=\; \Sigma_Y^{1/2}\,\bigl(V \diag(\rho_1,\dots,\rho_r) U^\top\bigr)\,\Sigma_{X,\lambda_X}^{-1/2},
+  \qquad
+  \Sigma_{X,\lambda_X} = \Sigma_X + \lambda_X \bar{\sigma}_X^2 I_{d_X}.
+\end{equation}
+Replacing the singular-value shrinkage $\diag(\rho_j)$ by a pure orthogonal/Stiefel polar factor $R_{\mathrm{white}} = V U^\top = \arg\max_{R \in \Orth(d_X, d_Y)} \Tr(R \tilde{X}^\top \tilde{Y})$ in the whitened metric yields \emph{Whitened/ZCA Procrustes}:
+\begin{equation}
+  W_{\mathrm{white}} \;=\; s_w \, \Sigma_Y^{1/2}\, R_{\mathrm{white}}\, \Sigma_{X,\lambda_X}^{-1/2},
+  \label{eq:w_white}
+\end{equation}
+with unit-scaled variant $W_{\mathrm{unit}}$ ($s_w = 1$). Equation~\eqref{eq:w_white} separates spectral whitening ($\Sigma_Y^{1/2}, \Sigma_{X,\lambda_X}^{-1/2}$) from directional rotation ($R_{\mathrm{white}}$) and scalar shrinkage ($s_w$).
+
+\subsection{Live Cross-Family Anisotropy and Causal Grafting Across Three Architectures}
+
+We tested Equation~\eqref{eq:w_white} across three architecturally distinct frozen language models with zero shared initialisation and unequal widths: \texttt{Qwen2.5-1.5B} ($H = 1536$, $L = 28$), \texttt{Gemma-4-E2B} ($H = 1536$, $L = 35$), and \texttt{Inkling-2-Mini} ($H = 2304$, $L = 48$ looped passes), evaluating all six ordered cross-family directions across $D = 24$ sampled depths under isolated single-model-per-process GPU execution.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Empirical hidden-state spectral conditioning across three distinct frozen LLM architectures ($D = 24$ depths). PR denotes participation ratio.}
+\label{tab:spectra}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+\textbf{Model} ($H$, $L$) & Mean $\kappa_{64}$ & Med.\ $\kappa_{95}$ & Max $\kappa_{95}$ & Mean PR & Mean Top-1 & Max Top-1 & Mean Top-5 \\
+\midrule
+\texttt{Qwen2.5-1.5B} ($1536$, $28$) & $950{,}828.8$ & $19{,}710.2$ & $20{,}171.5$ & $3.02$ & $92.02\%$ & $99.98\%$ & $93.99\%$ \\
+\texttt{Gemma-4-E2B} ($1536$, $35$)  & $83.0$        & $528.6$      & $1{,}669.2$  & $25.73$ & $17.60\%$ & $49.34\%$ & $36.37\%$ \\
+\texttt{Inkling-2-Mini} ($2304$, $48$) & $137.9$     & $1{,}333.4$  & $3{,}763.5$  & $19.70$ & $25.46\%$ & $52.38\%$ & $41.55\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:spectra} reveals a four-order-of-magnitude gap in conditioning: \texttt{Qwen2.5-1.5B} exhibits mean $\kappa_{64} = 950{,}828.8$, mean participation ratio $3.02$, and $92.02\%$ mean top-1 variance concentration (peaking at $99.98\%$), whereas \texttt{Gemma-4-E2B} ($\kappa_{64} = 83.0$, PR $25.73$) and \texttt{Inkling-2-Mini} ($\kappa_{64} = 137.9$, PR $19.70$) remain far more isotropic.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Cross-family held-out alignment $R^2$, NMSE gap closure from $sR$ to Ridge $W_{\mathrm{lin}}$, von Neumann trace ceiling $\cos^2(\sigma_X,\sigma_Y)$, and live full-prefix causal grafting KL and Top-1 accuracy across all six directed pairs ($D = 24$ depths).}
+\label{tab:live_graft}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+\textbf{Direction} & $sR$ $R^2$ & $W_{\mathrm{white}}$ $R^2$ & $W_{\mathrm{lin}}$ $R^2$ & \texttt{LPW} null & Closure & vN ceil & Mean KL ($sR$/$W_{\mathrm{w}}$) & KL Red.\ ($p$) & Best KL & Best T1 \\
+\midrule
+\texttt{Gemma4}$\to$\texttt{Qwen}  & $0.1180$ & $0.9267$ & $0.9316$ & $0.9014$ & $99.4\%$ & $0.2759$ & $8.98 / 6.66$ & $+25.8\%$ ($0.0030$) & $1.76$ & $32.3\%$ \\
+\texttt{Qwen}$\to$\texttt{Gemma4}  & $0.0907$ & $0.5044$ & $0.5148$ & $0.1255$ & $97.6\%$ & $0.2759$ & $4.38 / 0.93$ & $+78.8\%$ ($0.0030$) & $0.11$ & $90.6\%$ \\
+\texttt{Inkling}$\to$\texttt{Qwen} & $0.2455$ & $0.9337$ & $0.9408$ & $0.9037$ & $99.0\%$ & $0.3593$ & $8.71 / 5.47$ & $+37.2\%$ ($0.0030$) & $2.05$ & $28.1\%$ \\
+\texttt{Qwen}$\to$\texttt{Inkling} & $0.2137$ & $0.5047$ & $0.5172$ & $0.1665$ & $95.9\%$ & $0.3593$ & $0.41 / 0.20$ & $+51.2\%$ ($0.0030$) & $0.02$ & $95.8\%$ \\
+\texttt{Inkling}$\to$\texttt{Gemma4} & $0.2259$ & $0.4445$ & $0.4996$ & $0.3831$ & $79.9\%$ & $0.9250$ & $3.82 / 1.13$ & $+70.4\%$ ($0.0030$) & $0.13$ & $91.7\%$ \\
+\texttt{Gemma4}$\to$\texttt{Inkling} & $0.1956$ & $0.4176$ & $0.5136$ & $0.3672$ & $69.8\%$ & $0.9250$ & $0.25 / 0.21$ & $+17.8\%$ ($0.0030$) & $0.02$ & $100.0\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:live_graft} confirms the spectral diagnosis on live models:
+\begin{itemize}[leftmargin=1.6em,itemsep=0.25em]
+  \item \textbf{Isotropic collapse and whitened recovery:} Unwhitened $sR$ collapses to $R^2 \in [0.0907, 0.2455]$ across all six directions, pinned beneath the von Neumann ceiling ($0.2759\text{--}0.3593$) on every \texttt{Qwen} pair. Whitened Procrustes $W_{\mathrm{white}}$ closes $69.8\%\text{--}99.4\%$ (mean $90.2\%$; unit-scaled $W_{\mathrm{unit}}$ mean $92.7\%$) of the NMSE gap to unconstrained Ridge $W_{\mathrm{lin}}$, and cuts live full-prefix causal grafting KL by $+17.8\%$ to $+78.8\%$ on all six directions (every pair Holm-corrected $p = 0.0030$), lifting best Top-1 token agreement to $90.6\%$ (\texttt{Qwen}$\to$\texttt{Gemma4}), $91.7\%$ (\texttt{Inkling}$\to$\texttt{Gemma4}), $95.8\%$ (\texttt{Qwen}$\to$\texttt{Inkling}), and $100.0\%$ (\texttt{Gemma4}$\to$\texttt{Inkling}).
+  \item \textbf{Honest falsification of held-out transfer criterion 1 (layer-permuted whitened null and uniform $80\%$ closure):} Two clauses of our preregistered transfer criterion failed. First, while $W_{\mathrm{white}}$ overwhelmingly beat random orthogonal (\texttt{RandOrth} $R^2 \in [-0.6221, -0.1858]$) and random whitened (\texttt{RandWhite} $R^2 \in [-3.4296, -0.1378]$) baselines, it failed strict null separation (block-bootstrap $95\%$ CI lower bound $>0$ and Holm $p < 0.01$) against a layer-permuted whitened null (\texttt{LPW}) on $4/6$ pairs involving \texttt{Qwen2.5-1.5B} (Holm $p \in [0.0346, 0.0728]$). Because \texttt{Qwen}'s dominant axis carries $92.02\%$ of hidden variance, even mismatched source layers recover $R^2 = 0.9014\text{--}0.9037$ once target covariance $\Sigma_Y^{1/2}$ re-colours the projection. Second, \texttt{Inkling}$\to$\texttt{Gemma4} ($79.9\%$) and \texttt{Gemma4}$\to$\texttt{Inkling} ($69.8\%$) fell short of a uniform $80\%$ closure bar, showing that even after whitening, genuine non-orthogonal distortion remains between disparate architectures.
+  \item \textbf{Honest falsification of held-out transfer criterion 3 (bridge-free causal depth prediction):} Standard \texttt{mKNN} failed to predict causal grafting across all six pairs (mean Spearman $\rho_s = -0.092$ against $sR$ negative KL, dropping to $-0.521$ on \texttt{Gemma4}$\to$\texttt{Qwen}), reproducing \emph{Plato's Key}'s empirical failure \citep{cheng2026platoskey}. More importantly, \emph{zero} tested bridge-free alternatives---whitened \texttt{mKNN} ($+0.172$), whitened \texttt{CKA} ($+0.029$), unembedding-weighted \texttt{CKA}/\texttt{mKNN} ($-0.033 / +0.191$), linear-pullback \texttt{CKA}/\texttt{mKNN} ($+0.381 / +0.214$), dual linear-pullback \texttt{CKA} ($-0.155$), and autograd Fisher-pullback \texttt{CKA}/\texttt{mKNN} ($+0.254 / +0.082$)---passed our preregistered causal-predictor gate ($\rho_s \ge 0.45$, Holm + HAC significant) against $W_{\mathrm{white}}$ negative KL or Top-1 accuracy (best candidate: linear-pullback \texttt{CKA}, mean $\rho_s = +0.381$ on neg-KL and $+0.409$ on Top-1, clearing lift CI on only $1/6$ and $2/6$ pairs). Unweighted or first-order readout similarity metrics are therefore \emph{not} reliable layer-selection proxies; alignment must incorporate the recipient's causal readout directly into the transport operator itself.
+\end{itemize}
+
+\section{Read-Observability Intertwiners (\texorpdfstring{$\HBRI$}{HBRI}) vs.\ Unweighted Geometry}
+\label{sec:hbri}
+
+Whitening removes amplitude anisotropy across coordinates, yet it treats every active direction of the covariance matrix as equally important. In a neural network, write variance and read sensitivity are separate operators. Following the controllability--observability separation of linear realization theory \citep{kalman1963canonical,moore1981principal}, operationalised here via single-step polynomial MLP Jacobians rather than multi-step Lyapunov equations, we separate what a layer writes from what its downstream associative circuit reads.
+
+\subsection{Operator Construction}
+
+Consider a relational system $(\mathcal{X}, \mathcal{E}, \mathcal{R}, \pi, \{\mathcal{T}_r\}_{r\in\mathcal{R}})$ with contextual entity-resolution quotient $\pi : \mathcal{X} \twoheadrightarrow \mathcal{E}$. At cut $(\ell, t_{\mathrm{subj}})$ of donor model $A$ and recipient model $B$, let $\tilde{Z}_A \in \R^{d_A \times N}$ and $\tilde{Z}_B \in \R^{d_B \times N}$ be centred calibration activations, and let Recipient $B$'s downstream associative decoder be $D_B(z) = B_B \phi_B(z)$ (e.g., a frozen gated MLP $\phi_B(z) = (A_B z) \odot (G_B z)$ \citep{garcia2026hebbian}). From frozen recipient weights and calibration states alone---with zero oracle access to latent generator bases---we form two empirical PSD operators:
+\begin{equation}
+  \widehat{\Sigma}_{\mathrm{write}, m} = \frac{1}{N}\tilde{Z}_m \tilde{Z}_m^\top,
+  \qquad
+  \OmRead = \frac{1}{N}\sum_{n=1}^{N} J_B(z_n)^\top J_B(z_n),
+  \qquad
+  J_B(z) = \frac{\partial D_B(z)}{\partial z}.
+  \label{eq:gramians}
+\end{equation}
+
+\begin{definition}[Read-Observability Balanced Relational Intertwiner ($\HBRI$)]
+\label{def:hbri}
+Let $\PiRead$ be the orthogonal projector onto $\ImSp(\OmRead)$, and project recipient states onto the causally observable image: $Z_{B,\mathrm{obs}} = \PiRead \tilde{Z}_B$, with active observable support $S_B = \ImSp(Z_{B,\mathrm{obs}})$ ($\dim S_B = r_B \ge r$). Let $C_{\mathrm{obs}} = \frac{1}{N} Z_{B,\mathrm{obs}} \tilde{Z}_A^\top$ with correlated donor support $S_A = \ImSp(C_{\mathrm{obs}}^\top)$ ($\dim S_A = r_A \ge r$). Given orthonormal bases $\widehat{P}_{B,\mathrm{obs}} \in \R^{d_B \times r_B}$ and $\widehat{P}_{A,\mathrm{fact}} \in \R^{d_A \times r_A}$ of $S_B$ and $S_A$, let $\widehat{\Sigma}_{A,\mathrm{fact}} = \frac{1}{N}(\widehat{P}_{A,\mathrm{fact}}^\top \tilde{Z}_A)(\widehat{P}_{A,\mathrm{fact}}^\top \tilde{Z}_A)^\top$ and $\widehat{\Sigma}_{B,\mathrm{obs}} = \frac{1}{N}(\widehat{P}_{B,\mathrm{obs}}^\top Z_{B,\mathrm{obs}})(\widehat{P}_{B,\mathrm{obs}}^\top Z_{B,\mathrm{obs}})^\top$ with symmetric square roots $\widehat{\Sigma}^{1/2}$. Letting $U \Lambda V^\top$ be the thin SVD of the whitened cross-covariance
+\begin{equation}
+  C_{\mathrm{white}}
+  \;=\; \frac{1}{N}
+  \bigl(\widehat{\Sigma}_{B,\mathrm{obs}}^{-1/2}\widehat{P}_{B,\mathrm{obs}}^\top Z_{B,\mathrm{obs}}\bigr)
+  \bigl(\widehat{\Sigma}_{A,\mathrm{fact}}^{-1/2}\widehat{P}_{A,\mathrm{fact}}^\top \tilde{Z}_A\bigr)^\top,
+\end{equation}
+and letting $(U_r, V_r)$ be its top-$r$ canonical singular vectors, the rank-$r$ $\HBRI$ intertwiner is
+\begin{equation}
+  T_{\HBRI}
+  \;=\; \widehat{P}_{B,\mathrm{obs}}\,\widehat{\Sigma}_{B,\mathrm{obs}}^{1/2}\,(U_r V_r^\top)\,\widehat{\Sigma}_{A,\mathrm{fact}}^{-1/2}\,\widehat{P}_{A,\mathrm{fact}}^\top.
+  \label{eq:hbri}
+\end{equation}
+\end{definition}
+
+\subsection{Exact Reductions, Equivalence Boundaries, and Mechanised Separation}
+
+In our Pure-\texttt{Init} Lean~4.36.0 formalisation (\texttt{BalancedWhiteningAlignment}, $59/59$ zero-axiom theorems), we define Classical $\CCA$ (\texttt{ccaOperator}) independently of $\OmRead$ and $\PiRead$, couple whitening and SVD factors through \texttt{CertifiedWhitening} and \texttt{CertifiedCanonicalSVD}, and implement a computable score-ranking selector \texttt{topRBasis} that derives active subspaces strictly from canonical correlation versus marginal variance inequalities with zero hardcoded basis selections.
+
+\begin{theorem}[Exact Reduction, $\CCA$ Equivalence, and Nuisance Separation; Lean~4.36.0 \texttt{T1\_*}]
+\label{thm:hbri_main}
+Over any exact rational model space satisfying certified whitening and canonical SVD factorisations:
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.25em]
+  \item \textbf{Isotropic Plato's Key reduction} (\texttt{T1\_hbri\_reduces\_to\_platos\_key\_isotropic}): When $\Ker(\OmRead)\cap\ImSp(\tilde{Z}_B) = \{0\}$, $r_A = r_B = r$, and $\widehat{\Sigma}_{B,\mathrm{obs}} = s^2 \widehat{\Sigma}_{A,\mathrm{fact}}$, $T_{\HBRI}$ coincides identically with $s_{\PK} R_{\PK}$ (exact residual $0$).
+  \item \textbf{Full-read $\CCA$ equivalence and variance-PCA divergence} (\texttt{T1\_hbri\_eq\_cca\_full\_read\_support}, \texttt{T1\_hbri\_eq\_cca\_omega\_eye}, \texttt{T1\_parametric\_2r\_canonical\_vs\_varpca\_separation}): $T_{\HBRI} = T_{\CCA,r}$ identically whenever (i) $\Ker(\OmRead)\cap\ImSp(\tilde{Z}_B) = \{0\}$, (ii) $\ImSp(C_{\mathrm{obs}}^\top)$ is orthogonal to $\Ker(C_{\mathrm{obs}})\cap\ImSp(\tilde{Z}_A)$, and (iii) rank-$r$ truncation uses top-$r$ canonical singular vectors $U_r V_r^\top$ rather than marginal variance PCA. On the $4 \times 16$ Sylvester--Hadamard witness $H_{16}$ with $\OmRead = I_4, r = 2$ (\texttt{T1\_omega\_i4\_r2\_hadamard16\_witness}), canonical $\HBRI$ matches $\CCA$ with $\|T_{\HBRI} - T_{\CCA}\|_F^2 = 0$, whereas variance-PCA truncation diverges by $\|T_{\mathrm{varPCA}} - T_{\CCA}\|_F^2 = 4$.
+  \item \textbf{Strict read-null nuisance separation} (\texttt{T1\_read\_null\_nuisance\_cca\_collapse\_vs\_hbri\_recovery}, \texttt{T1\_omega\_rank2\_r2\_hadamard16\_separation\_witness}): Suppose $\ImSp(\tilde{Z}_B)$ splits into an $r$-dimensional read-observable factual block ($\OmRead$-active, correlations $\rho_{\mathrm{fact}}$) and an $r$-dimensional read-null nuisance block inside $\Ker(\OmRead)$ with strictly stronger cross-model correlations ($\rho_{\mathrm{nuis}} > \rho_{\mathrm{fact}}$). Then rank-$r$ Classical $\CCA$ locks exclusively onto the read-null block ($\OmRead T_{\CCA} = 0$), whereas $\HBRI$ annihilates $\Ker(\OmRead)$ first ($\OmRead T_{\HBRI} = \OmRead$) and separates strictly by $\|T_{\HBRI} - T_{\CCA}\|_F^2 = 2r > 0$ (witnessed as $4$ on $H_{16}$ with rank-2 $\OmRead \neq I_4$).
+  \item \textbf{Gauge equivariance and donor outlier invariance} (\texttt{T1\_hbriOperator\_gauge\_equivariant}, \texttt{T1\_donor\_orthogonal\_outlier\_invariance}): $T_{\HBRI}$ transforms covariantly under arbitrary left isometries on donor and recipient spaces and is strictly invariant to arbitrarily large donor perturbations lying orthogonal to $S_A$.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Why this resolves the ROSETTA and Cross-Modal IB failure modes.}
+Theorem~\ref{thm:hbri_main} pinpoints the exact gap in \emph{ROSETTA} \citep{lee2026rosetta} and \emph{By Their Own Making} \citep{buehler2026bytheirownmaking}. In \emph{ROSETTA}, the unweighted cross-covariance $\boldsymbol{M} = \boldsymbol{Z}^\top \boldsymbol{Y}$ has low effective rank $r_{\mathrm{eff}} \ll K$, which fixes only the Stiefel frame $V_r(\R^K)$ while leaving an unconstrained $\SO(K-r)$ gauge fibre in the complement; its Theorem~2 remains benign only because it assumes $\|\boldsymbol{z}_\perp\| \ll \|\boldsymbol{z}_\parallel\|$. Whenever a shared nuisance signal (for example, template syntax, formatting tokens, or BOS-less norm spikes) occupies $\Ker(\OmRead)$ with higher variance or higher correlation than factual content, unweighted $\boldsymbol{M}$, variance-ranked PCA, classical $\CCA$, unsupervised \texttt{VecMap}, and \citet{buehler2026bytheirownmaking}'s unweighted Cross-Modal Information Bottleneck (Proposition~1, which maximises $\sum_{m\neq m'} I(E_m(X_m); X_{m'})$ without conditioning on downstream readout sensitivity) all treat the shared nuisance as invariant signal. Projecting through $\PiRead$ collapses the read-null fibre before singular value selection ever runs.
+
+\subsection{Exact-\texorpdfstring{$\Q$}{Q} Multi-Seed Empirical Separation (\texorpdfstring{$120/120$}{120/120} vs.\ \texorpdfstring{$\le 2/120$}{<= 2/120})}
+
+To verify these algebraic walls without floating-point rounding artefacts or planted oracles, we executed a pure-stdlib exact rational ($\Q$) suite across five test families (\texttt{T1}--\texttt{T5}, verified bit-identically across isolated \texttt{-I -B}, \texttt{-I -O -B}, and \texttt{-I -B -W error} Python runs; see Appendix~\ref{app:formal}). In Suite~\texttt{T2}, fifteen full-rank cross-width seeds ($d_A \in \{6, 8, 10\} \to d_B = 8$, no zero-padding, $32$ training / $8$ held-out entities per seed inside rotated $40$-slot MLP decoders, $120$ held-out swaps total) embed shared cross-model template nuisance in $\Ker(\OmRead)$ with $\rho_{\mathrm{nuis}} \in \{1, 24/25, 12/13\} > \rho_{\mathrm{fact}} \in \{15/17, 4/5, 3/5\}$. All generative basis matrices are explicitly deleted before any estimator executes, and the \texttt{mKNN} layer-1 baseline propagates to layer~2 via observable ridge regression fitted strictly from $(Z_{B,\ell_1}, Z_{B,\ell_2})$ (verified nonzero pre-decode $\phi$ on $120/120$ trials, $\min \|\phi\|_2^2 \approx 2.147 > 0$).
+
+\begin{table}[t]
+\centering
+\small
+\caption{Exact-$\Q$ separation benchmarks across Suite~\texttt{T1} (outlier spike), Suite~\texttt{T2} ($15$-seed cross-width read-null nuisance, $120$ held-out swaps), and Suite~\texttt{T3} (clean vs.\ read-null 1-hop CSR bridge with unsupervised deranged-input \texttt{VecMap}). All values are exact rationals.}
+\label{tab:exactq_sep}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+\textbf{Suite / Regime} & \textbf{Estimator / Control} & \textbf{Exact Recall} & \textbf{Notes} \\
+\midrule
+\texttt{T1} Clean ($H_{16}$) & Plato's Key ($s_{\PK} = 2$) & $1$ ($100\%$) & Reduction residual $\|T_{\HBRI}Z_A - s_{\PK}R Z_A\|_F^2 = 0$ \\
+\texttt{T1} Clean ($H_{16}$) & Least-squares scale ($s_{\LS} = 98/625$) & $0$ ($0\%$) & Shrinkage collapses Voronoi basin \\
+\texttt{T1} $313/25$ ($12.52\times$) spike & Plato's Key ($s_{\PK} \to 50/313$) & $0$ ($0\%$) & Single donor read-null outlier breaks $s_{\PK}$ \\
+\texttt{T1} $313/25$ ($12.52\times$) spike & MLP-Jacobian $\HBRI$ (prop.\ / aniso.) & $1$ / $1$ & Exact $\Sigma^{1/2}$ residual $= 0$ \\
+\midrule
+\texttt{T2} $15$-seed ($120$ swaps) & Zero-oracle \texttt{mKNN} (L1$\to$L2 OLS) & $2/120$ ($1/60$) & Picks L1 $15/15$ ($2/3 > 71/180$); $120/120$ nonzero $\phi$ \\
+\texttt{T2} $15$-seed ($120$ swaps) & Variance-ranked \texttt{PCA-3} Procrustes & $0/120$ ($0$) & $0$ silent $s_{\PK}$ fallbacks \\
+\texttt{T2} $15$-seed ($120$ swaps) & Classical rank-$3$ \texttt{CCA-3} & $0/120$ ($0$) & Locks onto $\rho_{\mathrm{nuis}} > \rho_{\mathrm{fact}}$ \\
+\texttt{T2} $15$-seed ($120$ swaps) & Misspecified template-head $\widehat{\Omega}$ & $0/120$ ($0$) & Honest white-box readout requirement \\
+\texttt{T2} $15$-seed ($120$ swaps) & Derangement nulls (rand / shuf $\HBRI$ / OLS) & $1/20, 1/40, 2/15$ & Chance controls \\
+\texttt{T2} $15$-seed ($120$ swaps) & \textbf{MLP-Jacobian $\HBRI$-3} & $\mathbf{120/120}$ ($\mathbf{1}$) & Annihilates $\Ker(\OmRead)$ before SVD \\
+\midrule
+\texttt{T3} Clean $18\times$ Zipf 1-hop & Naive PK / sym.\ \texttt{VecMap} & $0$ / $0$ & Dewhitened \texttt{VecMap}, \texttt{CCA}, $\HBRI$ all $= 1$ \\
+\texttt{T3} Rank-$3$ nuisance 1-hop & \texttt{CCA-3} / unsup.\ \texttt{VecMap-3} / \textbf{$\HBRI$-3} & $0$ / $0$ / $\mathbf{1}$ & $16/16$ unsup.\ init \& CSLS recovery on deranged $Z_B$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:exactq_sep} summarises the exact separation: under read-null nuisance, $\HBRI$-3 achieves $120/120$ while zero-oracle \texttt{mKNN} ($2/120$), \texttt{PCA-3} ($0/120$), and \texttt{CCA-3} ($0/120$) collapse, and in Suite~\texttt{T3} unsupervised target-dewhitened \texttt{VecMap} (initialised strictly from sorted intra-space similarity profiles on $16/16$ unique columns with deranged input ordering, achieving $16/16$ dictionary recovery) matches $\CCA$ and $\HBRI$ ($1$) only in the clean full-rank regime ($\Rank(\tilde{Z}_A)=\Rank(\tilde{Z}_B)=r$) before collapsing to $0$ alongside $\CCA$-3 once rank-$3$ read-null nuisance enters. Equally important is the negative ablation in \texttt{T2}: substituting a misspecified template-head $\widehat{\Omega}$ drops $\HBRI$ from $1$ straight to $0$, proving that the gain comes strictly from accurate white-box access to Recipient $B$'s readout Jacobian.
+
+\section{Constructive Bottleneck Rank Obstruction and Grassmannian Holonomy}
+\label{sec:holonomy}
+
+Even when readout observability is respected, chaining alignments across multiple models or compressing through a shared hub introduces a second geometric obstruction: dimension bottlenecks and non-Abelian loop holonomy. In \emph{ROSETTA} \citep{lee2026rosetta}, non-commutativity appears empirically along spatial trajectories as white-noise $\SO(K)$ angular velocity $\|\boldsymbol{\Omega}(t)\| \approx 13.1\text{ rad/frame}$. We prove that an analogous obstruction holds purely algebraically across fixed model collections, independent of any temporal trajectory.
+
+\subsection{Universal Constructive Kernel Obstruction (Lean~4.36.0 \texttt{T3\_*})}
+
+In \texttt{BottleneckHolonomyObstruction} ($30/30$ zero-axiom theorems in Pure-\texttt{Init} Lean~4.36.0), we avoid classical non-constructive dimension counting (`Classical.choice`) entirely and instead implement fraction-free constructive Gaussian elimination (\texttt{findIntKernel} and \texttt{findRatKernel}) directly on arbitrary matrices over $\Q$.
+
+\begin{theorem}[Constructive Bottleneck Rank Obstruction; \texttt{T3\_bottleneck\_rank\_deficiency\_obstruction}]
+\label{thm:bottleneck}
+For every $d_{\mathrm{hub}}, d_{\mathrm{true}} \in \mathbb{N}$ with $d_{\mathrm{hub}} < d_{\mathrm{true}}$ and every pair of rational linear maps $T_{H\leftarrow B} \in \Q^{d_{\mathrm{hub}} \times d_{\mathrm{true}}}$ and $T_{B\leftarrow H} \in \Q^{d_{\mathrm{true}} \times d_{\mathrm{hub}}}$, \texttt{findRatKernel} explicitly computes a nonzero vector $v \in \Q^{d_{\mathrm{true}}}$ such that $T_{H\leftarrow B} v = 0$ and the round-trip holonomy error satisfies
+\begin{equation}
+  \bigl\|(T_{B\leftarrow H} T_{H\leftarrow B} - I_{d_{\mathrm{true}}}) v\bigr\|_2^2 \;=\; \|v\|_2^2 \;>\; 0.
+\end{equation}
+Furthermore, for any ambient spaces $A, B, C$ carrying a left-isometric embedding $E_A \in \Q^{d_A \times d_{\mathrm{true}}}$ ($E_A^\top E_A = I_{d_{\mathrm{true}}}$), any closed cycle factoring through a hub of width $d_{\mathrm{hub}} < d_{\mathrm{true}}$ admits a computable nonzero witness $z = E_A v$ with strictly positive cycle defect (\texttt{T3\_embedded\_subspace\_cycle\_bottleneck\_obstruction}).
+\end{theorem}
+
+Conversely, when a canonical hub satisfies $r_{\mathrm{hub}} \ge r_{\mathrm{true}}$ and the per-model maps preserve the faithful subspace via left-isometric coordinates (\texttt{T3\_isometric\_subspace\_roundtrip\_zero\_holonomy}, \texttt{T3\_cycle\_ABA\_faithful\_zero\_holonomy}), hub-factored transport $T^{\mathrm{hub}}_{Y\leftarrow X} = T_{Y\leftarrow H} T_{H\leftarrow X}$ eliminates pairwise cycle defect even across rectangular bottlenecks $d_B < d_A$, and conditional cocycle induction (\texttt{T3\_arbitrary\_cycle\_zero\_holonomy}) extends zero holonomy to arbitrary finite cycles.
+
+\subsection{Exact \texorpdfstring{$6 \to 4 \to 6$}{6 -> 4 -> 6} Dichotomy and 3-Plane Grassmannian Loop (\texorpdfstring{$8/325 > 0$}{8/325 > 0})}
+
+Why do pairwise alignments fail to close around cycles even when every individual model has enough capacity? Because the matrix polar factor is not a group homomorphism: $\operatorname{polar}(YX) \neq \operatorname{polar}(Y)\operatorname{polar}(X)$. We witness both the rectangular bottleneck and closed-cycle Grassmannian holonomy in Lean~4.36.0 (\texttt{T3\_bottleneck\_6\_4\_6\_witness}, \texttt{T3\_plane\_chain\_loop\_telescopes}, \texttt{T3\_grassmannian\_3plane\_loop\_witness}) and Python Suite~\texttt{T4}:
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.25em]
+  \item \textbf{Rectangular bottleneck ($d_A = 6 \to d_B = 4 < 6 \to d_C = 6$):} Model $B$ includes a $2$-dimensional non-hub complement ($\|T_{B\leftarrow H} T_{H\leftarrow B} - I_4\|_F^2 = 2 > 0$), and calibration splits are disjoint ($0\text{--}7$ vs.\ $8\text{--}15$). Pairwise polar Procrustes incurs bottleneck holonomy $8/145$ and held-out path divergence $3984/145$. Hub-factored $\HBRI$ recovers in-span held-out vectors with error $0$ whenever $r_{\mathrm{hub}} = 2 \ge r_{\mathrm{true}} = 2$, while narrowing the hub below signal rank ($r_{\mathrm{hub}} = 2 < r_{\mathrm{true}} = 3$) forces exact operator defect $1$ and held-out error $54$.
+  \item \textbf{3-Plane Grassmannian closed-cycle holonomy ($A \to B \to C \to A$):} Take three non-coplanar $2$-dimensional subspaces \texttt{EPlaneA}, \texttt{EPlaneB}, \texttt{EPlaneC} embedded in $\Q^3$. Fitting certified pairwise $\SO(2)$ polar factors $R_{BA}, R_{CB}, R_{AC}$ (each verified via \texttt{IsCertified2DPolarFactor}: $R^\top R = I_2$, $\det R = 1$, and $S = R^\top(E_Y^\top E_X)$ symmetric positive definite by Sylvester's criterion $S_{00} > 0, \det S > 0$) yields a telescoping loop rotation
+  \begin{equation}
+    R_{\mathrm{loop}} \;=\; R_{AC} R_{CB} R_{BA}
+    \;=\; \begin{pmatrix} 323/325 & 36/325 \\ -36/325 & 323/325 \end{pmatrix} \;\neq\; I_2,
+  \end{equation}
+  producing exact fitted loop holonomy $\|T_{AC} T_{CB} T_{BA} - \Pi_A\|_F^2 = 8/325 > 0$ (and orthogonal-projector loop defect $1{,}081{,}517 / 3{,}570{,}125 > 0$).
+\end{enumerate}
+
+The practical corollary is stark: chaining pairwise linear adapters across a fleet of models accumulates geometric curvature around cycles unless transport factors through a canonical hub whose rank clears $d_{\mathrm{true}}$.
+
+\section{Sparse-Edit Non-Interference vs.\ Dense Parametric Spillover}
+\label{sec:csr}
+
+Transferring static knowledge across frozen models is only half the story; real knowledge changes. Here the contrast between dense parametric editing (including orthogonal subspace LoRA expansion \citep{buehler2026bytheirownmaking}) and externalised sparse entity-quotient graphs \citep{sharma2026ladybug} becomes an exact algebraic theorem.
+
+\subsection{Parametric Zero-Spillover CSR Theorems vs.\ Dense MLP Obstruction}
+
+In \texttt{CSRSparseEditSoundness} ($43/43$ zero-axiom theorems in Pure-\texttt{Init} Lean~4.36.0), we formalise validated Compressed Sparse Row relation tables (\texttt{ValidCSR numNodes}), 1-hop sparse matrix-vector multiplication (\texttt{csrMatVec}), Gustavson two-hop sparse composition (\texttt{csrCompose2Hop}) \citep{gustavson1978spmm}, and copy-on-write (\texttt{COW}) single-relation graph edits (\texttt{csrGraphEdit}) that rebuild only the modified relation in $O(N + E_r + R)$ while sharing untouched relation arrays.
+
+\begin{theorem}[CSR Non-Interference vs.\ Dense Rank-1/Ridge Spillover; Lean~4.36.0 \texttt{T2\_*}]
+\label{thm:csr_vs_dense}
+Let $G$ be a valid multi-relation $\CSR$ graph over $N$ nodes and let $G' = \mathrm{csrGraphEdit}(G, r, u, \mathrm{newEdges})$ replace the outgoing adjacency list of entity $u$ on relation $r$:
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.25em]
+  \item \textbf{Validity, exact update, and 2-hop composition soundness} (\texttt{T2\_csrMatVec\_eq\_denseMatVec}, \texttt{T2\_csrCompose2Hop\_soundness}, \texttt{T2\_csrGraphEdit\_preserves\_valid}, \texttt{T2\_csrGraphEdit\_target\_update}): $G'$ remains valid, $(G'.r)(u)$ equals $\mathrm{newEdges}$, and Gustavson composition $\mathrm{csrCompose2Hop}(A_{r_1}, A_{r_2}) x$ equals both iterated $\mathrm{csrMatVec}$ and dense $(A_{r_1} A_{r_2} x)$.
+  \item \textbf{Universal 1-hop and 2-hop zero spillover} (\texttt{T2\_csrGraphEdit\_1hop\_zero\_spillover}, \texttt{T2\_csrGraphEdit\_2hop\_zero\_spillover}): For every $(u', r') \neq (u, r)$, the 1-hop output of $G'$ is bit-exact identical to $G$; and for every 2-hop query $(r_1, r_2, s)$ whose intermediate support avoids $(u, r)$, the composed 2-hop output is bit-exact identical to $G$.
+  \item \textbf{Inevitable dense rank-1/ridge weight spillover} (\texttt{T2\_dense\_rank1\_ridge\_spillover\_obstruction}, \texttt{T2\_dense\_basis\_inevitable\_spillover}): For any associative decoder $B\phi(q)$, any target key $\phi_e$, nonzero update $\delta \neq 0$, and ridge parameter $\lambda \ge 0$ with $\|\phi_e\|_2^2 + \lambda > 0$, the rank-1/ridge update $\Delta B = \delta \phi_e^\top / (\|\phi_e\|_2^2 + \lambda)$ induces exact collateral drift on every unedited key $\phi_u$:
+  \begin{equation}
+    \bigl\|(B + \Delta B)\phi_u - B\phi_u\bigr\|_2^2
+    \;=\; \left(\frac{\langle \phi_e, \phi_u \rangle}{\|\phi_e\|_2^2 + \lambda}\right)^2 \|\delta\|_2^2 \;>\; 0
+    \qquad \text{whenever } \langle \phi_e, \phi_u \rangle \neq 0.
+    \label{eq:dense_spillover}
+  \end{equation}
+  Moreover, if the unedited entity keys span the ambient key space, no nonzero dense weight patch $\Delta B$ can achieve zero collateral drift across all unedited keys.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Concrete Lean~4 and causal exact-$\Q$ witnesses.}
+On the $24$-entity integer sphere $V_{24}$ ($x^2 + y^2 + z^2 = 49$, \texttt{T2\_csr\_0\_of\_21\_vs\_dense\_spillover\_witness}), editing entity $u=0$ achieves exact target interpolation in all three architectures yet produces \textbf{$0/21$} collateral shifts in $\CSR$ versus \textbf{$19/21$} in a linear associative layer and \textbf{$21/21$} in a quadratic gated MLP $\phi(q) = (Aq)\odot(Gq)$. In Python Suite~\texttt{T3}, a $44$-node community-ordered $\CSR$ graph bridged via $\HBRI$ into a $40$-entity frozen gated MLP under $18\times$ Zipf skew tests multi-target branching ($\deg = 2$) and multi-path convergence ($\mathrm{weight} = 2$) Gustavson SpMM ($1$ accuracy vs.\ $0$ for naive first-edge traversal), unlocks dark memories ($1/4$ own recall $\to 1$ via $\HBRI$), and evaluates symmetric full-logit before/after queries on \texttt{orig\_graph} versus \texttt{edited\_graph} across $3$ edited entities: $\CSR + \HBRI$ attains $3/3$ canonical, $3/3$ acronym, and $3/3$ affected 2-hop accuracy (mean edited logit $\Delta L_2^2 \approx 11{,}050.25 > 0$, frozen MLP weights bit-unchanged) with \textbf{$0/21$} unedited entity flips and \textbf{$0/5$} unedited 2-hop flips ($0$ logit drift), whereas a dense $k=3$ weight patch flips \textbf{$16/21$} unedited entities.
+
+\paragraph{Implications for orthogonal LoRA and serving runtimes.}
+Equation~\eqref{eq:dense_spillover} clarifies why \texttt{OrthogonalExpandingLoRALinear} \citep{buehler2026bytheirownmaking} ($A_t V_{\mathrm{in,ref}} = 0$) works brilliantly for \emph{new regime expansion} ($U_\perp$ inputs orthogonal to the legacy corpus $\mathcal{C}_0$, retaining $R^2 = 0.929$ replay) yet is structurally mismatched to \emph{mutable relational fact editing}: revising an attribute of an existing entity reuses an entity key inside $\operatorname{span}(V_{\mathrm{in,ref}})$, so projecting $A_t$ into $\Ker(V_{\mathrm{in,ref}}^\top)$ either kills the edit or forces non-orthogonal overlap ($\langle\phi_e,\phi_u\rangle \neq 0$) and collateral drift. Conversely, mapping a copy-on-write $\CSR$ store onto \emph{RSInfer}'s binding hierarchy \citep{wu2026rsinfer} classifies factual updates as \texttt{live} CPU metadata swaps (rung \texttt{r1}, $1.00\text{ s}$, zero drain) or fixed-address \texttt{state} updates (rung \texttt{r4}), leaving model weights ($26.6\text{ s}$ refits) and captured CUDA decode graphs completely intact.
+
+\section{Honest Scope, Sharpness Walls, and Conditional Hypothesis}
+\label{sec:scope}
+
+Because automated verification benchmarks routinely suffer from boundary decay and hidden oracle leakage \citep{vasileva2026rsi}, we explicitly state both the sharp walls witnessed inside our own suite and the boundaries beyond which our claims do not yet extend.
+
+\paragraph{Sharpness walls (Suite~\texttt{T5}).}
+Two exact walls constrain injection and linear probing:
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.25em]
+  \item \textbf{Context-conflict interference ramp:} Injecting transferred states into a neutral placeholder preserves accuracy $1$, whereas increasing conflicting prior strength over levels $[0, 60, 120, 242, 260]$ produces a stepwise non-increasing collapse across all eight test entities: $[1,\, 1,\, 1/2,\, 1/4,\, 0]$ (mean $11/20$, terminal $0$).
+  \item \textbf{Universal linear-probe XOR bounds (Tier 0 witness):} Any homogeneous linear probe over $\Q^2$ scores at most $1/2$ on XOR and any affine linear probe over $\Q^3$ scores at most $3/4$, strictly distinct from degree-2 gated MLPs $\phi(q) = (Aq)\odot(Gq)$ which can represent quadratic interactions.
+\end{enumerate}
+
+\paragraph{Explicit domain and methodological limitations.}
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.25em]
+  \item \textbf{Exact-$\Q$ rational-square domain:} Every exact-$\Q$ spectral routine in \texttt{python/verify\_hbri\_exact\_q.py} operates strictly on positive rational-square distinct spectra ($\lambda_i, \sigma_i, \|Z\|_F^2 \in \Q_{>0}^2$, distinct non-isotropic eigenvalues with unit-norm rational eigenvectors) and fails closed (\texttt{ERR\_NON\_SQUARE\_Q}, \texttt{ERR\_EIGENSPACE\_DEGENERATE}) outside that domain with zero silent fallbacks. Extending $\HBRI$ to arbitrary dense floating-point LLM spectra requires Tikhonov regularisation $(\widehat{\Sigma} + \lambda I)^{-1/2}$.
+  \item \textbf{White-box readout Jacobian dependency:} $\HBRI$ requires access to Recipient $B$'s downstream weights or perturbation Jacobians to estimate $\OmRead$; Suite~\texttt{T2} proves that a misspecified template-head $\widehat{\Omega}$ collapses recall from $1$ to $0$.
+  \item \textbf{Synthetic graph and in-span nuances:} In Python Suite~\texttt{T4}, the held-out test vectors lie inside the $2$-dimensional calibration span ($\Rank(\text{cal}\mid\text{test}) = 2$), making the $0$ recovery residual an in-span algebraic consistency check (whereas the $8/325$ fitted loop holonomy and $r_{\mathrm{hub}} < r_{\mathrm{true}}$ defects $1$ and $54$ are structural obstructions). In Python Suite~\texttt{T3}, unedited collateral paths share no edges with edited nodes, whereas Lean's \texttt{T2\_csrGraphEdit\_1hop\_zero\_spillover} and \texttt{T2\_csrGraphEdit\_2hop\_zero\_spillover} hold universally over arbitrary graph topologies.
+  \item \textbf{Live cross-family negative results:} As reported in \S\ref{sec:anisotropy}, held-out transfer criteria 1 and 3 failed on our live three-architecture LLM evaluation: extreme anisotropy in \texttt{Qwen2.5-1.5B} breaks \texttt{LayerPermW} null separation on $4/6$ pairs, and no bridge-free similarity metric passed the causal depth-selection gate.
+\end{enumerate}
+
+\paragraph{Tier 2 conditional architectural hypothesis (untested at production scale).}
+Combining \emph{Ladybug}/\emph{Latentpedia}'s community-ordered copy-on-write $\CSR$ substrate \citep{sharma2026ladybug}, Jacobian-weighted $\HBRI$ transport (\S\ref{sec:hbri}), neutral placeholder injection (\S\ref{sec:scope}), and \emph{RSInfer}'s \texttt{live}/\texttt{state} serving separation \citep{wu2026rsinfer} suggests a \emph{Zero-Donor $\CSR \to \HBRI \to 1$-Slot Neutral Placeholder Memory Bus} for frozen language models. This end-to-end architecture is \textbf{explicitly untested at production LLM scale}. We propose rejecting it unless live small-LLM evaluation (\texttt{Qwen2.5-0.5B/1.5B} and \texttt{SmolLM2-360M} on $16$-relation disjoint-subject CounterFact splits with BOS-less outlier filtering) clears three pre-registered thresholds:
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.2em]
+  \item Rank-$32$ Jacobian-estimated $\HBRI$ beats \emph{all} of unweighted \texttt{PCA-32}, \texttt{CCA-32}, and unsupervised \texttt{VecMap-32} by at least $+5\text{ pp}$ under shared template nuisance;
+  \item Tikhonov-regularised $\HBRI$ $\CSR$-to-LLM injection beats unwhitened isotropic $\CSR$ Procrustes by at least $+10\text{ pp}$ on Zipf-tail entities while matching or exceeding \texttt{CCA} and \texttt{VecMap};
+  \item Two-hop $A_{r_2} A_{r_1}$ $\CSR$ composition injected into 1-slot neutral placeholders beats implicit 2-hop prompt recall by at least $+20\text{ pp}$ at matched KV-cache budget.
+\end{enumerate}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Linear representation alignment stops looking mysterious once write variance, readout observability, bottleneck rank, and dense key overlap are separated into distinct operators. Unweighted Procrustes fails across heterogeneous architectures because spectral anisotropy pins it beneath the von Neumann trace ceiling; whitened Procrustes closes $69.8\%\text{--}99.4\%$ of the cross-family Ridge gap and cuts live causal grafting KL by $17.8\%\text{--}78.8\%$, yet still leaves both read-null nuisance and layer-selection failure unresolved. Projecting through the recipient's readout Jacobian Gramian ($\HBRI$) isolates the causally observable subspace ($120/120$ vs.\ $\le 2/120$), constructive Gaussian elimination proves why no hub narrower than $d_{\mathrm{true}}$ can close loops without kernel loss, and copy-on-write $\CSR$ externalisation eliminates dense relational edit spillover ($0/21$ vs.\ $19/21$--$21/21$) without touching frozen weights or captured decode graphs. Whether a regularised sparse memory bus clears all three live LLM thresholds remains an open empirical test; the mathematical and machine-checked foundations defining what can and cannot work are now explicit and independently reproducible.
+
+\appendix
+
+\section{Pure-\texttt{Init} Lean~4.36.0 Formal Kernel and Exact-\texorpdfstring{$\Q$}{Q} Verification Protocol}
+\label{app:formal}
+
+\paragraph{Lean~4.36.0 zero-axiom kernel.}
+The accompanying Lean package (\texttt{lean/HBRIIntertwiner.lean}, $6{,}814$ lines, toolchain \texttt{leanprover/lean4:v4.36.0}, zero external Lake dependencies, zero Mathlib, zero \texttt{import} statements) mechanises $353$ theorems across four namespaces:
+\begin{itemize}[leftmargin=1.6em,itemsep=0.2em]
+  \item \texttt{HBRICore} ($221$ theorems): Constructive \texttt{Nat}, Grothendieck-pair \texttt{Int}, positive-denominator \texttt{RatQ} ordered field, and parametric \texttt{QVec}/\texttt{QMat} matrix algebra with left-isometry invariance and boolean matrix-equality reflection.
+  \item \texttt{BalancedWhiteningAlignment} ($59$ theorems): \texttt{CertifiedWhitening}, \texttt{CertifiedCanonicalSVD}, \texttt{IsReadProjectorOf}, independent \texttt{ccaOperator} vs.\ \texttt{hbriOperator}, computable \texttt{topRBasis}, full-read $\CCA$ equivalence, isotropic Plato's Key reduction, and parametric + $H_{16}$ read-null nuisance separation.
+  \item \texttt{CSRSparseEditSoundness} ($43$ theorems): \texttt{ValidCSR}, 1-hop equivalence, Gustavson 2-hop composition soundness, copy-on-write \texttt{csrGraphEdit} 1-hop and 2-hop zero spillover, dense rank-1/ridge spillover law, spanning-key impossibility, and the $V_{24}$ $0/21$ vs.\ $19/21$ / $21/21$ witness.
+  \item \texttt{BottleneckHolonomyObstruction} ($30$ theorems): Hub transport and left-isometry zero holonomy, constructive fraction-free Gaussian elimination (\texttt{findIntKernel}/\texttt{findRatKernel}) proving universal kernel obstruction for all $d_{\mathrm{hub}} < d_{\mathrm{true}}$, $6 \to 4 \to 6$ bottleneck witness, and certified $\SO(2)$ polar 3-plane Grassmannian loop holonomy ($8/325$ and $1{,}081{,}517 / 3{,}570{,}125$).
+\end{itemize}
+Every theorem is audited fail-closed by \texttt{lean/check\_axioms\_strict.py}: 1-to-1 ordered theorem coverage against \texttt{lean/VerifyAxioms.lean}, zero forbidden keywords (\texttt{axiom}, \texttt{sorry}, \texttt{native\_decide}, \texttt{Float}, etc.), positive literal denominators in all $115/115$ \texttt{frac} literals, isolated clean \texttt{lake build} ($0$ warnings), literal \texttt{does not depend on any axioms} (\texttt{[]}) on all $353/353$ theorems (rejecting even \texttt{propext}, \texttt{Quot.sound}, and \texttt{Classical.choice}), and independent kernel replay via \texttt{lake env leanchecker --fresh} exiting $0$ on both modules. Unlike bounded finite-state model checking (such as \emph{RSInfer}'s $2$-peer, $4{,}743$-state TLC TLA+ safety models \citep{wu2026rsinfer}), the parametric theorems quantify over arbitrary matrix dimensions and graph sizes.
+
+\paragraph{Exact-$\Q$ Python reproducibility and fail-closed negative controls.}
+The standalone verifier \texttt{python/verify\_hbri\_exact\_q.py} and test suite \texttt{python/test\_hbri\_exact\_q.py} ($9$ unit tests) use pure Python~3 standard library \texttt{fractions.Fraction} and \texttt{int} arithmetic only, passing self-AST verification ($0$ bare \texttt{assert}s, $0$ float/complex literals or format specs, $0$ \texttt{/} or \texttt{**} operators, $0$ forbidden numeric imports), enforcing peak process RSS $\le 256\text{ MiB}$ via \texttt{/proc/self/status} \texttt{VmHWM}, rejecting all $24/24$ domain-valid negative controls (non-skew Cayley input, zero-norm scale, train/test subject leakage, non-monotonic/OOB CSR indices, unresolved homonym, restricted license check, host-path leak, hub cocycle tamper, missing spec key, CSR query overlap, SpMM tamper, square-root residual tamper, zero Jacobian Gramian, non-derangement pairing, duplicate edit probes, CCA rank overflow, non-bottleneck width, zero-$\phi$ \texttt{mKNN} guard, non-square $s_{\PK}$ norm, non-square eigenvector, degenerate \texttt{VecMap} calibration, CSR edit collateral tamper, and spec anchor drift), and emitting bit-identical JSON digests across \texttt{python3 -I -B}, \texttt{python3 -I -O -B}, and \texttt{python3 -I -B -W error}.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

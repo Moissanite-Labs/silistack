@@ -1,0 +1,6814 @@
+/-!
+# Read-Observability Balanced Relational Intertwiner (`HBRIIntertwiner.lean`)
+
+Standalone Pure-`Init` Lean `4.36.0` formalization of the Read-Observability Balanced
+Relational Intertwiner (`HBRI`), Compressed Sparse Row (`CSR`) sparse-edit non-interference
+and Gustavson 2-hop composition soundness, and bottleneck hub holonomy theory:
+
+1. **`HBRICore` (`221` theorems — Constructive Rational & Parametric Matrix Kernel)**:
+   - Constructive `Nat` arithmetic/order and Grothendieck-pair bridge establishing the full
+     commutative ordered integral-domain laws of `Int` (including antisymmetry, trichotomy,
+     and totality) with literal `[]` empty axiom dependencies.
+   - Strictly-positive-denominator exact rationals `RatQ` (`num / (denPred + 1)`) with exact
+     ordered-field operations, antisymmetry, trichotomy, and sum-of-squares positivity.
+   - Parametric indexed vectors `QVec` and matrices `QMat` over arbitrary dimensions `m, n : Nat`,
+     associativity, transpose-product duality, left-isometric (`Q^T Q = I_d`) inner-product and
+     Frobenius-norm invariance, and constructive boolean matrix equality soundness.
+
+2. **`BalancedWhiteningAlignment` (`59` theorems — Theorem Family 1)**:
+   - Coupled balanced whitening (`CertifiedWhitening` proving unit whitened Gramians `I_r`),
+     sandwich cross-covariance (`C_{white} = M_{B,inv} C_{BA} M_{A,inv}^T`), canonical SVD
+     coupling (`CertifiedCanonicalSVD`), and read-projector absorption (`IsReadProjectorOf`).
+   - Independent Classical `CCA` (`ccaOperator` over `(ZA, ZB)` with zero `Omega_B`) vs
+     read-weighted `HBRI` (`hbriOperator` projecting through `PiReadB` / `Omega_B`), proving
+     both full-read equivalence (`hFullRead -> T_{HBRI} == T_{CCA}`) and explicit `Omega_B != I`
+     operator separation (`T_{HBRI} != T_{CCA}`, `||T_{HBRI} - T_{CCA}||_F^2 > 0`).
+   - Computable score-ranking top-`r` basis selector (`topRBasis`) proving parametric `2r` and
+     concrete `4 x 16` Sylvester-Hadamard `H_16` separation (`Omega = I_4` and `Omega != I_4`)
+     from canonical correlation vs marginal variance hierarchies with zero hardcoded bases.
+
+3. **`CSRSparseEditSoundness` (`43` theorems — Theorem Family 2)**:
+   - Parametric `CSRRel` (`ValidCSR numNodes`), 1-hop `csrMatVec` == dense adjacency equivalence,
+     and 2-hop Gustavson `csrCompose2Hop` == iterated `csrMatVec` == dense `(A_{r1} A_{r2} x)_s` soundness.
+   - Parametric Copy-on-Write (`COW`) `csrGraphEdit` validity preservation, strict target update,
+     universal 1-hop zero-spillover (`(u', r') != (u, r)`), and universal 2-hop zero-spillover
+     whenever intermediate support avoids `(u, r)`.
+   - Parametric dense rank-1 / ridge weight-patch spillover law
+     `||(B + DeltaB) phi_u - B phi_u||_2^2 = ((phi_e . phi_u) / (||phi_e||^2 + lambda))^2 ||delta||_2^2 > 0`
+     for all non-orthogonal `phi_e . phi_u != 0`, spanning-key zero-collateral impossibility,
+     and 24-entity sphere `V24` (`x^2 + y^2 + z^2 = 49`) `0/21` CSR vs `19/21` linear / `21/21`
+     quadratic gated-MLP dense spillover witness with exact `u = 0` target interpolation.
+
+4. **`BottleneckHolonomyObstruction` (`30` theorems — Theorem Family 3)**:
+   - Parametric hub transport `T_{Y<-X}^{hub} = T_{Y<-H} T_{H<-X}`, isometric-subspace round-trip
+     recovery, `A -> H -> B -> H -> A` cycle zero-holonomy law (even when `d_B < d_A`), and
+     arbitrary finite-length multi-space hub cycle cocycle induction (`holonomySq = 0`).
+   - Constructive fraction-free Gaussian elimination (`findIntKernel` / `findRatKernel`) proving
+     for ALL `d_hub < d_true` and EVERY `T_hb` (`d_hub x d_true`), `T_bh` (`d_true x d_hub`) the
+     existence of a computable nonzero `v in ker(T_hb)` with `holonomySq (T_bh o T_hb) v = ||v||_2^2 > 0`,
+     plus embedded faithful-subspace closed-cycle bottleneck obstruction.
+   - Constructive `6 -> 4 -> 6` rectangular bottleneck dichotomy witness and 3-plane Grassmannian
+     closed-cycle `A -> B -> C -> A` holonomy witness (`8/325 > 0` derived from certified pairwise
+     `SO(2)` Procrustes polar factors `R_{AC} R_{CB} R_{BA}` across `EPlaneA`, `EPlaneB`, `EPlaneC`,
+     and projector holonomy `1081517/3570125 > 0`).
+
+Pure-`Init` constructive kernel formalization with zero external packages, zero imports,
+zero floating-point types, and literal `[]` empty axiom dependencies across all `353` theorems.
+-/
+
+namespace HBRICore
+
+/-! ## Section 1: Constructive `[]`-Axiom `Nat` Arithmetic & Order -/
+
+theorem nat_add_mul (a b c : Nat) : (a + b) * c = a * c + b * c := by
+  rw [Nat.mul_comm (a + b) c, Nat.mul_add, Nat.mul_comm c a, Nat.mul_comm c b]
+
+theorem nat_mul_assoc : ∀ (a b c : Nat), a * b * c = a * (b * c)
+  | _, _, 0 => rfl
+  | a, b, c + 1 => by
+    change a * b * c + a * b = a * (b * c + b)
+    rw [nat_mul_assoc a b c, Nat.mul_add]
+
+theorem nat_add_four_swap (a b c d : Nat) :
+    (a + b) + (c + d) = (a + c) + (b + d) := by
+  rw [Nat.add_assoc a b (c + d), ← Nat.add_assoc b c d, Nat.add_comm b c]
+  rw [Nat.add_assoc c b d, ← Nat.add_assoc a c (b + d)]
+
+theorem nat_mul_four_swap (a b c d : Nat) :
+    (a * b) * (c * d) = (a * c) * (b * d) := by
+  rw [nat_mul_assoc a b (c * d), ← nat_mul_assoc b c d, Nat.mul_comm b c]
+  rw [nat_mul_assoc c b d, ← nat_mul_assoc a c (b * d)]
+
+theorem nat_add_right_cancel : ∀ (k a b : Nat), a + k = b + k → a = b
+  | 0, _, _, h => h
+  | k + 1, a, b, h => nat_add_right_cancel k a b (Nat.succ.inj h)
+
+theorem nat_add_left_cancel (k a b : Nat) (h : k + a = k + b) : a = b := by
+  rw [Nat.add_comm k a, Nat.add_comm k b] at h
+  exact nat_add_right_cancel k a b h
+
+theorem nat_le_refl (a : Nat) : a ≤ a := Nat.le.refl
+
+theorem nat_le_succ (a : Nat) : a ≤ a + 1 := Nat.le.step Nat.le.refl
+
+theorem nat_zero_le : ∀ (a : Nat), 0 ≤ a
+  | 0 => Nat.le.refl
+  | a + 1 => Nat.le.step (nat_zero_le a)
+
+theorem nat_succ_le_succ : ∀ {a b : Nat}, a ≤ b → a + 1 ≤ b + 1
+  | _, _, Nat.le.refl => Nat.le.refl
+  | _, _, Nat.le.step h => Nat.le.step (nat_succ_le_succ h)
+
+theorem nat_pred_le_pred {a b : Nat} (h : a ≤ b) : Nat.pred a ≤ Nat.pred b := by
+  induction h with
+  | refl => exact Nat.le.refl
+  | @step m _ ih =>
+    cases m with
+    | zero => exact ih
+    | succ _ => exact Nat.le.step ih
+
+theorem nat_le_of_succ_le_succ {a b : Nat} (h : a + 1 ≤ b + 1) : a ≤ b :=
+  nat_pred_le_pred h
+
+theorem nat_le_of_succ_le {a b : Nat} (h : a + 1 ≤ b) : a ≤ b :=
+  Nat.le_trans (nat_le_succ a) h
+
+def isSuccWitness : Nat → Prop
+  | 0 => False
+  | _ + 1 => 0 = 0
+
+theorem nat_not_succ_le_zero_aux (a : Nat) : ∀ {b : Nat}, a + 1 ≤ b → b = 0 → False
+  | _, Nat.le.refl, hb => Eq.subst (motive := isSuccWitness) hb rfl
+  | _, Nat.le.step _, hb => Eq.subst (motive := isSuccWitness) hb rfl
+
+theorem nat_not_succ_le_zero (a : Nat) (h : a + 1 ≤ 0) : False :=
+  nat_not_succ_le_zero_aux a h rfl
+
+theorem nat_not_succ_le_self : ∀ (a : Nat), ¬ (a + 1 ≤ a)
+  | 0, h => nat_not_succ_le_zero 0 h
+  | a + 1, h => nat_not_succ_le_self a (nat_le_of_succ_le_succ h)
+
+theorem nat_lt_irrefl (a : Nat) : ¬ (a < a) := nat_not_succ_le_self a
+
+theorem nat_lt_asymm {a b : Nat} (h1 : a < b) (h2 : b < a) : False :=
+  nat_lt_irrefl a (Nat.le_trans h1 (nat_le_of_succ_le h2))
+
+theorem nat_lt_trans {a b c : Nat} (h1 : a < b) (h2 : b < c) : a < c :=
+  Nat.le_trans h1 (nat_le_of_succ_le h2)
+
+theorem nat_lt_of_lt_of_le {a b c : Nat} (h1 : a < b) (h2 : b ≤ c) : a < c :=
+  Nat.le_trans h1 h2
+
+theorem nat_lt_of_le_of_lt {a b c : Nat} (h1 : a ≤ b) (h2 : b < c) : a < c :=
+  Nat.le_trans (nat_succ_le_succ h1) h2
+
+theorem nat_le_antisymm : ∀ {a b : Nat}, a ≤ b → b ≤ a → a = b
+  | 0, 0, _, _ => rfl
+  | 0, _ + 1, _, h2 => False.elim (nat_not_succ_le_zero _ h2)
+  | _ + 1, 0, h1, _ => False.elim (nat_not_succ_le_zero _ h1)
+  | _ + 1, _ + 1, h1, h2 =>
+    congrArg Nat.succ (nat_le_antisymm (nat_le_of_succ_le_succ h1) (nat_le_of_succ_le_succ h2))
+
+theorem nat_add_le_add_right : ∀ {a b : Nat}, a ≤ b → ∀ (c : Nat), a + c ≤ b + c
+  | _, _, h, 0 => h
+  | _, _, h, c + 1 => nat_succ_le_succ (nat_add_le_add_right h c)
+
+theorem nat_add_le_add_left (c : Nat) {a b : Nat} (h : a ≤ b) : c + a ≤ c + b := by
+  rw [Nat.add_comm c a, Nat.add_comm c b]
+  exact nat_add_le_add_right h c
+
+theorem nat_add_le_add {a b c d : Nat} (h1 : a ≤ b) (h2 : c ≤ d) : a + c ≤ b + d :=
+  Nat.le_trans (nat_add_le_add_right h1 c) (nat_add_le_add_left b h2)
+
+theorem nat_le_of_add_le_add_right : ∀ {a b c : Nat}, a + c ≤ b + c → a ≤ b
+  | _, _, 0, h => h
+  | _, _, _ + 1, h => nat_le_of_add_le_add_right (nat_le_of_succ_le_succ h)
+
+theorem nat_mul_le_mul_left : ∀ (c : Nat) {a b : Nat}, a ≤ b → c * a ≤ c * b
+  | 0, _, _, _ => by
+    rw [Nat.zero_mul, Nat.zero_mul]
+    exact Nat.le.refl
+  | c + 1, a, b, h => by
+    rw [nat_add_mul c 1 a, nat_add_mul c 1 b, Nat.one_mul, Nat.one_mul]
+    exact nat_add_le_add (nat_mul_le_mul_left c h) h
+
+theorem nat_mul_le_mul_right {a b : Nat} (h : a ≤ b) (c : Nat) : a * c ≤ b * c := by
+  rw [Nat.mul_comm a c, Nat.mul_comm b c]
+  exact nat_mul_le_mul_left c h
+
+theorem nat_mul_lt_mul_of_pos_right {a b c : Nat} (h : a < b) (hc : 0 < c) : a * c < b * c := by
+  have h1 : (a + 1) * c ≤ b * c := nat_mul_le_mul_right h c
+  rw [nat_add_mul, Nat.one_mul] at h1
+  have h2 : a * c + 1 ≤ a * c + c := nat_add_le_add_left (a * c) hc
+  exact Nat.le_trans h2 h1
+
+theorem nat_le_of_mul_le_mul_right : ∀ {a b c : Nat}, 0 < c → a * c ≤ b * c → a ≤ b
+  | 0, b, _, _, _ => nat_zero_le b
+  | a + 1, 0, c, hc, h => by
+    rw [Nat.zero_mul] at h
+    have hpos : 1 ≤ (a + 1) * c := by
+      rw [nat_add_mul, Nat.one_mul]
+      exact Nat.le_trans hc (by
+        have h0 := nat_add_le_add_right (nat_zero_le (a * c)) c
+        rw [Nat.zero_add] at h0
+        exact h0)
+    exact False.elim (nat_not_succ_le_zero 0 (Nat.le_trans hpos h))
+  | a + 1, b + 1, c, hc, h => by
+    rw [nat_add_mul a 1 c, nat_add_mul b 1 c, Nat.one_mul] at h
+    exact nat_succ_le_succ (nat_le_of_mul_le_mul_right hc (nat_le_of_add_le_add_right h))
+
+theorem nat_lt_of_mul_lt_mul_right {a b c : Nat} (h : a * c < b * c) : a < b := by
+  -- Prove by trichotomy on (a, b): b <= a implies b * c <= a * c, contradicting a * c < b * c.
+  have htri : ∀ (x y : Nat), x < y ∨ y ≤ x := by
+    intro x
+    induction x with
+    | zero =>
+      intro y
+      cases y with
+      | zero => exact Or.inr Nat.le.refl
+      | succ y' => exact Or.inl (nat_succ_le_succ (nat_zero_le y'))
+    | succ x' ih =>
+      intro y
+      cases y with
+      | zero => exact Or.inr (nat_zero_le (x' + 1))
+      | succ y' =>
+        cases ih y' with
+        | inl hlt => exact Or.inl (nat_succ_le_succ hlt)
+        | inr hle => exact Or.inr (nat_succ_le_succ hle)
+  cases htri a b with
+  | inl hab => exact hab
+  | inr hba =>
+    have hmul : b * c ≤ a * c := nat_mul_le_mul_right hba c
+    exact False.elim (nat_lt_irrefl (b * c) (Nat.le_trans (nat_succ_le_succ hmul) h))
+
+theorem nat_mul_right_cancel {a b c : Nat} (hc : 0 < c) (h : a * c = b * c) : a = b := by
+  have h1 : a * c ≤ b * c := Eq.subst (motive := fun x => a * c ≤ x) h Nat.le.refl
+  have h2 : b * c ≤ a * c := Eq.subst (motive := fun x => b * c ≤ x) (Eq.symm h) Nat.le.refl
+  exact nat_le_antisymm (nat_le_of_mul_le_mul_right hc h1) (nat_le_of_mul_le_mul_right hc h2)
+
+theorem nat_zero_sub : ∀ (n : Nat), 0 - n = 0
+  | 0 => rfl
+  | n + 1 => by
+    change Nat.pred (0 - n) = 0
+    rw [nat_zero_sub n]
+    rfl
+
+theorem nat_succ_sub_succ : ∀ (a b : Nat), (a + 1) - (b + 1) = a - b
+  | _, 0 => rfl
+  | a, b + 1 => by
+    change Nat.pred ((a + 1) - (b + 1)) = Nat.pred (a - b)
+    exact congrArg Nat.pred (nat_succ_sub_succ a b)
+
+/-- Constructive boolean `<=` on `Nat` (`[]` axioms). -/
+def leBool : Nat → Nat → Bool
+  | 0, _ => true
+  | _ + 1, 0 => false
+  | a + 1, b + 1 => leBool a b
+
+theorem le_of_leBool_eq_true : ∀ (a b : Nat), leBool a b = true → a ≤ b
+  | 0, b, _ => nat_zero_le b
+  | _ + 1, 0, h => Bool.noConfusion h
+  | a + 1, b + 1, h => nat_succ_le_succ (le_of_leBool_eq_true a b h)
+
+theorem lt_of_leBool_eq_false : ∀ (a b : Nat), leBool a b = false → b < a
+  | 0, _, h => Bool.noConfusion h
+  | a + 1, 0, _ => nat_succ_le_succ (nat_zero_le a)
+  | a + 1, b + 1, h => nat_succ_le_succ (lt_of_leBool_eq_false a b h)
+
+theorem leBool_eq_true_of_le : ∀ (a b : Nat), a ≤ b → leBool a b = true
+  | 0, _, _ => rfl
+  | a + 1, 0, h => False.elim (nat_not_succ_le_zero a h)
+  | a + 1, b + 1, h => leBool_eq_true_of_le a b (nat_le_of_succ_le_succ h)
+
+theorem leBool_eq_false_of_lt : ∀ (a b : Nat), b < a → leBool a b = false
+  | 0, _, h => False.elim (nat_not_succ_le_zero _ h)
+  | _ + 1, 0, _ => rfl
+  | a + 1, b + 1, h => leBool_eq_false_of_lt a b (nat_le_of_succ_le_succ h)
+
+theorem nat_eq_or_lt_of_lt_succ {i n : Nat} (hi : i < n + 1) : i = n ∨ i < n := by
+  cases h : leBool (i + 1) n with
+  | true => exact Or.inr (le_of_leBool_eq_true (i + 1) n h)
+  | false =>
+    have hni : n ≤ i := nat_le_of_succ_le_succ (lt_of_leBool_eq_false (i + 1) n h)
+    have hin : i ≤ n := nat_le_of_succ_le_succ hi
+    exact Or.inl (nat_le_antisymm hin hni)
+
+theorem nat_lt_of_lt_succ_of_ne {i n : Nat} (hi : i < n + 1) (hne : i ≠ n) : i < n :=
+  match nat_eq_or_lt_of_lt_succ hi with
+  | Or.inl heq => False.elim (hne heq)
+  | Or.inr hlt => hlt
+
+theorem nat_beq_refl : ∀ (n : Nat), Nat.beq n n = true
+  | 0 => rfl
+  | n + 1 => nat_beq_refl n
+
+theorem nat_ne_of_beq_eq_false {a b : Nat} (h : Nat.beq a b = false) (heq : a = b) : False := by
+  rw [heq, nat_beq_refl b] at h
+  exact Bool.noConfusion h
+
+/-! ## Section 2: Grothendieck `Z` <-> `Int` Bridge (`[]`-Axiom Commutative Ordered Domain) -/
+
+structure ZPair where
+  pos : Nat
+  neg : Nat
+
+def zAdd (x y : ZPair) : ZPair := ⟨x.pos + y.pos, x.neg + y.neg⟩
+def zNeg (x : ZPair) : ZPair := ⟨x.neg, x.pos⟩
+def zMul (x y : ZPair) : ZPair := ⟨x.pos * y.pos + x.neg * y.neg, x.pos * y.neg + x.neg * y.pos⟩
+def zEq (x y : ZPair) : Prop := x.pos + y.neg = y.pos + x.neg
+
+def toZ : Int → ZPair
+  | Int.ofNat n => ⟨n, 0⟩
+  | Int.negSucc n => ⟨0, n + 1⟩
+
+def ofZ (x : ZPair) : Int := Int.subNatNat x.pos x.neg
+
+theorem subNatNat_succ_succ (a b : Nat) :
+    Int.subNatNat (a + 1) (b + 1) = Int.subNatNat a b := by
+  unfold Int.subNatNat
+  rw [nat_succ_sub_succ b a, nat_succ_sub_succ a b]
+
+theorem subNatNat_add_right : ∀ (k a b : Nat),
+    Int.subNatNat (a + k) (b + k) = Int.subNatNat a b
+  | 0, _, _ => rfl
+  | k + 1, a, b => by
+    change Int.subNatNat ((a + k) + 1) ((b + k) + 1) = Int.subNatNat a b
+    rw [subNatNat_succ_succ (a + k) (b + k)]
+    exact subNatNat_add_right k a b
+
+theorem ofZ_eq_of_zEq (x y : ZPair) (h : zEq x y) : ofZ x = ofZ y := by
+  unfold ofZ
+  unfold zEq at h
+  rw [← subNatNat_add_right y.neg x.pos x.neg]
+  rw [h, Nat.add_comm x.neg y.neg]
+  exact subNatNat_add_right x.neg y.pos y.neg
+
+theorem ofZ_toZ : ∀ (m : Int), ofZ (toZ m) = m
+  | Int.ofNat n => by
+    unfold toZ ofZ Int.subNatNat
+    rw [nat_zero_sub n]
+    rfl
+  | Int.negSucc n => rfl
+
+theorem zEq_toZ_subNatNat : ∀ (a b : Nat), zEq (toZ (Int.subNatNat a b)) ⟨a, b⟩
+  | 0, 0 => rfl
+  | a + 1, 0 => by
+    unfold Int.subNatNat
+    rw [nat_zero_sub (a + 1)]
+    rfl
+  | 0, b + 1 => rfl
+  | a + 1, b + 1 => by
+    rw [subNatNat_succ_succ a b]
+    have ih := zEq_toZ_subNatNat a b
+    unfold zEq at ih ⊢
+    change (toZ (Int.subNatNat a b)).pos + b + 1 = (a + 1) + (toZ (Int.subNatNat a b)).neg
+    rw [ih, Nat.succ_add]
+
+theorem zEq_toZ_negOfNat : ∀ (n : Nat), zEq (toZ (Int.negOfNat n)) ⟨0, n⟩
+  | 0 => rfl
+  | _ + 1 => rfl
+
+theorem zEq_toZ_add : ∀ (a b : Int), zEq (toZ (a + b)) (zAdd (toZ a) (toZ b))
+  | Int.ofNat m, Int.ofNat n => rfl
+  | Int.ofNat m, Int.negSucc n => by
+    change zEq (toZ (Int.subNatNat m (n + 1))) ⟨m + 0, 0 + (n + 1)⟩
+    rw [Nat.add_zero, Nat.zero_add]
+    exact zEq_toZ_subNatNat m (n + 1)
+  | Int.negSucc m, Int.ofNat n => by
+    change zEq (toZ (Int.subNatNat n (m + 1))) ⟨0 + n, (m + 1) + 0⟩
+    rw [Nat.zero_add, Nat.add_zero]
+    exact zEq_toZ_subNatNat n (m + 1)
+  | Int.negSucc m, Int.negSucc n => by
+    change 0 + ((m + 1) + (n + 1)) = (0 + 0) + ((m + n) + 1 + 1)
+    rw [Nat.zero_add, Nat.zero_add]
+    change (m + 1) + n + 1 = (m + n + 1) + 1
+    rw [Nat.succ_add m n]
+
+theorem zEq_toZ_neg : ∀ (a : Int), zEq (toZ (-a)) (zNeg (toZ a))
+  | Int.ofNat n => zEq_toZ_negOfNat n
+  | Int.negSucc _ => rfl
+
+theorem zEq_toZ_mul : ∀ (a b : Int), zEq (toZ (a * b)) (zMul (toZ a) (toZ b))
+  | Int.ofNat m, Int.ofNat n => by
+    change m * n + (m * 0 + 0 * n) = (m * n + 0 * 0) + 0
+    rw [Nat.mul_zero, Nat.zero_mul, Nat.add_zero]
+  | Int.ofNat m, Int.negSucc n => by
+    change zEq (toZ (Int.negOfNat (m * (n + 1)))) ⟨m * 0 + 0 * (n + 1), m * (n + 1) + 0 * 0⟩
+    rw [Nat.mul_zero, Nat.zero_mul, Nat.add_zero]
+    exact zEq_toZ_negOfNat (m * (n + 1))
+  | Int.negSucc m, Int.ofNat n => by
+    change zEq (toZ (Int.negOfNat ((m + 1) * n))) ⟨0 * n + (m + 1) * 0, 0 + (m + 1) * n⟩
+    rw [Nat.zero_mul n, Nat.mul_zero (m + 1), Nat.add_zero 0, Nat.zero_add ((m + 1) * n)]
+    exact zEq_toZ_negOfNat ((m + 1) * n)
+  | Int.negSucc m, Int.negSucc n => by
+    change (m + 1) * (n + 1) + (0 * (n + 1) + (m + 1) * 0) = (0 + (m + 1) * (n + 1)) + 0
+    rw [Nat.zero_mul (n + 1), Nat.mul_zero (m + 1), Nat.add_zero 0, Nat.add_zero ((m + 1) * (n + 1)),
+        Nat.zero_add ((m + 1) * (n + 1)), Nat.add_zero ((m + 1) * (n + 1))]
+
+theorem zEq_trans (x y z : ZPair) (h1 : zEq x y) (h2 : zEq y z) : zEq x z := by
+  unfold zEq at h1 h2 ⊢
+  have hsum : (x.pos + y.neg) + (y.pos + z.neg) = (y.pos + x.neg) + (z.pos + y.neg) := by
+    rw [h1, h2]
+  have hl : (x.pos + y.neg) + (y.pos + z.neg) = (x.pos + z.neg) + (y.pos + y.neg) := by
+    rw [nat_add_four_swap x.pos y.neg y.pos z.neg]
+    rw [Nat.add_assoc x.pos y.pos (y.neg + z.neg), Nat.add_comm y.neg z.neg]
+    rw [← Nat.add_assoc x.pos y.pos (z.neg + y.neg)]
+    rw [nat_add_four_swap x.pos y.pos z.neg y.neg]
+  have hr : (y.pos + x.neg) + (z.pos + y.neg) = (z.pos + x.neg) + (y.pos + y.neg) := by
+    rw [nat_add_four_swap y.pos x.neg z.pos y.neg]
+    rw [Nat.add_comm y.pos z.pos, nat_add_four_swap z.pos y.pos x.neg y.neg]
+  rw [hl, hr] at hsum
+  exact nat_add_right_cancel (y.pos + y.neg) (x.pos + z.neg) (z.pos + x.neg) hsum
+
+theorem zEq_symm (x y : ZPair) (h : zEq x y) : zEq y x := Eq.symm h
+
+theorem zEq_add (x1 x2 y1 y2 : ZPair) (hx : zEq x1 x2) (hy : zEq y1 y2) :
+    zEq (zAdd x1 y1) (zAdd x2 y2) := by
+  unfold zEq at hx hy ⊢
+  change (x1.pos + y1.pos) + (x2.neg + y2.neg) = (x2.pos + y2.pos) + (x1.neg + y1.neg)
+  rw [nat_add_four_swap x1.pos y1.pos x2.neg y2.neg]
+  rw [nat_add_four_swap x2.pos y2.pos x1.neg y1.neg, hx, hy]
+
+theorem zEq_mul_right (a x y : ZPair) (h : zEq x y) : zEq (zMul a x) (zMul a y) := by
+  unfold zEq at h ⊢
+  change (a.pos * x.pos + a.neg * x.neg) + (a.pos * y.neg + a.neg * y.pos) =
+         (a.pos * y.pos + a.neg * y.neg) + (a.pos * x.neg + a.neg * x.pos)
+  rw [nat_add_four_swap (a.pos * x.pos) (a.neg * x.neg) (a.pos * y.neg) (a.neg * y.pos)]
+  rw [nat_add_four_swap (a.pos * y.pos) (a.neg * y.neg) (a.pos * x.neg) (a.neg * x.pos)]
+  rw [← Nat.mul_add a.pos x.pos y.neg, ← Nat.mul_add a.neg x.neg y.pos]
+  rw [← Nat.mul_add a.pos y.pos x.neg, ← Nat.mul_add a.neg y.neg x.pos]
+  rw [Nat.add_comm x.neg y.pos, Nat.add_comm y.neg x.pos, h]
+
+theorem zMul_comm_pair (x y : ZPair) : zEq (zMul x y) (zMul y x) := by
+  unfold zEq zMul
+  change (x.pos * y.pos + x.neg * y.neg) + (y.pos * x.neg + y.neg * x.pos) =
+         (y.pos * x.pos + y.neg * x.neg) + (x.pos * y.neg + x.neg * y.pos)
+  rw [Nat.mul_comm x.pos y.pos, Nat.mul_comm x.neg y.neg]
+  rw [Nat.mul_comm y.pos x.neg, Nat.mul_comm y.neg x.pos]
+  rw [Nat.add_comm (x.neg * y.pos) (x.pos * y.neg)]
+
+theorem zEq_mul (x1 x2 y1 y2 : ZPair) (hx : zEq x1 x2) (hy : zEq y1 y2) :
+    zEq (zMul x1 y1) (zMul x2 y2) := by
+  have h1 : zEq (zMul x1 y1) (zMul x1 y2) := zEq_mul_right x1 y1 y2 hy
+  have h2 : zEq (zMul x1 y2) (zMul y2 x1) := zMul_comm_pair x1 y2
+  have h3 : zEq (zMul y2 x1) (zMul y2 x2) := zEq_mul_right y2 x1 x2 hx
+  have h4 : zEq (zMul y2 x2) (zMul x2 y2) := zMul_comm_pair y2 x2
+  exact zEq_trans _ _ _ h1 (zEq_trans _ _ _ h2 (zEq_trans _ _ _ h3 h4))
+
+theorem int_eq_of_toZ_zEq {a b : Int} (h : zEq (toZ a) (toZ b)) : a = b := by
+  rw [← ofZ_toZ a, ← ofZ_toZ b]
+  exact ofZ_eq_of_zEq (toZ a) (toZ b) h
+
+theorem int_add_comm (a b : Int) : a + b = b + a := by
+  apply int_eq_of_toZ_zEq
+  have h1 := zEq_toZ_add a b
+  have h2 := zEq_toZ_add b a
+  have hc : zEq (zAdd (toZ a) (toZ b)) (zAdd (toZ b) (toZ a)) := by
+    unfold zEq zAdd
+    rw [Nat.add_comm (toZ a).pos (toZ b).pos, Nat.add_comm (toZ a).neg (toZ b).neg]
+  exact zEq_trans _ _ _ h1 (zEq_trans _ _ _ hc (zEq_symm _ _ h2))
+
+theorem int_add_assoc (a b c : Int) : (a + b) + c = a + (b + c) := by
+  apply int_eq_of_toZ_zEq
+  have hl1 := zEq_toZ_add (a + b) c
+  have hl2 := zEq_add _ _ _ _ (zEq_toZ_add a b) (rfl : zEq (toZ c) (toZ c))
+  have hr1 := zEq_toZ_add a (b + c)
+  have hr2 := zEq_add _ _ _ _ (rfl : zEq (toZ a) (toZ a)) (zEq_toZ_add b c)
+  have ha : zEq (zAdd (zAdd (toZ a) (toZ b)) (toZ c)) (zAdd (toZ a) (zAdd (toZ b) (toZ c))) := by
+    unfold zEq zAdd
+    rw [Nat.add_assoc (toZ a).pos (toZ b).pos (toZ c).pos]
+    rw [Nat.add_assoc (toZ a).neg (toZ b).neg (toZ c).neg]
+  exact zEq_trans _ _ _ hl1 (zEq_trans _ _ _ hl2 (zEq_trans _ _ _ ha
+    (zEq_trans _ _ _ (zEq_symm _ _ hr2) (zEq_symm _ _ hr1))))
+
+theorem int_add_zero : ∀ (a : Int), a + 0 = a
+  | Int.ofNat n => congrArg Int.ofNat (Nat.add_zero n)
+  | Int.negSucc n => by
+    change Int.subNatNat 0 (n + 1) = Int.negSucc n
+    rfl
+
+theorem int_zero_add (a : Int) : 0 + a = a := by
+  rw [int_add_comm 0 a, int_add_zero]
+
+theorem int_add_right_neg (a : Int) : a + (-a) = 0 := by
+  apply int_eq_of_toZ_zEq
+  have h1 := zEq_toZ_add a (-a)
+  have h2 := zEq_add _ _ _ _ (rfl : zEq (toZ a) (toZ a)) (zEq_toZ_neg a)
+  have h3 : zEq (zAdd (toZ a) (zNeg (toZ a))) (toZ 0) := by
+    change ((toZ a).pos + (toZ a).neg) + 0 = 0 + ((toZ a).neg + (toZ a).pos)
+    rw [Nat.add_zero, Nat.zero_add, Nat.add_comm (toZ a).pos (toZ a).neg]
+  exact zEq_trans _ _ _ h1 (zEq_trans _ _ _ h2 h3)
+
+theorem int_sub_eq_add_neg (a b : Int) : a - b = a + (-b) := rfl
+
+theorem int_sub_self (a : Int) : a - a = 0 := int_add_right_neg a
+
+theorem int_sub_zero (a : Int) : a - 0 = a := int_add_zero a
+
+theorem int_zero_sub (a : Int) : 0 - a = -a := int_zero_add (-a)
+
+theorem int_neg_neg (a : Int) : -(-a) = a := by
+  apply int_eq_of_toZ_zEq
+  have h1 := zEq_toZ_neg (-a)
+  have h2 : zEq (zNeg (toZ (-a))) (zNeg (zNeg (toZ a))) := by
+    have hn : (toZ (-a)).pos + (toZ a).pos = (toZ a).neg + (toZ (-a)).neg := zEq_toZ_neg a
+    change (toZ (-a)).neg + (toZ a).neg = (toZ a).pos + (toZ (-a)).pos
+    rw [Nat.add_comm (toZ (-a)).neg (toZ a).neg, Nat.add_comm (toZ a).pos (toZ (-a)).pos]
+    exact Eq.symm hn
+  exact zEq_trans _ _ _ h1 h2
+
+theorem int_neg_add (a b : Int) : -(a + b) = -a + (-b) := by
+  apply int_eq_of_toZ_zEq
+  have hl1 := zEq_toZ_neg (a + b)
+  have hl2 : zEq (zNeg (toZ (a + b))) (zNeg (zAdd (toZ a) (toZ b))) := by
+    have hab : (toZ (a + b)).pos + ((toZ a).neg + (toZ b).neg) =
+               ((toZ a).pos + (toZ b).pos) + (toZ (a + b)).neg := zEq_toZ_add a b
+    change (toZ (a + b)).neg + ((toZ a).pos + (toZ b).pos) =
+           ((toZ a).neg + (toZ b).neg) + (toZ (a + b)).pos
+    rw [Nat.add_comm (toZ (a + b)).neg _, Nat.add_comm _ (toZ (a + b)).pos]
+    exact Eq.symm hab
+  have hr1 := zEq_toZ_add (-a) (-b)
+  have hr2 := zEq_add _ _ _ _ (zEq_toZ_neg a) (zEq_toZ_neg b)
+  exact zEq_trans _ _ _ hl1 (zEq_trans _ _ _ hl2
+    (zEq_trans _ _ _ (zEq_symm _ _ hr2) (zEq_symm _ _ hr1)))
+
+theorem int_mul_comm (a b : Int) : a * b = b * a := by
+  apply int_eq_of_toZ_zEq
+  have h1 := zEq_toZ_mul a b
+  have h2 := zEq_toZ_mul b a
+  exact zEq_trans _ _ _ h1 (zEq_trans _ _ _ (zMul_comm_pair (toZ a) (toZ b)) (zEq_symm _ _ h2))
+
+theorem int_mul_add (a b c : Int) : a * (b + c) = a * b + a * c := by
+  apply int_eq_of_toZ_zEq
+  have hl1 := zEq_toZ_mul a (b + c)
+  have hl2 := zEq_mul _ _ _ _ (rfl : zEq (toZ a) (toZ a)) (zEq_toZ_add b c)
+  have hr1 := zEq_toZ_add (a * b) (a * c)
+  have hr2 := zEq_add _ _ _ _ (zEq_toZ_mul a b) (zEq_toZ_mul a c)
+  have hd : zEq (zMul (toZ a) (zAdd (toZ b) (toZ c)))
+                (zAdd (zMul (toZ a) (toZ b)) (zMul (toZ a) (toZ c))) := by
+    unfold zEq zMul zAdd
+    change ((toZ a).pos * ((toZ b).pos + (toZ c).pos) + (toZ a).neg * ((toZ b).neg + (toZ c).neg)) +
+           (((toZ a).pos * (toZ b).neg + (toZ a).neg * (toZ b).pos) +
+            ((toZ a).pos * (toZ c).neg + (toZ a).neg * (toZ c).pos)) =
+           (((toZ a).pos * (toZ b).pos + (toZ a).neg * (toZ b).neg) +
+            ((toZ a).pos * (toZ c).pos + (toZ a).neg * (toZ c).neg)) +
+           ((toZ a).pos * ((toZ b).neg + (toZ c).neg) + (toZ a).neg * ((toZ b).pos + (toZ c).pos))
+    rw [Nat.mul_add, Nat.mul_add, Nat.mul_add, Nat.mul_add]
+    rw [nat_add_four_swap ((toZ a).pos * (toZ b).pos) ((toZ a).pos * (toZ c).pos)
+                          ((toZ a).neg * (toZ b).neg) ((toZ a).neg * (toZ c).neg)]
+    rw [nat_add_four_swap ((toZ a).pos * (toZ b).neg) ((toZ a).pos * (toZ c).neg)
+                          ((toZ a).neg * (toZ b).pos) ((toZ a).neg * (toZ c).pos)]
+  exact zEq_trans _ _ _ hl1 (zEq_trans _ _ _ hl2 (zEq_trans _ _ _ hd
+    (zEq_trans _ _ _ (zEq_symm _ _ hr2) (zEq_symm _ _ hr1))))
+
+theorem int_add_mul (a b c : Int) : (a + b) * c = a * c + b * c := by
+  rw [int_mul_comm (a + b) c, int_mul_add, int_mul_comm c a, int_mul_comm c b]
+
+theorem int_mul_assoc (a b c : Int) : (a * b) * c = a * (b * c) := by
+  apply int_eq_of_toZ_zEq
+  have hl1 := zEq_toZ_mul (a * b) c
+  have hl2 := zEq_mul _ _ _ _ (zEq_toZ_mul a b) (rfl : zEq (toZ c) (toZ c))
+  have hr1 := zEq_toZ_mul a (b * c)
+  have hr2 := zEq_mul _ _ _ _ (rfl : zEq (toZ a) (toZ a)) (zEq_toZ_mul b c)
+  have ha : zEq (zMul (zMul (toZ a) (toZ b)) (toZ c))
+                (zMul (toZ a) (zMul (toZ b) (toZ c))) := by
+    let x := toZ a; let y := toZ b; let z := toZ c
+    unfold zEq zMul
+    change ((x.pos * y.pos + x.neg * y.neg) * z.pos + (x.pos * y.neg + x.neg * y.pos) * z.neg) +
+           (x.pos * (y.pos * z.neg + y.neg * z.pos) + x.neg * (y.pos * z.pos + y.neg * z.neg)) =
+           (x.pos * (y.pos * z.pos + y.neg * z.neg) + x.neg * (y.pos * z.neg + y.neg * z.pos)) +
+           ((x.pos * y.pos + x.neg * y.neg) * z.neg + (x.pos * y.neg + x.neg * y.pos) * z.pos)
+    rw [nat_add_mul, nat_add_mul, nat_add_mul, nat_add_mul]
+    rw [Nat.mul_add, Nat.mul_add, Nat.mul_add, Nat.mul_add]
+    rw [nat_mul_assoc, nat_mul_assoc, nat_mul_assoc, nat_mul_assoc]
+    rw [nat_mul_assoc, nat_mul_assoc, nat_mul_assoc, nat_mul_assoc]
+    rw [nat_add_four_swap (x.pos * (y.pos * z.pos)) (x.neg * (y.neg * z.pos))
+                          (x.pos * (y.neg * z.neg)) (x.neg * (y.pos * z.neg))]
+    rw [nat_add_four_swap (x.pos * (y.pos * z.neg)) (x.pos * (y.neg * z.pos))
+                          (x.neg * (y.pos * z.pos)) (x.neg * (y.neg * z.neg))]
+    rw [Nat.add_comm (x.neg * (y.neg * z.pos)) (x.neg * (y.pos * z.neg))]
+    rw [Nat.add_comm (x.pos * (y.pos * z.neg)) (x.neg * (y.pos * z.pos))]
+    apply congrArg (fun u => ((x.pos * (y.pos * z.pos) + x.pos * (y.neg * z.neg)) +
+                              (x.neg * (y.pos * z.neg) + x.neg * (y.neg * z.pos))) + u)
+    rw [Nat.add_comm (x.neg * (y.pos * z.pos)) (x.pos * (y.pos * z.neg))]
+    rw [nat_add_four_swap (x.pos * (y.pos * z.neg)) (x.neg * (y.pos * z.pos))
+                          (x.pos * (y.neg * z.pos)) (x.neg * (y.neg * z.neg))]
+    rw [Nat.add_comm (x.neg * (y.pos * z.pos)) (x.neg * (y.neg * z.neg))]
+    exact nat_add_four_swap (x.pos * (y.pos * z.neg)) (x.pos * (y.neg * z.pos))
+                            (x.neg * (y.neg * z.neg)) (x.neg * (y.pos * z.pos))
+  exact zEq_trans _ _ _ hl1 (zEq_trans _ _ _ hl2 (zEq_trans _ _ _ ha
+    (zEq_trans _ _ _ (zEq_symm _ _ hr2) (zEq_symm _ _ hr1))))
+
+theorem int_mul_one : ∀ (a : Int), a * 1 = a
+  | Int.ofNat n => congrArg Int.ofNat (Nat.mul_one n)
+  | Int.negSucc n => by
+    change Int.negOfNat ((n + 1) * 1) = Int.negSucc n
+    rw [Nat.mul_one]
+    rfl
+
+theorem int_one_mul (a : Int) : 1 * a = a := by
+  rw [int_mul_comm 1 a, int_mul_one]
+
+theorem int_mul_zero : ∀ (a : Int), a * 0 = 0
+  | Int.ofNat n => congrArg Int.ofNat (Nat.mul_zero n)
+  | Int.negSucc n => by
+    change Int.negOfNat ((n + 1) * 0) = 0
+    rw [Nat.mul_zero]
+    rfl
+
+theorem int_zero_mul (a : Int) : 0 * a = 0 := by
+  rw [int_mul_comm 0 a, int_mul_zero]
+
+theorem int_mul_neg (a b : Int) : a * (-b) = -(a * b) := by
+  have hsum : a * b + a * (-b) = 0 := by
+    rw [← int_mul_add, int_add_right_neg, int_mul_zero]
+  have h1 : -(a * b) + (a * b + a * (-b)) = -(a * b) + 0 := congrArg (fun x => -(a * b) + x) hsum
+  rw [← int_add_assoc, int_add_comm (-(a * b)) (a * b), int_add_right_neg, int_zero_add, int_add_zero] at h1
+  exact h1
+
+theorem int_neg_mul (a b : Int) : (-a) * b = -(a * b) := by
+  rw [int_mul_comm (-a) b, int_mul_neg, int_mul_comm b a]
+
+theorem int_mul_sub (a b c : Int) : a * (b - c) = a * b - a * c := by
+  change a * (b + (-c)) = a * b + (-(a * c))
+  rw [int_mul_add, int_mul_neg]
+
+theorem int_sub_mul (a b c : Int) : (a - b) * c = a * c - b * c := by
+  change (a + (-b)) * c = a * c + (-(b * c))
+  rw [int_add_mul, int_neg_mul]
+
+theorem int_ofNat_add (m n : Nat) : Int.ofNat (m + n) = Int.ofNat m + Int.ofNat n := rfl
+
+theorem int_ofNat_mul (m n : Nat) : Int.ofNat (m * n) = Int.ofNat m * Int.ofNat n := rfl
+
+theorem int_ofNat_inj {m n : Nat} (h : Int.ofNat m = Int.ofNat n) : m = n :=
+  Int.ofNat.inj h
+
+theorem int_mul_ne_zero : ∀ {a b : Int}, a ≠ 0 → b ≠ 0 → a * b ≠ 0
+  | Int.ofNat 0, _, ha, _ => False.elim (ha rfl)
+  | _, Int.ofNat 0, _, hb => False.elim (hb rfl)
+  | Int.ofNat (m + 1), Int.ofNat (n + 1), _, _ => by
+    intro h
+    have hn : (m + 1) * (n + 1) = 0 := Int.ofNat.inj h
+    rw [Nat.mul_succ, Nat.add_succ] at hn
+    exact Nat.noConfusion hn
+  | Int.ofNat (m + 1), Int.negSucc n, _, _ => by
+    intro h
+    have hp : ∃ k, (m + 1) * (n + 1) = k + 1 := ⟨(m + 1) * n + m, by rw [Nat.mul_succ]; rfl⟩
+    cases hp with
+    | intro k hk =>
+      change Int.negOfNat ((m + 1) * (n + 1)) = Int.ofNat 0 at h
+      rw [hk] at h
+      exact Int.noConfusion h
+  | Int.negSucc m, Int.ofNat (n + 1), _, _ => by
+    intro h
+    have hp : ∃ k, (m + 1) * (n + 1) = k + 1 := ⟨(m + 1) * n + m, by rw [Nat.mul_succ]; rfl⟩
+    cases hp with
+    | intro k hk =>
+      change Int.negOfNat ((m + 1) * (n + 1)) = Int.ofNat 0 at h
+      rw [hk] at h
+      exact Int.noConfusion h
+  | Int.negSucc m, Int.negSucc n, _, _ => by
+    intro h
+    have hn : (m + 1) * (n + 1) = 0 := Int.ofNat.inj h
+    rw [Nat.mul_succ, Nat.add_succ] at hn
+    exact Nat.noConfusion hn
+
+theorem int_add_right_cancel (k a b : Int) (h : a + k = b + k) : a = b := by
+  have h1 : (a + k) + (-k) = (b + k) + (-k) := congrArg (fun x => x + (-k)) h
+  rw [int_add_assoc a k (-k), int_add_assoc b k (-k), int_add_right_neg, int_add_zero, int_add_zero] at h1
+  exact h1
+
+theorem int_mul_right_cancel {a b k : Int} (hk : k ≠ 0) (h : a * k = b * k) : a = b := by
+  have hsub : (a - b) * k = 0 := by
+    rw [int_sub_mul, h, int_sub_self]
+  cases ha : a - b with
+  | ofNat m =>
+    cases m with
+    | zero =>
+      have h2 : (a - b) + b = 0 + b := congrArg (fun x => x + b) ha
+      rw [int_sub_eq_add_neg, int_add_assoc, int_add_comm (-b) b, int_add_right_neg, int_add_zero, int_zero_add] at h2
+      exact h2
+    | succ m' =>
+      rw [ha] at hsub
+      exact False.elim (int_mul_ne_zero (fun hc => Nat.noConfusion (Int.ofNat.inj hc)) hk hsub)
+  | negSucc m =>
+    rw [ha] at hsub
+    exact False.elim (int_mul_ne_zero (fun hc => Int.noConfusion hc) hk hsub)
+
+/-! ### Constructive Order on `Int` via Grothendieck Pairs -/
+
+def iLe (a b : Int) : Prop := (toZ a).pos + (toZ b).neg ≤ (toZ b).pos + (toZ a).neg
+def iLt (a b : Int) : Prop := (toZ a).pos + (toZ b).neg < (toZ b).pos + (toZ a).neg
+
+theorem iLe_refl (a : Int) : iLe a a := Nat.le.refl
+
+theorem iLt_irrefl (a : Int) : ¬ iLt a a := nat_lt_irrefl _
+
+theorem iLt_ne {a b : Int} (h : iLt a b) : a ≠ b := by
+  intro heq
+  rw [heq] at h
+  exact iLt_irrefl b h
+
+theorem iLe_trans {a b c : Int} (h1 : iLe a b) (h2 : iLe b c) : iLe a c := by
+  unfold iLe at h1 h2 ⊢
+  have hsum := nat_add_le_add h1 h2
+  have hl : ((toZ a).pos + (toZ b).neg) + ((toZ b).pos + (toZ c).neg) =
+            ((toZ a).pos + (toZ c).neg) + ((toZ b).pos + (toZ b).neg) := by
+    rw [nat_add_four_swap (toZ a).pos (toZ b).neg (toZ b).pos (toZ c).neg]
+    rw [Nat.add_assoc (toZ a).pos (toZ b).pos _, Nat.add_comm (toZ b).neg (toZ c).neg]
+    rw [← Nat.add_assoc (toZ a).pos (toZ b).pos _, nat_add_four_swap (toZ a).pos (toZ b).pos _ _]
+  have hr : ((toZ b).pos + (toZ a).neg) + ((toZ c).pos + (toZ b).neg) =
+            ((toZ c).pos + (toZ a).neg) + ((toZ b).pos + (toZ b).neg) := by
+    rw [nat_add_four_swap (toZ b).pos (toZ a).neg (toZ c).pos (toZ b).neg]
+    rw [Nat.add_comm (toZ b).pos (toZ c).pos, nat_add_four_swap (toZ c).pos (toZ b).pos _ _]
+  rw [hl, hr] at hsum
+  exact nat_le_of_add_le_add_right hsum
+
+theorem iLt_of_iLe_of_iLt {a b c : Int} (h1 : iLe a b) (h2 : iLt b c) : iLt a c := by
+  unfold iLe at h1
+  unfold iLt at h2 ⊢
+  have hsum : ((toZ a).pos + (toZ b).neg) + ((toZ b).pos + (toZ c).neg + 1) ≤
+              ((toZ b).pos + (toZ a).neg) + ((toZ c).pos + (toZ b).neg) :=
+    nat_add_le_add h1 h2
+  have hl : ((toZ a).pos + (toZ b).neg) + ((toZ b).pos + (toZ c).neg + 1) =
+            ((toZ a).pos + (toZ c).neg + 1) + ((toZ b).pos + (toZ b).neg) := by
+    change ((toZ a).pos + (toZ b).neg) + ((toZ b).pos + ((toZ c).neg + 1)) =
+           ((toZ a).pos + ((toZ c).neg + 1)) + ((toZ b).pos + (toZ b).neg)
+    rw [nat_add_four_swap (toZ a).pos (toZ b).neg (toZ b).pos ((toZ c).neg + 1)]
+    rw [Nat.add_assoc (toZ a).pos (toZ b).pos _, Nat.add_comm (toZ b).neg ((toZ c).neg + 1)]
+    rw [← Nat.add_assoc (toZ a).pos (toZ b).pos _, nat_add_four_swap (toZ a).pos (toZ b).pos _ _]
+  have hr : ((toZ b).pos + (toZ a).neg) + ((toZ c).pos + (toZ b).neg) =
+            ((toZ c).pos + (toZ a).neg) + ((toZ b).pos + (toZ b).neg) := by
+    rw [nat_add_four_swap (toZ b).pos (toZ a).neg (toZ c).pos (toZ b).neg]
+    rw [Nat.add_comm (toZ b).pos (toZ c).pos, nat_add_four_swap (toZ c).pos (toZ b).pos _ _]
+  rw [hl, hr] at hsum
+  exact nat_le_of_add_le_add_right hsum
+
+theorem iLt_of_iLt_of_iLe {a b c : Int} (h1 : iLt a b) (h2 : iLe b c) : iLt a c := by
+  unfold iLt at h1 ⊢
+  unfold iLe at h2
+  have hsum : ((toZ a).pos + (toZ b).neg + 1) + ((toZ b).pos + (toZ c).neg) ≤
+              ((toZ b).pos + (toZ a).neg) + ((toZ c).pos + (toZ b).neg) :=
+    nat_add_le_add h1 h2
+  have hl : ((toZ a).pos + (toZ b).neg + 1) + ((toZ b).pos + (toZ c).neg) =
+            ((toZ a).pos + (toZ c).neg + 1) + ((toZ b).pos + (toZ b).neg) := by
+    rw [Nat.succ_add, Nat.succ_add]
+    apply congrArg Nat.succ
+    rw [nat_add_four_swap (toZ a).pos (toZ b).neg (toZ b).pos (toZ c).neg]
+    rw [Nat.add_assoc (toZ a).pos (toZ b).pos _, Nat.add_comm (toZ b).neg (toZ c).neg]
+    rw [← Nat.add_assoc (toZ a).pos (toZ b).pos _, nat_add_four_swap (toZ a).pos (toZ b).pos _ _]
+  have hr : ((toZ b).pos + (toZ a).neg) + ((toZ c).pos + (toZ b).neg) =
+            ((toZ c).pos + (toZ a).neg) + ((toZ b).pos + (toZ b).neg) := by
+    rw [nat_add_four_swap (toZ b).pos (toZ a).neg (toZ c).pos (toZ b).neg]
+    rw [Nat.add_comm (toZ b).pos (toZ c).pos, nat_add_four_swap (toZ c).pos (toZ b).pos _ _]
+  rw [hl, hr] at hsum
+  exact nat_le_of_add_le_add_right hsum
+
+theorem iLt_trans {a b c : Int} (h1 : iLt a b) (h2 : iLt b c) : iLt a c :=
+  iLt_of_iLt_of_iLe h1 (nat_le_of_succ_le h2)
+
+theorem iLe_of_iLt {a b : Int} (h : iLt a b) : iLe a b := nat_le_of_succ_le h
+
+theorem iLe_zero_nonneg : ∀ {a : Int}, iLe 0 a → ∃ n : Nat, a = Int.ofNat n
+  | Int.ofNat n, _ => ⟨n, rfl⟩
+  | Int.negSucc n, h => by
+    unfold iLe toZ at h
+    rw [Nat.zero_add, Nat.add_zero] at h
+    exact False.elim (nat_not_succ_le_zero n h)
+
+theorem iLt_zero_pos : ∀ {a : Int}, iLt 0 a → ∃ n : Nat, a = Int.ofNat (n + 1)
+  | Int.ofNat 0, h => by
+    change 0 + 0 < 0 + 0 at h
+    exact False.elim (nat_not_succ_le_zero 0 h)
+  | Int.ofNat (n + 1), _ => ⟨n, rfl⟩
+  | Int.negSucc n, h => by
+    change 0 + (n + 1) < 0 + 0 at h
+    rw [Nat.zero_add] at h
+    exact False.elim (nat_not_succ_le_zero (n + 1) h)
+
+theorem iLe_add_nonneg {a b : Int} (ha : iLe 0 a) (hb : iLe 0 b) : iLe 0 (a + b) := by
+  cases iLe_zero_nonneg ha with
+  | intro m hm =>
+    cases iLe_zero_nonneg hb with
+    | intro n hn =>
+      rw [hm, hn]
+      change 0 + 0 ≤ (m + n) + 0
+      exact nat_zero_le _
+
+theorem iLt_add_of_nonneg_of_pos {a b : Int} (ha : iLe 0 a) (hb : iLt 0 b) : iLt 0 (a + b) := by
+  cases iLe_zero_nonneg ha with
+  | intro m hm =>
+    cases iLt_zero_pos hb with
+    | intro n hn =>
+      rw [hm, hn]
+      change 0 < (m + (n + 1)) + 0
+      rw [Nat.add_zero]
+      exact nat_succ_le_succ (nat_zero_le (m + n))
+
+theorem iLt_add_of_pos_of_nonneg {a b : Int} (ha : iLt 0 a) (hb : iLe 0 b) : iLt 0 (a + b) := by
+  rw [int_add_comm]
+  exact iLt_add_of_nonneg_of_pos hb ha
+
+theorem iLe_sq_nonneg : ∀ (a : Int), iLe 0 (a * a)
+  | Int.ofNat n => by
+    change 0 ≤ n * n + 0
+    exact nat_zero_le _
+  | Int.negSucc n => by
+    change 0 ≤ (n + 1) * (n + 1) + 0
+    exact nat_zero_le _
+
+theorem iLt_sq_pos_of_ne_zero : ∀ {a : Int}, a ≠ 0 → iLt 0 (a * a)
+  | Int.ofNat 0, h => False.elim (h rfl)
+  | Int.ofNat (n + 1), _ => by
+    change 0 < (n + 1) * (n + 1) + 0
+    rw [Nat.add_zero, Nat.mul_succ]
+    exact nat_succ_le_succ (nat_zero_le _)
+  | Int.negSucc n, _ => by
+    change 0 < (n + 1) * (n + 1) + 0
+    rw [Nat.add_zero, Nat.mul_succ]
+    exact nat_succ_le_succ (nat_zero_le _)
+
+theorem iLt_mul_pos {a b : Int} (ha : iLt 0 a) (hb : iLt 0 b) : iLt 0 (a * b) := by
+  cases iLt_zero_pos ha with
+  | intro m hm =>
+    cases iLt_zero_pos hb with
+    | intro n hn =>
+      rw [hm, hn]
+      change 0 < (m + 1) * (n + 1) + 0
+      rw [Nat.add_zero, Nat.mul_succ]
+      exact nat_succ_le_succ (nat_zero_le _)
+
+theorem iLt_mul_pos_right {a b : Int} (hab : iLt a b) (k : Nat) :
+    iLt (a * Int.ofNat (k + 1)) (b * Int.ofNat (k + 1)) := by
+  unfold iLt at hab ⊢
+  have hm := nat_mul_lt_mul_of_pos_right hab (nat_succ_le_succ (nat_zero_le k))
+  cases a with
+  | ofNat ma =>
+    cases b with
+    | ofNat mb =>
+      unfold toZ at hm ⊢
+      rw [Nat.add_zero, Nat.add_zero] at hm ⊢
+      exact hm
+    | negSucc mb =>
+      change (ma + (mb + 1)) * (k + 1) < (0 + 0) * (k + 1) at hm
+      rw [Nat.zero_mul] at hm
+      exact False.elim (nat_not_succ_le_zero _ hm)
+  | negSucc ma =>
+    cases b with
+    | ofNat mb =>
+      change 0 + 0 < mb * (k + 1) + ((ma + 1) * (k + 1))
+      rw [Nat.add_succ]
+      exact nat_succ_le_succ (nat_zero_le _)
+    | negSucc mb =>
+      change 0 + ((mb + 1) * (k + 1)) < 0 + ((ma + 1) * (k + 1))
+      unfold toZ at hm
+      rw [Nat.zero_add, Nat.zero_add] at hm ⊢
+      exact hm
+
+theorem iLe_antisymm {a b : Int} (hab : iLe a b) (hba : iLe b a) : a = b := by
+  have hba' : (toZ b).pos + (toZ a).neg ≤ (toZ a).pos + (toZ b).neg := hba
+  exact int_eq_of_toZ_zEq (nat_le_antisymm hab hba')
+
+theorem iLt_trichotomy (x y : Int) : iLt x y ∨ x = y ∨ iLt y x := by
+  have hntri : ∀ (u v : Nat), u < v ∨ u = v ∨ v < u := by
+    intro u
+    induction u with
+    | zero =>
+      intro v
+      cases v with
+      | zero => exact Or.inr (Or.inl rfl)
+      | succ v' => exact Or.inl (nat_succ_le_succ (nat_zero_le v'))
+    | succ u' ih =>
+      intro v
+      cases v with
+      | zero => exact Or.inr (Or.inr (nat_succ_le_succ (nat_zero_le u')))
+      | succ v' =>
+        cases ih v' with
+        | inl h1 => exact Or.inl (nat_succ_le_succ h1)
+        | inr h2 =>
+          cases h2 with
+          | inl he => exact Or.inr (Or.inl (congrArg Nat.succ he))
+          | inr h3 => exact Or.inr (Or.inr (nat_succ_le_succ h3))
+  cases hntri ((toZ x).pos + (toZ y).neg) ((toZ y).pos + (toZ x).neg) with
+  | inl h1 => exact Or.inl h1
+  | inr h2 =>
+    cases h2 with
+    | inl he => exact Or.inr (Or.inl (int_eq_of_toZ_zEq he))
+    | inr h3 => exact Or.inr (Or.inr h3)
+
+theorem iLe_total (x y : Int) : iLe x y ∨ iLe y x := by
+  cases iLt_trichotomy x y with
+  | inl h1 => exact Or.inl (iLe_of_iLt h1)
+  | inr h2 =>
+    cases h2 with
+    | inl he =>
+      rw [he]
+      exact Or.inl (iLe_refl y)
+    | inr h3 => exact Or.inr (iLe_of_iLt h3)
+
+theorem iLt_mul_pos_left {a b c : Int} (hc : iLt 0 c) (hab : iLt a b) : iLt (c * a) (c * b) := by
+  cases iLt_zero_pos hc with
+  | intro k hk =>
+    rw [hk, int_mul_comm (Int.ofNat (k + 1)) a, int_mul_comm (Int.ofNat (k + 1)) b]
+    exact iLt_mul_pos_right hab k
+
+theorem iLt_of_mul_pos_right {a b : Int} {k : Nat}
+    (h : iLt (a * Int.ofNat (k + 1)) (b * Int.ofNat (k + 1))) : iLt a b := by
+  cases iLt_trichotomy a b with
+  | inl hab => exact hab
+  | inr hrest =>
+    cases hrest with
+    | inl heq =>
+      rw [heq] at h
+      exact False.elim (iLt_irrefl _ h)
+    | inr hba =>
+      have hm := iLt_mul_pos_right hba k
+      exact False.elim (iLt_irrefl _ (iLt_trans h hm))
+
+def intEqBool : Int → Int → Bool
+  | Int.ofNat m, Int.ofNat n => Nat.beq m n
+  | Int.ofNat _, Int.negSucc _ => false
+  | Int.negSucc _, Int.ofNat _ => false
+  | Int.negSucc m, Int.negSucc n => Nat.beq m n
+
+theorem int_eq_of_intEqBool {a b : Int} (h : intEqBool a b = true) : a = b := by
+  cases a with
+  | ofNat m =>
+    cases b with
+    | ofNat n => exact congrArg Int.ofNat (Nat.eq_of_beq_eq_true h)
+    | negSucc _ => exact Bool.noConfusion h
+  | negSucc m =>
+    cases b with
+    | ofNat _ => exact Bool.noConfusion h
+    | negSucc n => exact congrArg Int.negSucc (Nat.eq_of_beq_eq_true h)
+
+theorem intEqBool_refl : ∀ (a : Int), intEqBool a a = true
+  | Int.ofNat m => nat_beq_refl m
+  | Int.negSucc m => nat_beq_refl m
+
+theorem int_ne_of_intEqBool_false {a b : Int} (h : intEqBool a b = false) (heq : a = b) : False := by
+  rw [heq, intEqBool_refl b] at h
+  exact Bool.noConfusion h
+
+def iLtBool (a b : Int) : Bool :=
+  leBool ((toZ a).pos + (toZ b).neg + 1) ((toZ b).pos + (toZ a).neg)
+
+theorem iLt_of_iLtBool {a b : Int} (h : iLtBool a b = true) : iLt a b :=
+  le_of_leBool_eq_true _ _ h
+
+theorem iLtBool_eq_true_of_iLt {a b : Int} (h : iLt a b) : iLtBool a b = true :=
+  leBool_eq_true_of_le _ _ h
+
+theorem iLtBool_eq_false_of_iLe {a b : Int} (h : iLe b a) : iLtBool a b = false :=
+  leBool_eq_false_of_lt _ _ (nat_succ_le_succ h)
+
+/-! ## Section 3: Exact Rationals `RatQ` (`num / (denPred + 1)`) -/
+
+/-- Exact rational number representing `num / (denPred + 1)` with strictly positive denominator. -/
+structure RatQ where
+  num : Int
+  denPred : Nat
+
+def qDen (x : RatQ) : Nat := x.denPred + 1
+def qDenInt (x : RatQ) : Int := Int.ofNat (qDen x)
+
+def qOfInt (z : Int) : RatQ := ⟨z, 0⟩
+def qZero : RatQ := ⟨0, 0⟩
+def qOne : RatQ := ⟨1, 0⟩
+
+/-- Helper constructor `frac n d` for `d >= 1` representing `n / d`. -/
+def frac (n : Int) (d : Nat) : RatQ := ⟨n, d - 1⟩
+
+def mulDenPred (a b : Nat) : Nat := a * b + a + b
+
+theorem qDen_mulDenPred (a b : Nat) :
+    mulDenPred a b + 1 = (a + 1) * (b + 1) := by
+  unfold mulDenPred
+  rw [Nat.mul_succ (a + 1) b, nat_add_mul a 1 b, Nat.one_mul]
+  rw [Nat.add_assoc (a * b) b (a + 1), ← Nat.add_assoc b a 1, Nat.add_comm b a]
+  rw [Nat.add_assoc a b 1, ← Nat.add_assoc (a * b) a (b + 1), Nat.add_assoc (a * b + a) b 1]
+
+def qAdd (x y : RatQ) : RatQ :=
+  ⟨x.num * qDenInt y + y.num * qDenInt x, mulDenPred x.denPred y.denPred⟩
+
+def qNeg (x : RatQ) : RatQ := ⟨-x.num, x.denPred⟩
+
+def qSub (x y : RatQ) : RatQ :=
+  ⟨x.num * qDenInt y - y.num * qDenInt x, mulDenPred x.denPred y.denPred⟩
+
+def qMul (x y : RatQ) : RatQ :=
+  ⟨x.num * y.num, mulDenPred x.denPred y.denPred⟩
+
+def qInv (x : RatQ) : RatQ :=
+  match x.num with
+  | Int.ofNat 0 => qZero
+  | Int.ofNat (m + 1) => ⟨qDenInt x, m⟩
+  | Int.negSucc m => ⟨-(qDenInt x), m⟩
+
+theorem qDen_qAdd (x y : RatQ) : qDen (qAdd x y) = qDen x * qDen y :=
+  qDen_mulDenPred x.denPred y.denPred
+
+theorem qDen_qSub (x y : RatQ) : qDen (qSub x y) = qDen x * qDen y :=
+  qDen_mulDenPred x.denPred y.denPred
+
+theorem qDen_qMul (x y : RatQ) : qDen (qMul x y) = qDen x * qDen y :=
+  qDen_mulDenPred x.denPred y.denPred
+
+theorem qDenInt_ne_zero (x : RatQ) : qDenInt x ≠ 0 := by
+  intro h
+  have hn : x.denPred + 1 = 0 := Int.ofNat.inj h
+  exact Nat.noConfusion hn
+
+theorem qDenInt_qAdd (x y : RatQ) : qDenInt (qAdd x y) = qDenInt x * qDenInt y := by
+  unfold qDenInt
+  rw [qDen_qAdd, int_ofNat_mul]
+
+theorem qDenInt_qSub (x y : RatQ) : qDenInt (qSub x y) = qDenInt x * qDenInt y := by
+  unfold qDenInt
+  rw [qDen_qSub, int_ofNat_mul]
+
+theorem qDenInt_qMul (x y : RatQ) : qDenInt (qMul x y) = qDenInt x * qDenInt y := by
+  unfold qDenInt
+  rw [qDen_qMul, int_ofNat_mul]
+
+/-- Exact rational equality `x.num * y.den = y.num * x.den`. -/
+def qEq (x y : RatQ) : Prop := x.num * qDenInt y = y.num * qDenInt x
+
+def qLe (x y : RatQ) : Prop := iLe (x.num * qDenInt y) (y.num * qDenInt x)
+def qLt (x y : RatQ) : Prop := iLt (x.num * qDenInt y) (y.num * qDenInt x)
+
+def qEqBool (x y : RatQ) : Bool := intEqBool (x.num * qDenInt y) (y.num * qDenInt x)
+def qLtBool (x y : RatQ) : Bool := iLtBool (x.num * qDenInt y) (y.num * qDenInt x)
+
+theorem qEq_of_qEqBool {x y : RatQ} (h : qEqBool x y = true) : qEq x y :=
+  int_eq_of_intEqBool h
+
+theorem qLt_of_qLtBool {x y : RatQ} (h : qLtBool x y = true) : qLt x y :=
+  iLt_of_iLtBool h
+
+theorem qEq_refl (x : RatQ) : qEq x x := rfl
+
+theorem qEq_symm {x y : RatQ} (h : qEq x y) : qEq y x := Eq.symm h
+
+theorem qEq_trans {x y z : RatQ} (h1 : qEq x y) (h2 : qEq y z) : qEq x z := by
+  unfold qEq at h1 h2 ⊢
+  apply int_mul_right_cancel (qDenInt_ne_zero y)
+  have hl : (x.num * qDenInt z) * qDenInt y = (x.num * qDenInt y) * qDenInt z := by
+    rw [int_mul_assoc, int_mul_comm (qDenInt z) (qDenInt y), ← int_mul_assoc]
+  have hm : (y.num * qDenInt x) * qDenInt z = (y.num * qDenInt z) * qDenInt x := by
+    rw [int_mul_assoc, int_mul_comm (qDenInt x) (qDenInt z), ← int_mul_assoc]
+  have hr : (z.num * qDenInt y) * qDenInt x = (z.num * qDenInt x) * qDenInt y := by
+    rw [int_mul_assoc, int_mul_comm (qDenInt y) (qDenInt x), ← int_mul_assoc]
+  rw [hl, h1, hm, h2, hr]
+
+theorem qEq_zero_iff (x : RatQ) : qEq x qZero ↔ x.num = 0 := by
+  constructor
+  · intro h
+    unfold qEq qZero qDenInt qDen at h
+    change x.num * 1 = 0 * Int.ofNat (x.denPred + 1) at h
+    rw [int_mul_one, int_zero_mul] at h
+    exact h
+  · intro h
+    unfold qEq qZero qDenInt qDen
+    change x.num * 1 = 0 * Int.ofNat (x.denPred + 1)
+    rw [h, int_zero_mul, int_zero_mul]
+
+theorem int_mul_four_swap (a b c d : Int) : (a * b) * (c * d) = (a * c) * (b * d) := by
+  rw [int_mul_assoc a b (c * d), ← int_mul_assoc b c d, int_mul_comm b c]
+  rw [int_mul_assoc c b d, ← int_mul_assoc a c (b * d)]
+
+theorem qEq_add {x1 x2 y1 y2 : RatQ} (hx : qEq x1 x2) (hy : qEq y1 y2) :
+    qEq (qAdd x1 y1) (qAdd x2 y2) := by
+  unfold qEq at hx hy ⊢
+  change (x1.num * qDenInt y1 + y1.num * qDenInt x1) * qDenInt (qAdd x2 y2) =
+         (x2.num * qDenInt y2 + y2.num * qDenInt x2) * qDenInt (qAdd x1 y1)
+  rw [qDenInt_qAdd x2 y2, qDenInt_qAdd x1 y1]
+  rw [int_add_mul, int_add_mul]
+  rw [int_mul_four_swap x1.num (qDenInt y1) (qDenInt x2) (qDenInt y2)]
+  rw [int_mul_four_swap x2.num (qDenInt y2) (qDenInt x1) (qDenInt y1)]
+  rw [hx, int_mul_comm (qDenInt y1) (qDenInt y2)]
+  have hy' : (y1.num * qDenInt x1) * (qDenInt x2 * qDenInt y2) =
+             (y2.num * qDenInt x2) * (qDenInt x1 * qDenInt y1) := by
+    rw [int_mul_comm (qDenInt x2) (qDenInt y2), int_mul_comm (qDenInt x1) (qDenInt y1)]
+    rw [int_mul_four_swap y1.num (qDenInt x1) (qDenInt y2) (qDenInt x2)]
+    rw [int_mul_four_swap y2.num (qDenInt x2) (qDenInt y1) (qDenInt x1)]
+    rw [hy, int_mul_comm (qDenInt x1) (qDenInt x2)]
+  rw [hy']
+
+theorem qEq_neg {x y : RatQ} (h : qEq x y) : qEq (qNeg x) (qNeg y) := by
+  unfold qEq at h ⊢
+  change (-x.num) * qDenInt y = (-y.num) * qDenInt x
+  rw [int_neg_mul, int_neg_mul, h]
+
+theorem qSub_eq_add_neg (x y : RatQ) : qEq (qSub x y) (qAdd x (qNeg y)) := by
+  unfold qEq qSub qAdd qNeg
+  change (x.num * qDenInt y - y.num * qDenInt x) * qDenInt (qAdd x ⟨-y.num, y.denPred⟩) =
+         (x.num * qDenInt ⟨-y.num, y.denPred⟩ + (-y.num) * qDenInt x) * qDenInt (qSub x y)
+  have hd : qDenInt ⟨-y.num, y.denPred⟩ = qDenInt y := rfl
+  have hd2 : qDenInt (qAdd x ⟨-y.num, y.denPred⟩) = qDenInt (qSub x y) := rfl
+  rw [hd, hd2, int_neg_mul, int_sub_eq_add_neg]
+
+theorem qEq_sub {x1 x2 y1 y2 : RatQ} (hx : qEq x1 x2) (hy : qEq y1 y2) :
+    qEq (qSub x1 y1) (qSub x2 y2) := by
+  exact qEq_trans (qSub_eq_add_neg x1 y1)
+    (qEq_trans (qEq_add hx (qEq_neg hy)) (qEq_symm (qSub_eq_add_neg x2 y2)))
+
+theorem qEq_mul {x1 x2 y1 y2 : RatQ} (hx : qEq x1 x2) (hy : qEq y1 y2) :
+    qEq (qMul x1 y1) (qMul x2 y2) := by
+  unfold qEq at hx hy ⊢
+  change (x1.num * y1.num) * qDenInt (qMul x2 y2) = (x2.num * y2.num) * qDenInt (qMul x1 y1)
+  rw [qDenInt_qMul x2 y2, qDenInt_qMul x1 y1]
+  rw [int_mul_four_swap x1.num y1.num (qDenInt x2) (qDenInt y2)]
+  rw [int_mul_four_swap x2.num y2.num (qDenInt x1) (qDenInt y1)]
+  rw [hx, hy]
+
+theorem qAdd_comm (x y : RatQ) : qEq (qAdd x y) (qAdd y x) := by
+  unfold qEq
+  change (x.num * qDenInt y + y.num * qDenInt x) * qDenInt (qAdd y x) =
+         (y.num * qDenInt x + x.num * qDenInt y) * qDenInt (qAdd x y)
+  rw [qDenInt_qAdd y x, qDenInt_qAdd x y]
+  rw [int_add_comm (x.num * qDenInt y) (y.num * qDenInt x), int_mul_comm (qDenInt y) (qDenInt x)]
+
+theorem qAdd_assoc (x y z : RatQ) : qEq (qAdd (qAdd x y) z) (qAdd x (qAdd y z)) := by
+  unfold qEq
+  change ((x.num * qDenInt y + y.num * qDenInt x) * qDenInt z + z.num * qDenInt (qAdd x y)) *
+           qDenInt (qAdd x (qAdd y z)) =
+         (x.num * qDenInt (qAdd y z) + (y.num * qDenInt z + z.num * qDenInt y) * qDenInt x) *
+           qDenInt (qAdd (qAdd x y) z)
+  rw [qDenInt_qAdd x y, qDenInt_qAdd y z]
+  have hd : qDenInt (qAdd x (qAdd y z)) = qDenInt (qAdd (qAdd x y) z) := by
+    rw [qDenInt_qAdd, qDenInt_qAdd, qDenInt_qAdd, qDenInt_qAdd, int_mul_assoc]
+  rw [hd]
+  apply congrArg (fun u => u * qDenInt (qAdd (qAdd x y) z))
+  rw [int_add_mul, int_add_mul, int_add_assoc]
+  rw [int_mul_assoc x.num (qDenInt y) (qDenInt z)]
+  have hm1 : (y.num * qDenInt x) * qDenInt z = (y.num * qDenInt z) * qDenInt x := by
+    rw [int_mul_assoc, int_mul_comm (qDenInt x) (qDenInt z), ← int_mul_assoc]
+  have hm2 : z.num * (qDenInt x * qDenInt y) = (z.num * qDenInt y) * qDenInt x := by
+    rw [int_mul_comm (qDenInt x) (qDenInt y), ← int_mul_assoc]
+  rw [hm1, hm2]
+
+theorem qAdd_zero (x : RatQ) : qEq (qAdd x qZero) x := by
+  unfold qEq
+  change (x.num * 1 + 0 * qDenInt x) * qDenInt x = x.num * qDenInt (qAdd x qZero)
+  rw [qDenInt_qAdd, int_mul_one, int_zero_mul, int_add_zero]
+  change x.num * qDenInt x = x.num * (qDenInt x * 1)
+  rw [int_mul_one]
+
+theorem qZero_add (x : RatQ) : qEq (qAdd qZero x) x :=
+  qEq_trans (qAdd_comm qZero x) (qAdd_zero x)
+
+theorem qSub_self (x : RatQ) : qEq (qSub x x) qZero := by
+  unfold qEq
+  change (x.num * qDenInt x - x.num * qDenInt x) * 1 = 0 * qDenInt (qSub x x)
+  rw [int_sub_self, int_zero_mul, int_zero_mul]
+
+theorem qSub_zero (x : RatQ) : qEq (qSub x qZero) x :=
+  qEq_trans (qSub_eq_add_neg x qZero) (qAdd_zero x)
+
+theorem qMul_comm (x y : RatQ) : qEq (qMul x y) (qMul y x) := by
+  unfold qEq
+  change (x.num * y.num) * qDenInt (qMul y x) = (y.num * x.num) * qDenInt (qMul x y)
+  rw [qDenInt_qMul y x, qDenInt_qMul x y, int_mul_comm x.num y.num, int_mul_comm (qDenInt y) (qDenInt x)]
+
+theorem qMul_assoc (x y z : RatQ) : qEq (qMul (qMul x y) z) (qMul x (qMul y z)) := by
+  unfold qEq
+  change ((x.num * y.num) * z.num) * qDenInt (qMul x (qMul y z)) =
+         (x.num * (y.num * z.num)) * qDenInt (qMul (qMul x y) z)
+  rw [qDenInt_qMul, qDenInt_qMul, qDenInt_qMul, qDenInt_qMul]
+  rw [int_mul_assoc x.num y.num z.num, int_mul_assoc (qDenInt x) (qDenInt y) (qDenInt z)]
+
+theorem qMul_one (x : RatQ) : qEq (qMul x qOne) x := by
+  unfold qEq
+  change (x.num * 1) * qDenInt x = x.num * qDenInt (qMul x qOne)
+  rw [qDenInt_qMul]
+  change (x.num * 1) * qDenInt x = x.num * (qDenInt x * 1)
+  rw [int_mul_one, int_mul_one]
+
+theorem qOne_mul (x : RatQ) : qEq (qMul qOne x) x :=
+  qEq_trans (qMul_comm qOne x) (qMul_one x)
+
+theorem qMul_zero (x : RatQ) : qEq (qMul x qZero) qZero := by
+  unfold qEq
+  change (x.num * 0) * 1 = 0 * qDenInt (qMul x qZero)
+  rw [int_mul_zero, int_zero_mul, int_zero_mul]
+
+theorem qZero_mul (x : RatQ) : qEq (qMul qZero x) qZero :=
+  qEq_trans (qMul_comm qZero x) (qMul_zero x)
+
+theorem qMul_add (x y z : RatQ) : qEq (qMul x (qAdd y z)) (qAdd (qMul x y) (qMul x z)) := by
+  unfold qEq
+  change (x.num * (y.num * qDenInt z + z.num * qDenInt y)) * qDenInt (qAdd (qMul x y) (qMul x z)) =
+         ((x.num * y.num) * qDenInt (qMul x z) + (x.num * z.num) * qDenInt (qMul x y)) *
+           qDenInt (qMul x (qAdd y z))
+  rw [qDenInt_qAdd, qDenInt_qMul, qDenInt_qMul, qDenInt_qMul, qDenInt_qAdd]
+  rw [int_mul_add x.num _ _, int_add_mul, int_add_mul]
+  have h1 : (x.num * (y.num * qDenInt z)) * ((qDenInt x * qDenInt y) * (qDenInt x * qDenInt z)) =
+            ((x.num * y.num) * (qDenInt x * qDenInt z)) * (qDenInt x * (qDenInt y * qDenInt z)) := by
+    rw [← int_mul_assoc x.num y.num (qDenInt z)]
+    rw [int_mul_assoc (x.num * y.num) (qDenInt z) _, int_mul_assoc (x.num * y.num) (qDenInt x * qDenInt z) _]
+    apply congrArg (fun u => (x.num * y.num) * u)
+    rw [int_mul_comm (qDenInt z) ((qDenInt x * qDenInt y) * (qDenInt x * qDenInt z))]
+    rw [int_mul_assoc (qDenInt x * qDenInt y) (qDenInt x * qDenInt z) (qDenInt z)]
+    rw [int_mul_comm (qDenInt x * qDenInt y) ((qDenInt x * qDenInt z) * qDenInt z)]
+    rw [int_mul_assoc (qDenInt x * qDenInt z) (qDenInt z) (qDenInt x * qDenInt y)]
+    apply congrArg (fun u => (qDenInt x * qDenInt z) * u)
+    rw [int_mul_comm (qDenInt z) (qDenInt x * qDenInt y), int_mul_assoc]
+  have h2 : (x.num * (z.num * qDenInt y)) * ((qDenInt x * qDenInt y) * (qDenInt x * qDenInt z)) =
+            ((x.num * z.num) * (qDenInt x * qDenInt y)) * (qDenInt x * (qDenInt y * qDenInt z)) := by
+    rw [← int_mul_assoc x.num z.num (qDenInt y)]
+    rw [int_mul_assoc (x.num * z.num) (qDenInt y) _, int_mul_assoc (x.num * z.num) (qDenInt x * qDenInt y) _]
+    apply congrArg (fun u => (x.num * z.num) * u)
+    rw [← int_mul_assoc (qDenInt y) (qDenInt x * qDenInt y) (qDenInt x * qDenInt z)]
+    rw [int_mul_comm (qDenInt y) (qDenInt x * qDenInt y), int_mul_assoc (qDenInt x * qDenInt y) (qDenInt y) _]
+    apply congrArg (fun u => (qDenInt x * qDenInt y) * u)
+    rw [← int_mul_assoc (qDenInt y) (qDenInt x) (qDenInt z)]
+    rw [int_mul_comm (qDenInt y) (qDenInt x), int_mul_assoc]
+  rw [h1, h2]
+
+theorem qAdd_mul (x y z : RatQ) : qEq (qMul (qAdd x y) z) (qAdd (qMul x z) (qMul y z)) := by
+  exact qEq_trans (qMul_comm (qAdd x y) z)
+    (qEq_trans (qMul_add z x y) (qEq_add (qMul_comm z x) (qMul_comm z y)))
+
+theorem qMul_sub (x y z : RatQ) : qEq (qMul x (qSub y z)) (qSub (qMul x y) (qMul x z)) := by
+  have hneg : qEq (qMul x (qNeg z)) (qNeg (qMul x z)) := by
+    unfold qEq qNeg
+    change (x.num * (-z.num)) * qDenInt (qMul x z) = (-(x.num * z.num)) * qDenInt (qMul x ⟨-z.num, z.denPred⟩)
+    have hd : qDenInt (qMul x ⟨-z.num, z.denPred⟩) = qDenInt (qMul x z) := rfl
+    rw [hd, int_mul_neg]
+  exact qEq_trans (qEq_mul (qEq_refl x) (qSub_eq_add_neg y z))
+    (qEq_trans (qMul_add x y (qNeg z))
+      (qEq_trans (qEq_add (qEq_refl _) hneg) (qEq_symm (qSub_eq_add_neg _ _))))
+
+theorem qSub_mul (x y z : RatQ) : qEq (qMul (qSub x y) z) (qSub (qMul x z) (qMul y z)) :=
+  qEq_trans (qMul_comm (qSub x y) z)
+    (qEq_trans (qMul_sub z x y) (qEq_sub (qMul_comm z x) (qMul_comm z y)))
+
+theorem qMul_inv_cancel {x : RatQ} (hx : x.num ≠ 0) : qEq (qMul x (qInv x)) qOne := by
+  unfold qInv
+  cases hn : x.num with
+  | ofNat m =>
+    cases m with
+    | zero => exact False.elim (hx hn)
+    | succ m' =>
+      change (x.num * qDenInt x) * 1 = 1 * qDenInt (qMul x ⟨qDenInt x, m'⟩)
+      rw [hn, qDenInt_qMul, int_mul_one, int_one_mul]
+      change Int.ofNat (m' + 1) * qDenInt x = qDenInt x * Int.ofNat (m' + 1)
+      exact int_mul_comm _ _
+  | negSucc m =>
+    change (x.num * (-(qDenInt x))) * 1 = 1 * qDenInt (qMul x ⟨-(qDenInt x), m⟩)
+    rw [hn, qDenInt_qMul, int_mul_one, int_one_mul, int_mul_neg]
+    have hns : Int.negSucc m = -(Int.ofNat (m + 1)) := rfl
+    rw [hns, int_neg_mul, int_neg_neg]
+    change Int.ofNat (m + 1) * qDenInt x = qDenInt x * Int.ofNat (m + 1)
+    exact int_mul_comm _ _
+
+theorem qInv_mul_cancel {x : RatQ} (hx : x.num ≠ 0) : qEq (qMul (qInv x) x) qOne :=
+  qEq_trans (qMul_comm (qInv x) x) (qMul_inv_cancel hx)
+
+/-! ### Order & Positivity on `RatQ` -/
+
+theorem qLt_congr {x1 x2 y1 y2 : RatQ} (hx : qEq x1 x2) (hy : qEq y1 y2) (h : qLt x1 y1) :
+    qLt x2 y2 := by
+  unfold qLt at h ⊢
+  unfold qEq at hx hy
+  apply iLt_of_mul_pos_right (k := mulDenPred x1.denPred y1.denPred)
+  have hd : Int.ofNat (mulDenPred x1.denPred y1.denPred + 1) = qDenInt x1 * qDenInt y1 := by
+    rw [qDen_mulDenPred, int_ofNat_mul]
+    rfl
+  rw [hd]
+  have hl : (x2.num * qDenInt y2) * (qDenInt x1 * qDenInt y1) =
+            (x1.num * qDenInt y1) * (qDenInt x2 * qDenInt y2) := by
+    rw [int_mul_four_swap x2.num (qDenInt y2) (qDenInt x1) (qDenInt y1)]
+    rw [← hx, int_mul_comm (qDenInt y2) (qDenInt y1)]
+    exact int_mul_four_swap x1.num (qDenInt x2) (qDenInt y1) (qDenInt y2)
+  have hr : (y2.num * qDenInt x2) * (qDenInt x1 * qDenInt y1) =
+            (y1.num * qDenInt x1) * (qDenInt x2 * qDenInt y2) := by
+    rw [int_mul_comm (qDenInt x1) (qDenInt y1)]
+    rw [int_mul_four_swap y2.num (qDenInt x2) (qDenInt y1) (qDenInt x1)]
+    rw [← hy, int_mul_comm (qDenInt x2) (qDenInt x1)]
+    rw [int_mul_four_swap y1.num (qDenInt y2) (qDenInt x1) (qDenInt x2)]
+    rw [int_mul_comm (qDenInt y2) (qDenInt x2)]
+  rw [hl, hr]
+  have hd2 : qDenInt x2 * qDenInt y2 = Int.ofNat (mulDenPred x2.denPred y2.denPred + 1) := by
+    rw [qDen_mulDenPred, int_ofNat_mul]
+    rfl
+  rw [hd2]
+  exact iLt_mul_pos_right h (mulDenPred x2.denPred y2.denPred)
+
+theorem qLe_zero_iff (x : RatQ) : qLe qZero x ↔ iLe 0 x.num := by
+  unfold qLe qZero qDenInt qDen
+  change iLe (0 * Int.ofNat (x.denPred + 1)) (x.num * 1) ↔ iLe 0 x.num
+  rw [int_zero_mul, int_mul_one]
+
+theorem qLt_zero_iff (x : RatQ) : qLt qZero x ↔ iLt 0 x.num := by
+  unfold qLt qZero qDenInt qDen
+  change iLt (0 * Int.ofNat (x.denPred + 1)) (x.num * 1) ↔ iLt 0 x.num
+  rw [int_zero_mul, int_mul_one]
+
+theorem qSq_nonneg (x : RatQ) : qLe qZero (qMul x x) :=
+  (qLe_zero_iff (qMul x x)).mpr (iLe_sq_nonneg x.num)
+
+theorem qSq_pos_of_ne_zero {x : RatQ} (hx : ¬ qEq x qZero) : qLt qZero (qMul x x) := by
+  apply (qLt_zero_iff (qMul x x)).mpr
+  apply iLt_sq_pos_of_ne_zero
+  intro hnum
+  exact hx ((qEq_zero_iff x).mpr hnum)
+
+theorem qLe_add_nonneg {x y : RatQ} (hx : qLe qZero x) (hy : qLe qZero y) :
+    qLe qZero (qAdd x y) := by
+  have hx0 : iLe 0 x.num := (qLe_zero_iff x).mp hx
+  have hy0 : iLe 0 y.num := (qLe_zero_iff y).mp hy
+  apply (qLe_zero_iff (qAdd x y)).mpr
+  change iLe 0 (x.num * qDenInt y + y.num * qDenInt x)
+  have hx' : iLe 0 (x.num * qDenInt y) := by
+    cases iLe_zero_nonneg hx0 with
+    | intro m hm =>
+      rw [hm]
+      change 0 ≤ m * qDen y + 0
+      exact nat_zero_le _
+  have hy' : iLe 0 (y.num * qDenInt x) := by
+    cases iLe_zero_nonneg hy0 with
+    | intro m hm =>
+      rw [hm]
+      change 0 ≤ m * qDen x + 0
+      exact nat_zero_le _
+  exact iLe_add_nonneg hx' hy'
+
+theorem qLt_add_of_nonneg_of_pos {x y : RatQ} (hx : qLe qZero x) (hy : qLt qZero y) :
+    qLt qZero (qAdd x y) := by
+  have hx0 : iLe 0 x.num := (qLe_zero_iff x).mp hx
+  have hy0 : iLt 0 y.num := (qLt_zero_iff y).mp hy
+  apply (qLt_zero_iff (qAdd x y)).mpr
+  change iLt 0 (x.num * qDenInt y + y.num * qDenInt x)
+  have hx' : iLe 0 (x.num * qDenInt y) := by
+    cases iLe_zero_nonneg hx0 with
+    | intro m hm =>
+      rw [hm]
+      change 0 ≤ m * qDen y + 0
+      exact nat_zero_le _
+  have hy' : iLt 0 (y.num * qDenInt x) :=
+    iLt_mul_pos hy0 (by
+      change 0 < (x.denPred + 1) + 0
+      rw [Nat.add_zero]
+      exact nat_succ_le_succ (nat_zero_le _))
+  exact iLt_add_of_nonneg_of_pos hx' hy'
+
+theorem qLt_add_of_pos_of_nonneg {x y : RatQ} (hx : qLt qZero x) (hy : qLe qZero y) :
+    qLt qZero (qAdd x y) :=
+  qLt_congr (qEq_refl qZero) (qAdd_comm y x) (qLt_add_of_nonneg_of_pos hy hx)
+
+theorem qLt_mul_pos {x y : RatQ} (hx : qLt qZero x) (hy : qLt qZero y) :
+    qLt qZero (qMul x y) :=
+  (qLt_zero_iff (qMul x y)).mpr (iLt_mul_pos ((qLt_zero_iff x).mp hx) ((qLt_zero_iff y).mp hy))
+
+theorem qLt_ne_zero {x : RatQ} (h : qLt qZero x) : ¬ qEq x qZero := by
+  intro hz
+  have h0 : qLt qZero qZero := qLt_congr (qEq_refl qZero) hz h
+  exact iLt_irrefl 0 ((qLt_zero_iff qZero).mp h0)
+
+theorem qLe_refl (x : RatQ) : qLe x x := iLe_refl _
+
+theorem qLe_of_qLt {x y : RatQ} (h : qLt x y) : qLe x y := iLe_of_iLt h
+
+theorem qLe_antisymm {x y : RatQ} (hxy : qLe x y) (hyx : qLe y x) : qEq x y :=
+  iLe_antisymm hxy hyx
+
+theorem qLt_trichotomy (x y : RatQ) : qLt x y ∨ qEq x y ∨ qLt y x :=
+  iLt_trichotomy (x.num * qDenInt y) (y.num * qDenInt x)
+
+theorem qLt_asymm {x y : RatQ} (h : qLt x y) : ¬ qLt y x :=
+  fun hyx => iLt_irrefl _ (iLt_trans h hyx)
+
+theorem qLt_trans {x y z : RatQ} (hxy : qLt x y) (hyz : qLt y z) : qLt x z := by
+  unfold qLt at hxy hyz ⊢
+  apply iLt_of_mul_pos_right (k := y.denPred)
+  have hm1 : iLt ((x.num * qDenInt y) * qDenInt z) ((y.num * qDenInt x) * qDenInt z) :=
+    iLt_mul_pos_right hxy z.denPred
+  have hm2 : iLt ((y.num * qDenInt z) * qDenInt x) ((z.num * qDenInt y) * qDenInt x) :=
+    iLt_mul_pos_right hyz x.denPred
+  have heq_l : (x.num * qDenInt z) * qDenInt y = (x.num * qDenInt y) * qDenInt z := by
+    rw [int_mul_assoc, int_mul_comm (qDenInt z) (qDenInt y), ← int_mul_assoc]
+  have heq_m : (y.num * qDenInt x) * qDenInt z = (y.num * qDenInt z) * qDenInt x := by
+    rw [int_mul_assoc, int_mul_comm (qDenInt x) (qDenInt z), ← int_mul_assoc]
+  have heq_r : (z.num * qDenInt x) * qDenInt y = (z.num * qDenInt y) * qDenInt x := by
+    rw [int_mul_assoc, int_mul_comm (qDenInt x) (qDenInt y), ← int_mul_assoc]
+  change iLt ((x.num * qDenInt z) * qDenInt y) ((z.num * qDenInt x) * qDenInt y)
+  rw [heq_l, heq_r]
+  rw [heq_m] at hm1
+  exact iLt_trans hm1 hm2
+
+theorem qLt_sq_of_pos_lt {a b : RatQ} (ha : qLt qZero a) (hab : qLt a b) :
+    qLt (qMul a a) (qMul b b) := by
+  unfold qLt at hab ⊢
+  have ha_num : iLt 0 a.num := (qLt_zero_iff a).mp ha
+  have hden_b : iLt 0 (qDenInt b) := by
+    change 0 < (b.denPred + 1) + 0
+    rw [Nat.add_zero]
+    exact nat_succ_le_succ (nat_zero_le _)
+  let u := a.num * qDenInt b
+  let v := b.num * qDenInt a
+  have hu_pos : iLt 0 u := iLt_mul_pos ha_num hden_b
+  have hv_pos : iLt 0 v := iLt_trans hu_pos hab
+  have h1 : iLt (u * u) (u * v) := iLt_mul_pos_left hu_pos hab
+  rw [int_mul_comm u v] at h1
+  have h2 : iLt (v * u) (v * v) := iLt_mul_pos_left hv_pos hab
+  have huv : iLt (u * u) (v * v) := iLt_trans h1 h2
+  change iLt ((a.num * a.num) * qDenInt (qMul b b)) ((b.num * b.num) * qDenInt (qMul a a))
+  rw [qDenInt_qMul b b, qDenInt_qMul a a]
+  rw [int_mul_four_swap a.num a.num (qDenInt b) (qDenInt b)]
+  rw [int_mul_four_swap b.num b.num (qDenInt a) (qDenInt a)]
+  exact huv
+
+theorem qLtBool_eq_true_of_qLt {x y : RatQ} (h : qLt x y) : qLtBool x y = true :=
+  iLtBool_eq_true_of_iLt h
+
+theorem qLtBool_eq_false_of_qLe {x y : RatQ} (h : qLe y x) : qLtBool x y = false :=
+  iLtBool_eq_false_of_iLe h
+
+theorem qLtBool_congr {x1 x2 y1 y2 : RatQ} (hx : qEq x1 x2) (hy : qEq y1 y2) :
+    qLtBool x1 y1 = qLtBool x2 y2 := by
+  cases qLt_trichotomy x1 y1 with
+  | inl hlt =>
+    have hlt2 := qLt_congr hx hy hlt
+    rw [qLtBool_eq_true_of_qLt hlt, qLtBool_eq_true_of_qLt hlt2]
+  | inr hrest =>
+    cases hrest with
+    | inl heq =>
+      have heq2 : qEq x2 y2 := qEq_trans (qEq_symm hx) (qEq_trans heq hy)
+      have hle1 : qLe y1 x1 := by unfold qLe; rw [qEq_symm heq]; exact iLe_refl _
+      have hle2 : qLe y2 x2 := by unfold qLe; rw [qEq_symm heq2]; exact iLe_refl _
+      rw [qLtBool_eq_false_of_qLe hle1, qLtBool_eq_false_of_qLe hle2]
+    | inr hgt =>
+      have hgt2 := qLt_congr hy hx hgt
+      rw [qLtBool_eq_false_of_qLe (qLe_of_qLt hgt), qLtBool_eq_false_of_qLe (qLe_of_qLt hgt2)]
+
+theorem qEq_inv {x y : RatQ} (hx : x.num ≠ 0) (hxy : qEq x y) : qEq (qInv x) (qInv y) := by
+  have hy : y.num ≠ 0 := by
+    intro hy0
+    unfold qEq at hxy
+    rw [hy0, int_zero_mul] at hxy
+    exact int_mul_ne_zero hx (qDenInt_ne_zero y) hxy
+  have h1 := qEq_symm (qMul_one (qInv x))
+  have h2 := qEq_mul (qEq_refl (qInv x)) (qEq_symm (qMul_inv_cancel hy))
+  have h3 := qEq_mul (qEq_refl (qInv x)) (qEq_mul (qEq_symm hxy) (qEq_refl (qInv y)))
+  have h4 := qEq_symm (qMul_assoc (qInv x) x (qInv y))
+  have h5 := qEq_mul (qInv_mul_cancel hx) (qEq_refl (qInv y))
+  exact qEq_trans h1 (qEq_trans h2 (qEq_trans h3 (qEq_trans h4 (qEq_trans h5 (qOne_mul (qInv y))))))
+
+/-! ## Section 4: Parametric Indexed Vectors & Matrices over `RatQ` -/
+
+abbrev QVec := Nat → RatQ
+abbrev QMat := Nat → Nat → RatQ
+
+def qvecEq (n : Nat) (u v : QVec) : Prop := ∀ i : Nat, i < n → qEq (u i) (v i)
+def qmatEq (m n : Nat) (A B : QMat) : Prop := ∀ i j : Nat, i < m → j < n → qEq (A i j) (B i j)
+
+def qzeroVec : QVec := fun _ => qZero
+def qzeroMat : QMat := fun _ _ => qZero
+
+def qmatEye : QMat := fun i j =>
+  match Nat.beq i j with
+  | true => qOne
+  | false => qZero
+
+def qvecAdd (u v : QVec) : QVec := fun i => qAdd (u i) (v i)
+def qvecSub (u v : QVec) : QVec := fun i => qSub (u i) (v i)
+def qvecScale (c : RatQ) (u : QVec) : QVec := fun i => qMul c (u i)
+
+def qmatAdd (A B : QMat) : QMat := fun i j => qAdd (A i j) (B i j)
+def qmatSub (A B : QMat) : QMat := fun i j => qSub (A i j) (B i j)
+def qmatScale (c : RatQ) (A : QMat) : QMat := fun i j => qMul c (A i j)
+def qmatTranspose (A : QMat) : QMat := fun i j => A j i
+
+def qSum : Nat → (Nat → RatQ) → RatQ
+  | 0, _ => qZero
+  | n + 1, f => qAdd (qSum n f) (f n)
+
+def qvecDot (n : Nat) (u v : QVec) : RatQ :=
+  qSum n (fun k => qMul (u k) (v k))
+
+def qvecNormSq (n : Nat) (u : QVec) : RatQ := qvecDot n u u
+
+def qmatVec (m n : Nat) (A : QMat) (v : QVec) : QVec :=
+  fun i => match leBool (i + 1) m with | true => qvecDot n (A i) v | false => qZero
+
+/-- Standard parametric `m x k` times `k x n` matrix product (unclipped row/col formula on `< m, < n`). -/
+def qmatMul (_m k _n : Nat) (A B : QMat) : QMat :=
+  fun i j => qSum k (fun s => qMul (A i s) (B s j))
+
+/-- Unclipped matrix-vector action `(A v)_i = sum_{s < n} A_{i,s} v_s`. -/
+def qmv (n : Nat) (A : QMat) (v : QVec) : QVec :=
+  fun i => qvecDot n (A i) v
+
+/-- Frobenius norm squared `sum_{i < m} sum_{j < n} A_{i,j}^2`. -/
+def qmatFrobSq (m n : Nat) (A : QMat) : RatQ :=
+  qSum m (fun i => qSum n (fun j => qMul (A i j) (A i j)))
+
+/-- Quadratic form `v^T Omega v` on `d`-dimensional vector `v`. -/
+def qQuadForm (d : Nat) (Omega : QMat) (v : QVec) : RatQ :=
+  qvecDot d v (qmv d Omega v)
+
+/-- Build a `QVec` from a concrete `List RatQ` (`qZero` outside bounds). -/
+def vecOfList : List RatQ → QVec
+  | [], _ => qZero
+  | x :: _, 0 => x
+  | _ :: xs, i + 1 => vecOfList xs i
+
+/-- Build a `QMat` from a concrete `List (List RatQ)` (`qZero` outside bounds). -/
+def matOfLists : List (List RatQ) → QMat
+  | [], _, _ => qZero
+  | row :: _, 0, j => vecOfList row j
+  | _ :: rows, i + 1, j => matOfLists rows i j
+
+/-! ### Constructive Boolean Matrix/Vector Equality Soundness (`[]` Axioms) -/
+
+def allRangeAux (start : Nat) : Nat → (Nat → Bool) → Bool
+  | 0, _ => true
+  | len + 1, p =>
+    match p start with
+    | true => allRangeAux (start + 1) len p
+    | false => false
+
+theorem allRangeAux_sound : ∀ (len start : Nat) (p : Nat → Bool),
+    allRangeAux start len p = true → ∀ k : Nat, k < len → p (start + k) = true
+  | 0, _, _, _, k, hk => False.elim (nat_not_succ_le_zero k hk)
+  | len + 1, start, p, h, 0, _ => by
+    unfold allRangeAux at h
+    rw [Nat.add_zero]
+    cases hp : p start with
+    | true => rfl
+    | false =>
+      rw [hp] at h
+      exact Bool.noConfusion h
+  | len + 1, start, p, h, k + 1, hk => by
+    unfold allRangeAux at h
+    cases hp : p start with
+    | false =>
+      rw [hp] at h
+      exact Bool.noConfusion h
+    | true =>
+      rw [hp] at h
+      have ih := allRangeAux_sound len (start + 1) p h k (nat_le_of_succ_le_succ hk)
+      have hidx : (start + 1) + k = start + (k + 1) := by
+        rw [Nat.add_assoc, Nat.add_comm 1 k]
+      rw [← hidx]
+      exact ih
+
+def qvecEqBool (n : Nat) (u v : QVec) : Bool :=
+  allRangeAux 0 n (fun i => qEqBool (u i) (v i))
+
+def qmatEqBool (m n : Nat) (A B : QMat) : Bool :=
+  allRangeAux 0 m (fun i => allRangeAux 0 n (fun j => qEqBool (A i j) (B i j)))
+
+theorem qvecEq_of_qvecEqBool {n : Nat} {u v : QVec} (h : qvecEqBool n u v = true) :
+    qvecEq n u v := by
+  intro i hi
+  have h1 := allRangeAux_sound n 0 (fun k => qEqBool (u k) (v k)) h i hi
+  rw [Nat.zero_add] at h1
+  exact qEq_of_qEqBool h1
+
+/-- Count of indices in `[start, start + len)` satisfying predicate `p`. -/
+def countRangeAux (start : Nat) : Nat → (Nat → Bool) → Nat
+  | 0, _ => 0
+  | len + 1, p =>
+    (match p start with | true => 1 | false => 0) + countRangeAux (start + 1) len p
+
+theorem countRangeAux_split : ∀ (len1 len2 start : Nat) (p : Nat → Bool),
+    countRangeAux start (len1 + len2) p =
+    countRangeAux start len1 p + countRangeAux (start + len1) len2 p
+  | 0, len2, start, p => by
+    change countRangeAux start (0 + len2) p = 0 + countRangeAux (start + 0) len2 p
+    rw [Nat.zero_add, Nat.add_zero, Nat.zero_add]
+  | len1 + 1, len2, start, p => by
+    rw [Nat.succ_add]
+    change (match p start with | true => 1 | false => 0) + countRangeAux (start + 1) (len1 + len2) p =
+           ((match p start with | true => 1 | false => 0) + countRangeAux (start + 1) len1 p) +
+             countRangeAux (start + (len1 + 1)) len2 p
+    have hidx : (start + 1) + len1 = start + (len1 + 1) := by
+      rw [Nat.add_assoc, Nat.add_comm 1 len1]
+    rw [countRangeAux_split len1 len2 (start + 1) p, hidx, Nat.add_assoc]
+
+theorem countRangeAux_eq_zero : ∀ {len start : Nat} {p : Nat → Bool},
+    (∀ k : Nat, k < len → p (start + k) = false) → countRangeAux start len p = 0
+  | 0, _, _, _ => rfl
+  | len + 1, start, p, h => by
+    unfold countRangeAux
+    have h0 : p start = false := by
+      have h0' := h 0 (nat_succ_le_succ (nat_zero_le len))
+      rw [Nat.add_zero] at h0'
+      exact h0'
+    rw [h0, Nat.zero_add]
+    apply countRangeAux_eq_zero
+    intro k hk
+    have hk' := h (k + 1) (nat_succ_le_succ hk)
+    have hidx : (start + 1) + k = start + (k + 1) := by
+      rw [Nat.add_assoc, Nat.add_comm 1 k]
+    rw [hidx]
+    exact hk'
+
+theorem countRangeAux_eq_len : ∀ {len start : Nat} {p : Nat → Bool},
+    (∀ k : Nat, k < len → p (start + k) = true) → countRangeAux start len p = len
+  | 0, _, _, _ => rfl
+  | len + 1, start, p, h => by
+    unfold countRangeAux
+    have h0 : p start = true := by
+      have h0' := h 0 (nat_succ_le_succ (nat_zero_le len))
+      rw [Nat.add_zero] at h0'
+      exact h0'
+    rw [h0]
+    have ih : countRangeAux (start + 1) len p = len := by
+      apply countRangeAux_eq_len
+      intro k hk
+      have hk' := h (k + 1) (nat_succ_le_succ hk)
+      have hidx : (start + 1) + k = start + (k + 1) := by
+        rw [Nat.add_assoc, Nat.add_comm 1 k]
+      rw [hidx]
+      exact hk'
+    rw [ih, Nat.add_comm 1 len]
+
+theorem countRangeAux_le_len : ∀ (len start : Nat) (p : Nat → Bool),
+    countRangeAux start len p ≤ len
+  | 0, _, _ => Nat.le.refl
+  | len + 1, start, p => by
+    unfold countRangeAux
+    have ih := countRangeAux_le_len len (start + 1) p
+    cases p start with
+    | false =>
+      rw [Nat.zero_add]
+      exact Nat.le.step ih
+    | true =>
+      rw [Nat.add_comm 1 _]
+      exact nat_succ_le_succ ih
+
+theorem countRangeAux_lt_len_of_false : ∀ {len start : Nat} {p : Nat → Bool} (j : Nat),
+    j < len → p (start + j) = false → countRangeAux start len p < len
+  | 0, _, _, j, hj, _ => False.elim (nat_not_succ_le_zero j hj)
+  | len + 1, start, p, 0, _, hf => by
+    unfold countRangeAux
+    rw [Nat.add_zero] at hf
+    rw [hf, Nat.zero_add]
+    exact nat_succ_le_succ (countRangeAux_le_len len (start + 1) p)
+  | len + 1, start, p, j + 1, hj, hf => by
+    unfold countRangeAux
+    have hidx : (start + 1) + j = start + (j + 1) := by
+      rw [Nat.add_assoc, Nat.add_comm 1 j]
+    rw [← hidx] at hf
+    have ih := countRangeAux_lt_len_of_false j (nat_le_of_succ_le_succ hj) hf
+    cases p start with
+    | false =>
+      rw [Nat.zero_add]
+      exact Nat.le.step ih
+    | true =>
+      rw [Nat.add_comm 1 _]
+      exact nat_succ_le_succ ih
+
+theorem countRangeAux_congr : ∀ (len start : Nat) {p1 p2 : Nat → Bool},
+    (∀ k : Nat, k < len → p1 (start + k) = p2 (start + k)) →
+    countRangeAux start len p1 = countRangeAux start len p2
+  | 0, _, _, _, _ => rfl
+  | len + 1, start, p1, p2, h => by
+    unfold countRangeAux
+    have h0 := h 0 (nat_succ_le_succ (nat_zero_le len))
+    rw [Nat.add_zero] at h0
+    have ih := countRangeAux_congr len (start + 1) (p1 := p1) (p2 := p2) (fun k hk => by
+      have hk' := h (k + 1) (nat_succ_le_succ hk)
+      have hidx : (start + 1) + k = start + (k + 1) := by rw [Nat.add_assoc, Nat.add_comm 1 k]
+      rw [hidx]
+      exact hk')
+    rw [h0, ih]
+
+theorem qmatVec_eq_qmv (m n : Nat) (A : QMat) (v : QVec) :
+    qvecEq m (qmatVec m n A v) (qmv n A v) := by
+  intro i hi
+  unfold qmatVec qmv
+  rw [leBool_eq_true_of_le (i + 1) m hi]
+  exact qEq_refl _
+
+theorem qmatEq_of_qmatEqBool {m n : Nat} {A B : QMat} (h : qmatEqBool m n A B = true) :
+    qmatEq m n A B := by
+  intro i j hi hj
+  have h1 := allRangeAux_sound m 0 (fun r => allRangeAux 0 n (fun c => qEqBool (A r c) (B r c))) h i hi
+  rw [Nat.zero_add] at h1
+  have h2 := allRangeAux_sound n 0 (fun c => qEqBool (A i c) (B i c)) h1 j hj
+  rw [Nat.zero_add] at h2
+  exact qEq_of_qEqBool h2
+
+/-! ### Core Parametric Summation & Matrix Algebra Lemmas (`[]` Axioms) -/
+
+theorem qvecEq_refl (n : Nat) (u : QVec) : qvecEq n u u := fun _ _ => rfl
+theorem qvecEq_symm {n : Nat} {u v : QVec} (h : qvecEq n u v) : qvecEq n v u :=
+  fun i hi => qEq_symm (h i hi)
+theorem qvecEq_trans {n : Nat} {u v w : QVec} (h1 : qvecEq n u v) (h2 : qvecEq n v w) :
+    qvecEq n u w :=
+  fun i hi => qEq_trans (h1 i hi) (h2 i hi)
+
+theorem qmatEq_refl (m n : Nat) (A : QMat) : qmatEq m n A A := fun _ _ _ _ => rfl
+theorem qmatEq_symm {m n : Nat} {A B : QMat} (h : qmatEq m n A B) : qmatEq m n B A :=
+  fun i j hi hj => qEq_symm (h i j hi hj)
+theorem qmatEq_trans {m n : Nat} {A B C : QMat} (h1 : qmatEq m n A B) (h2 : qmatEq m n B C) :
+    qmatEq m n A C :=
+  fun i j hi hj => qEq_trans (h1 i j hi hj) (h2 i j hi hj)
+
+theorem qSum_congr : ∀ (n : Nat) {f g : Nat → RatQ},
+    (∀ k : Nat, k < n → qEq (f k) (g k)) → qEq (qSum n f) (qSum n g)
+  | 0, _, _, _ => rfl
+  | n + 1, _, _, h =>
+    qEq_add (qSum_congr n (fun k hk => h k (Nat.le.step hk))) (h n Nat.le.refl)
+
+theorem qSum_zero : ∀ (n : Nat), qEq (qSum n (fun _ => qZero)) qZero
+  | 0 => rfl
+  | n + 1 => qEq_trans (qEq_add (qSum_zero n) (qEq_refl qZero)) (qAdd_zero qZero)
+
+theorem qSum_add : ∀ (n : Nat) (f g : Nat → RatQ),
+    qEq (qSum n (fun k => qAdd (f k) (g k))) (qAdd (qSum n f) (qSum n g))
+  | 0, _, _ => qEq_symm (qAdd_zero qZero)
+  | n + 1, f, g => by
+    change qEq (qAdd (qSum n (fun k => qAdd (f k) (g k))) (qAdd (f n) (g n)))
+               (qAdd (qAdd (qSum n f) (f n)) (qAdd (qSum n g) (g n)))
+    have ih := qSum_add n f g
+    have h1 := qEq_add ih (qEq_refl (qAdd (f n) (g n)))
+    have h2 : qEq (qAdd (qAdd (qSum n f) (qSum n g)) (qAdd (f n) (g n)))
+                  (qAdd (qAdd (qSum n f) (f n)) (qAdd (qSum n g) (g n))) := by
+      exact qEq_trans (qAdd_assoc (qSum n f) (qSum n g) (qAdd (f n) (g n)))
+        (qEq_trans (qEq_add (qEq_refl _) (qEq_symm (qAdd_assoc (qSum n g) (f n) (g n))))
+          (qEq_trans (qEq_add (qEq_refl _) (qEq_add (qAdd_comm (qSum n g) (f n)) (qEq_refl _)))
+            (qEq_trans (qEq_add (qEq_refl _) (qAdd_assoc (f n) (qSum n g) (g n)))
+              (qEq_symm (qAdd_assoc (qSum n f) (f n) (qAdd (qSum n g) (g n)))))))
+    exact qEq_trans h1 h2
+
+theorem qSum_mul_left : ∀ (n : Nat) (c : RatQ) (f : Nat → RatQ),
+    qEq (qMul c (qSum n f)) (qSum n (fun k => qMul c (f k)))
+  | 0, c, _ => qMul_zero c
+  | n + 1, c, f =>
+    qEq_trans (qMul_add c (qSum n f) (f n))
+      (qEq_add (qSum_mul_left n c f) (qEq_refl _))
+
+theorem qSum_mul_right : ∀ (n : Nat) (f : Nat → RatQ) (c : RatQ),
+    qEq (qMul (qSum n f) c) (qSum n (fun k => qMul (f k) c))
+  | 0, _, c => qZero_mul c
+  | n + 1, f, c =>
+    qEq_trans (qAdd_mul (qSum n f) (f n) c)
+      (qEq_add (qSum_mul_right n f c) (qEq_refl _))
+
+theorem qSum_swap : ∀ (m n : Nat) (F : Nat → Nat → RatQ),
+    qEq (qSum m (fun i => qSum n (fun j => F i j)))
+        (qSum n (fun j => qSum m (fun i => F i j)))
+  | 0, n, _ => qEq_symm (qSum_zero n)
+  | m + 1, n, F =>
+    qEq_trans (qEq_add (qSum_swap m n F) (qEq_refl _))
+      (qEq_symm (qSum_add n (fun j => qSum m (fun i => F i j)) (fun j => F m j)))
+
+theorem qSum_delta_right : ∀ (n i : Nat) (f : Nat → RatQ),
+    i < n → qEq (qSum n (fun j => qMul (match Nat.beq i j with | true => qOne | false => qZero) (f j))) (f i)
+  | 0, i, _, hi => False.elim (nat_not_succ_le_zero i hi)
+  | n + 1, i, f, hi => by
+    change qEq (qAdd (qSum n (fun j => qMul (match Nat.beq i j with | true => qOne | false => qZero) (f j)))
+                     (qMul (match Nat.beq i n with | true => qOne | false => qZero) (f n))) (f i)
+    cases hbeq : Nat.beq i n with
+    | true =>
+      have hin : i = n := Nat.eq_of_beq_eq_true hbeq
+      rw [hin]
+      have hzero : qEq (qSum n (fun j => qMul (match Nat.beq n j with | true => qOne | false => qZero) (f j))) qZero := by
+        refine qEq_trans (qSum_congr n (g := fun _ => qZero) ?_) (qSum_zero n)
+        intro j hj
+        cases hnj : Nat.beq n j with
+        | false => exact qZero_mul (f j)
+        | true =>
+          have heq := Nat.eq_of_beq_eq_true hnj
+          rw [heq] at hj
+          exact False.elim (nat_lt_irrefl j hj)
+      exact qEq_trans (qEq_add hzero (qOne_mul (f n))) (qZero_add (f n))
+    | false =>
+      have hne : i ≠ n := fun heq => nat_ne_of_beq_eq_false hbeq heq
+      have hlt : i < n := nat_lt_of_lt_succ_of_ne hi hne
+      exact qEq_trans (qEq_add (qSum_delta_right n i f hlt) (qZero_mul (f n))) (qAdd_zero (f i))
+
+theorem qSum_delta_left : ∀ (n j : Nat) (f : Nat → RatQ),
+    j < n → qEq (qSum n (fun i => qMul (f i) (match Nat.beq i j with | true => qOne | false => qZero))) (f j) := by
+  intro n j f hj
+  have hsymm : ∀ i, Nat.beq i j = Nat.beq j i := by
+    intro i
+    cases hij : Nat.beq i j with
+    | true =>
+      have heq := Nat.eq_of_beq_eq_true hij
+      rw [heq, nat_beq_refl j]
+    | false =>
+      cases hji : Nat.beq j i with
+      | false => rfl
+      | true =>
+        have heq := Eq.symm (Nat.eq_of_beq_eq_true hji)
+        exact False.elim (nat_ne_of_beq_eq_false hij heq)
+  refine qEq_trans (qSum_congr n ?_) (qSum_delta_right n j f hj)
+  intro i _
+  rw [hsymm i]
+  exact qMul_comm (f i) _
+
+theorem qSum_nonneg : ∀ (n : Nat) {f : Nat → RatQ},
+    (∀ k : Nat, k < n → qLe qZero (f k)) → qLe qZero (qSum n f)
+  | 0, _, _ => qLe_zero_iff qZero |>.mpr (iLe_refl 0)
+  | n + 1, _, hf =>
+    qLe_add_nonneg (qSum_nonneg n (fun k hk => hf k (Nat.le.step hk))) (hf n Nat.le.refl)
+
+theorem qSum_pos_of_term_pos : ∀ (n : Nat) {f : Nat → RatQ} (j : Nat),
+    j < n → (∀ k : Nat, k < n → qLe qZero (f k)) → qLt qZero (f j) → qLt qZero (qSum n f)
+  | 0, _, j, hj, _, _ => False.elim (nat_not_succ_le_zero j hj)
+  | n + 1, f, j, hj, hf, hpos => by
+    change qLt qZero (qAdd (qSum n f) (f n))
+    cases nat_eq_or_lt_of_lt_succ hj with
+    | inl heq =>
+      rw [heq] at hpos
+      exact qLt_add_of_nonneg_of_pos (qSum_nonneg n (fun k hk => hf k (Nat.le.step hk))) hpos
+    | inr hj' =>
+      exact qLt_add_of_pos_of_nonneg
+        (qSum_pos_of_term_pos n j hj' (fun k hk => hf k (Nat.le.step hk)) hpos)
+        (hf n Nat.le.refl)
+
+theorem qvecNormSq_nonneg (n : Nat) (u : QVec) : qLe qZero (qvecNormSq n u) :=
+  qSum_nonneg n (fun k _ => qSq_nonneg (u k))
+
+theorem qvecNormSq_pos_of_entry_ne_zero (n j : Nat) (u : QVec)
+    (hj : j < n) (hne : ¬ qEq (u j) qZero) : qLt qZero (qvecNormSq n u) :=
+  qSum_pos_of_term_pos n j hj (fun k _ => qSq_nonneg (u k)) (qSq_pos_of_ne_zero hne)
+
+theorem qvecNormSq_eq_zero_of_qvecEq_zero (n : Nat) (u : QVec) (hz : qvecEq n u qzeroVec) :
+    qEq (qvecNormSq n u) qZero := by
+  refine qEq_trans (qSum_congr n (g := fun _ => qZero) ?_) (qSum_zero n)
+  intro k hk
+  exact qEq_trans (qEq_mul (hz k hk) (hz k hk)) (qMul_zero qZero)
+
+theorem qvecDot_congr {n : Nat} {u1 u2 v1 v2 : QVec}
+    (hu : qvecEq n u1 u2) (hv : qvecEq n v1 v2) :
+    qEq (qvecDot n u1 v1) (qvecDot n u2 v2) :=
+  qSum_congr n (fun k hk => qEq_mul (hu k hk) (hv k hk))
+
+theorem qvecDot_comm (n : Nat) (u v : QVec) : qEq (qvecDot n u v) (qvecDot n v u) :=
+  qSum_congr n (fun k _ => qMul_comm (u k) (v k))
+
+theorem qmatMul_congr {m k n : Nat} {A1 A2 B1 B2 : QMat}
+    (hA : qmatEq m k A1 A2) (hB : qmatEq k n B1 B2) :
+    qmatEq m n (qmatMul m k n A1 B1) (qmatMul m k n A2 B2) := by
+  intro i j hi hj
+  exact qSum_congr k (fun s hs => qEq_mul (hA i s hi hs) (hB s j hs hj))
+
+theorem qmv_congr {m n : Nat} {A1 A2 : QMat} {v1 v2 : QVec}
+    (hA : qmatEq m n A1 A2) (hv : qvecEq n v1 v2) :
+    qvecEq m (qmv n A1 v1) (qmv n A2 v2) := by
+  intro i hi
+  exact qSum_congr n (fun s hs => qEq_mul (hA i s hi hs) (hv s hs))
+
+theorem qmatMul_assoc (m k l n : Nat) (A B C : QMat) :
+    qmatEq m n (qmatMul m k n A (qmatMul k l n B C))
+               (qmatMul m l n (qmatMul m k l A B) C) := by
+  intro i j _ _
+  unfold qmatMul
+  have hl : qEq (qSum k (fun s => qMul (A i s) (qSum l (fun t => qMul (B s t) (C t j)))))
+                (qSum k (fun s => qSum l (fun t => qMul (qMul (A i s) (B s t)) (C t j)))) := by
+    refine qSum_congr k ?_
+    intro s _
+    refine qEq_trans (qSum_mul_left l (A i s) (fun t => qMul (B s t) (C t j))) ?_
+    exact qSum_congr l (fun t _ => qEq_symm (qMul_assoc (A i s) (B s t) (C t j)))
+  have hr : qEq (qSum l (fun t => qMul (qSum k (fun s => qMul (A i s) (B s t))) (C t j)))
+                (qSum l (fun t => qSum k (fun s => qMul (qMul (A i s) (B s t)) (C t j)))) := by
+    refine qSum_congr l ?_
+    intro t _
+    exact qSum_mul_right k (fun s => qMul (A i s) (B s t)) (C t j)
+  exact qEq_trans hl (qEq_trans (qSum_swap k l _) (qEq_symm hr))
+
+theorem qmv_mul (m k n : Nat) (A B : QMat) (v : QVec) :
+    qvecEq m (qmv k A (qmv n B v)) (qmv n (qmatMul m k n A B) v) := by
+  intro i _
+  unfold qmv qvecDot qmatMul
+  have hl : qEq (qSum k (fun s => qMul (A i s) (qSum n (fun j => qMul (B s j) (v j)))))
+                (qSum k (fun s => qSum n (fun j => qMul (qMul (A i s) (B s j)) (v j)))) := by
+    refine qSum_congr k ?_
+    intro s _
+    refine qEq_trans (qSum_mul_left n (A i s) _) ?_
+    exact qSum_congr n (fun j _ => qEq_symm (qMul_assoc (A i s) (B s j) (v j)))
+  have hr : qEq (qSum n (fun j => qMul (qSum k (fun s => qMul (A i s) (B s j))) (v j)))
+                (qSum n (fun j => qSum k (fun s => qMul (qMul (A i s) (B s j)) (v j)))) := by
+    refine qSum_congr n ?_
+    intro j _
+    exact qSum_mul_right k _ (v j)
+  exact qEq_trans hl (qEq_trans (qSum_swap k n _) (qEq_symm hr))
+
+theorem qmatTranspose_mul (m k n : Nat) (A B : QMat) :
+    qmatEq n m (qmatTranspose (qmatMul m k n A B))
+               (qmatMul n k m (qmatTranspose B) (qmatTranspose A)) := by
+  intro i j _ _
+  unfold qmatTranspose qmatMul
+  exact qSum_congr k (fun s _ => qMul_comm (A j s) (B s i))
+
+theorem qmatMul_eye_left (m n : Nat) (A : QMat) :
+    qmatEq m n (qmatMul m m n qmatEye A) A := by
+  intro i j hi _
+  exact qSum_delta_right m i (fun s => A s j) hi
+
+theorem qmatMul_eye_right (m n : Nat) (A : QMat) :
+    qmatEq m n (qmatMul m n n A qmatEye) A := by
+  intro i j _ hj
+  exact qSum_delta_left n j (fun s => A i s) hj
+
+theorem qmv_eye (n : Nat) (v : QVec) : qvecEq n (qmv n qmatEye v) v := by
+  intro i hi
+  exact qSum_delta_right n i v hi
+
+theorem qmv_zero_vec (m n : Nat) (A : QMat) : qvecEq m (qmv n A qzeroVec) qzeroVec := by
+  intro i _
+  refine qEq_trans (qSum_congr n (g := fun _ => qZero) ?_) (qSum_zero n)
+  intro s _
+  exact qMul_zero (A i s)
+
+theorem qSum_neg : ∀ (len : Nat) (g : Nat → RatQ),
+    qEq (qSum len (fun k => qNeg (g k))) (qNeg (qSum len g))
+  | 0, _ => rfl
+  | len + 1, g => by
+    change qEq (qAdd (qSum len (fun k => qNeg (g k))) (qNeg (g len)))
+               (qNeg (qAdd (qSum len g) (g len)))
+    refine qEq_trans (qEq_add (qSum_neg len g) (qEq_refl _)) ?_
+    unfold qEq
+    change ((-(qSum len g).num) * qDenInt ⟨-(g len).num, (g len).denPred⟩ +
+            (-(g len).num) * qDenInt ⟨-(qSum len g).num, (qSum len g).denPred⟩) *
+             qDenInt (qAdd (qSum len g) (g len)) =
+           (-((qSum len g).num * qDenInt (g len) + (g len).num * qDenInt (qSum len g))) *
+             qDenInt (qAdd ⟨-(qSum len g).num, (qSum len g).denPred⟩ ⟨-(g len).num, (g len).denPred⟩)
+    have hd1 : qDenInt ⟨-(g len).num, (g len).denPred⟩ = qDenInt (g len) := rfl
+    have hd2 : qDenInt ⟨-(qSum len g).num, (qSum len g).denPred⟩ = qDenInt (qSum len g) := rfl
+    have hd3 : qDenInt (qAdd ⟨-(qSum len g).num, (qSum len g).denPred⟩ ⟨-(g len).num, (g len).denPred⟩) =
+               qDenInt (qAdd (qSum len g) (g len)) := rfl
+    rw [hd1, hd2, hd3, int_neg_mul, int_neg_mul, int_neg_add]
+
+theorem qmv_sub (m n : Nat) (A : QMat) (u v : QVec) :
+    qvecEq m (qmv n A (qvecSub u v)) (qvecSub (qmv n A u) (qmv n A v)) := by
+  intro i _
+  unfold qmv qvecDot qvecSub
+  have h1 : qEq (qSum n (fun k => qMul (A i k) (qSub (u k) (v k))))
+                (qSum n (fun k => qAdd (qMul (A i k) (u k)) (qNeg (qMul (A i k) (v k))))) := by
+    refine qSum_congr n ?_
+    intro k _
+    exact qEq_trans (qMul_sub (A i k) (u k) (v k)) (qSub_eq_add_neg _ _)
+  exact qEq_trans h1
+    (qEq_trans (qSum_add n _ _)
+      (qEq_trans (qEq_add (qEq_refl _) (qSum_neg n _))
+        (qEq_symm (qSub_eq_add_neg _ _))))
+
+theorem qvecDot_mv_adj (m n : Nat) (A : QMat) (u v : QVec) :
+    qEq (qvecDot m u (qmv n A v)) (qvecDot n (qmv m (qmatTranspose A) u) v) := by
+  unfold qvecDot qmv qmatTranspose
+  have hl : qEq (qSum m (fun i => qMul (u i) (qSum n (fun j => qMul (A i j) (v j)))))
+                (qSum m (fun i => qSum n (fun j => qMul (qMul (u i) (A i j)) (v j)))) := by
+    refine qSum_congr m ?_
+    intro i _
+    refine qEq_trans (qSum_mul_left n (u i) _) ?_
+    exact qSum_congr n (fun j _ => qEq_symm (qMul_assoc (u i) (A i j) (v j)))
+  have hr : qEq (qSum n (fun j => qMul (qSum m (fun i => qMul (A i j) (u i))) (v j)))
+                (qSum n (fun j => qSum m (fun i => qMul (qMul (u i) (A i j)) (v j)))) := by
+    refine qSum_congr n ?_
+    intro j _
+    refine qEq_trans (qSum_mul_right m _ (v j)) ?_
+    exact qSum_congr m (fun i _ => qEq_mul (qMul_comm (A i j) (u i)) (qEq_refl (v j)))
+  exact qEq_trans hl (qEq_trans (qSum_swap m n _) (qEq_symm hr))
+
+/-- Left-isometric embedding (`Q^T Q = I_d` as `d x d` matrix, `m >= d`): preserves inner products! -/
+def IsLeftIsometry (m d : Nat) (Q : QMat) : Prop :=
+  qmatEq d d (qmatMul d m d (qmatTranspose Q) Q) qmatEye
+
+theorem qvecDot_left_isometry (m d : Nat) (Q : QMat) (u v : QVec)
+    (hQ : IsLeftIsometry m d Q) :
+    qEq (qvecDot m (qmv d Q u) (qmv d Q v)) (qvecDot d u v) := by
+  have h1 := qvecDot_mv_adj m d Q (qmv d Q u) v
+  have h2 := qmv_mul d m d (qmatTranspose Q) Q u
+  have h3 := qmv_congr hQ (qvecEq_refl d u)
+  have h4 := qmv_eye d u
+  exact qEq_trans h1 (qvecDot_congr (qvecEq_trans h2 (qvecEq_trans h3 h4)) (qvecEq_refl d v))
+
+theorem qvecNormSq_left_isometry (m d : Nat) (Q : QMat) (u : QVec)
+    (hQ : IsLeftIsometry m d Q) :
+    qEq (qvecNormSq m (qmv d Q u)) (qvecNormSq d u) :=
+  qvecDot_left_isometry m d Q u u hQ
+
+theorem qmatFrobSq_congr {m n : Nat} {A B : QMat} (h : qmatEq m n A B) :
+    qEq (qmatFrobSq m n A) (qmatFrobSq m n B) :=
+  qSum_congr m (fun i hi => qSum_congr n (fun j hj => qEq_mul (h i j hi hj) (h i j hi hj)))
+
+theorem qmatFrobSq_left_isometry (m d n : Nat) (Q X : QMat)
+    (hQ : IsLeftIsometry m d Q) :
+    qEq (qmatFrobSq m n (qmatMul m d n Q X)) (qmatFrobSq d n X) := by
+  unfold qmatFrobSq
+  have hswap1 := qSum_swap m n (fun i j => qMul (qmatMul m d n Q X i j) (qmatMul m d n Q X i j))
+  have hswap2 := qSum_swap d n (fun i j => qMul (X i j) (X i j))
+  have hcols : qEq (qSum n (fun j => qvecNormSq m (qmv d Q (fun r => X r j))))
+                   (qSum n (fun j => qvecNormSq d (fun r => X r j))) :=
+    qSum_congr n (fun j _ => qvecNormSq_left_isometry m d Q (fun r => X r j) hQ)
+  exact qEq_trans hswap1 (qEq_trans hcols (qEq_symm hswap2))
+
+end HBRICore
+
+namespace BalancedWhiteningAlignment
+
+open HBRICore
+
+/-! ## Section 1: Parametric Matrix Congruence & Distributivity Helpers -/
+
+theorem qmatScale_congr {m n : Nat} {c1 c2 : RatQ} {A1 A2 : QMat}
+    (hc : qEq c1 c2) (hA : qmatEq m n A1 A2) :
+    qmatEq m n (qmatScale c1 A1) (qmatScale c2 A2) :=
+  fun i j hi hj => qEq_mul hc (hA i j hi hj)
+
+theorem qmatTranspose_congr {m n : Nat} {A1 A2 : QMat} (hA : qmatEq m n A1 A2) :
+    qmatEq n m (qmatTranspose A1) (qmatTranspose A2) :=
+  fun i j hi hj => hA j i hj hi
+
+theorem qmatAdd_congr {m n : Nat} {A1 A2 B1 B2 : QMat}
+    (hA : qmatEq m n A1 A2) (hB : qmatEq m n B1 B2) :
+    qmatEq m n (qmatAdd A1 B1) (qmatAdd A2 B2) :=
+  fun i j hi hj => qEq_add (hA i j hi hj) (hB i j hi hj)
+
+theorem qmatSub_congr {m n : Nat} {A1 A2 B1 B2 : QMat}
+    (hA : qmatEq m n A1 A2) (hB : qmatEq m n B1 B2) :
+    qmatEq m n (qmatSub A1 B1) (qmatSub A2 B2) :=
+  fun i j hi hj => qEq_sub (hA i j hi hj) (hB i j hi hj)
+
+theorem qvecSub_congr {n : Nat} {u1 u2 v1 v2 : QVec}
+    (hu : qvecEq n u1 u2) (hv : qvecEq n v1 v2) :
+    qvecEq n (qvecSub u1 v1) (qvecSub u2 v2) :=
+  fun i hi => qEq_sub (hu i hi) (hv i hi)
+
+theorem qmatMul_add_right (m k n : Nat) (Q A B : QMat) :
+    qmatEq m n (qmatMul m k n Q (qmatAdd A B))
+               (qmatAdd (qmatMul m k n Q A) (qmatMul m k n Q B)) := by
+  intro i j _ _
+  unfold qmatMul qmatAdd
+  exact qEq_trans (qSum_congr k (fun s _ => qMul_add (Q i s) (A s j) (B s j)))
+    (qSum_add k (fun s => qMul (Q i s) (A s j)) (fun s => qMul (Q i s) (B s j)))
+
+theorem qmatMul_sub_right (m k n : Nat) (Q A B : QMat) :
+    qmatEq m n (qmatMul m k n Q (qmatSub A B))
+               (qmatSub (qmatMul m k n Q A) (qmatMul m k n Q B)) := by
+  intro i j _ _
+  unfold qmatMul qmatSub
+  have h1 : qEq (qSum k (fun s => qMul (Q i s) (qSub (A s j) (B s j))))
+                (qSum k (fun s => qAdd (qMul (Q i s) (A s j)) (qNeg (qMul (Q i s) (B s j))))) :=
+    qSum_congr k (fun s _ => qEq_trans (qMul_sub (Q i s) (A s j) (B s j)) (qSub_eq_add_neg _ _))
+  exact qEq_trans h1
+    (qEq_trans (qSum_add k _ _)
+      (qEq_trans (qEq_add (qEq_refl _) (qSum_neg k _))
+        (qEq_symm (qSub_eq_add_neg _ _))))
+
+theorem qmatMul_scale_left (m k n : Nat) (c : RatQ) (A B : QMat) :
+    qmatEq m n (qmatMul m k n (qmatScale c A) B) (qmatScale c (qmatMul m k n A B)) := by
+  intro i j _ _
+  unfold qmatMul qmatScale
+  exact qEq_trans
+    (qSum_congr k (fun s _ => qMul_assoc c (A i s) (B s j)))
+    (qEq_symm (qSum_mul_left k c (fun s => qMul (A i s) (B s j))))
+
+theorem qmatMul_scale_right (m k n : Nat) (c : RatQ) (A B : QMat) :
+    qmatEq m n (qmatMul m k n A (qmatScale c B)) (qmatScale c (qmatMul m k n A B)) := by
+  intro i j _ _
+  unfold qmatMul qmatScale
+  have hcomm : ∀ s, qEq (qMul (A i s) (qMul c (B s j))) (qMul c (qMul (A i s) (B s j))) := by
+    intro s
+    exact qEq_trans (qEq_symm (qMul_assoc (A i s) c (B s j)))
+      (qEq_trans (qEq_mul (qMul_comm (A i s) c) (qEq_refl _)) (qMul_assoc c (A i s) (B s j)))
+  exact qEq_trans (qSum_congr k (fun s _ => hcomm s))
+    (qEq_symm (qSum_mul_left k c (fun s => qMul (A i s) (B s j))))
+
+theorem qmatAdd_zero_right (m n : Nat) (A : QMat) :
+    qmatEq m n (qmatAdd A qzeroMat) A :=
+  fun i j _ _ => qAdd_zero (A i j)
+
+theorem qmatFrobSq_diff_self (m n : Nat) (A : QMat) :
+    qEq (qmatFrobSq m n (qmatSub A A)) qZero := by
+  unfold qmatFrobSq
+  refine qEq_trans (qSum_congr m (g := fun _ => qZero) ?_) (qSum_zero m)
+  intro i _
+  refine qEq_trans (qSum_congr n (g := fun _ => qZero) ?_) (qSum_zero n)
+  intro j _
+  exact qEq_trans (qEq_mul (qSub_self (A i j)) (qSub_self (A i j))) (qMul_zero qZero)
+
+theorem qmatFrobSq_diff_eq_zero_of_qmatEq {m n : Nat} {A B : QMat} (h : qmatEq m n A B) :
+    qEq (qmatFrobSq m n (qmatSub A B)) qZero :=
+  qEq_trans (qmatFrobSq_congr (qmatSub_congr h (qmatEq_refl m n B))) (qmatFrobSq_diff_self m n B)
+
+theorem qmatNe_of_frobSq_pos {m n : Nat} {A B : QMat}
+    (hpos : qLt qZero (qmatFrobSq m n (qmatSub A B))) : ¬ qmatEq m n A B :=
+  fun heq => qLt_ne_zero hpos (qmatFrobSq_diff_eq_zero_of_qmatEq heq)
+
+def diagMat (f : Nat → RatQ) : QMat :=
+  fun i j => match Nat.beq i j with | true => f i | false => qZero
+
+theorem diagMat_mul_diagMat (d : Nat) (f g : Nat → RatQ) :
+    qmatEq d d (qmatMul d d d (diagMat f) (diagMat g)) (diagMat (fun i => qMul (f i) (g i))) := by
+  intro i j hi _
+  unfold qmatMul diagMat
+  have h1 : qEq (qSum d (fun s => qMul (match Nat.beq i s with | true => f i | false => qZero)
+                                       (match Nat.beq s j with | true => g s | false => qZero)))
+                (qSum d (fun s => qMul (match Nat.beq i s with | true => qOne | false => qZero)
+                                       (qMul (f i) (match Nat.beq s j with | true => g s | false => qZero)))) := by
+    refine qSum_congr d ?_
+    intro s _
+    cases Nat.beq i s with
+    | true => exact qEq_symm (qOne_mul _)
+    | false => exact qEq_trans (qZero_mul _) (qEq_symm (qZero_mul _))
+  refine qEq_trans (qEq_trans h1 (qSum_delta_right d i _ hi)) ?_
+  cases hij : Nat.beq i j with
+  | true => exact qEq_refl _
+  | false => exact qMul_zero (f i)
+
+theorem diagMat_eq_eye (d : Nat) (f : Nat → RatQ) (hf : ∀ i, i < d → qEq (f i) qOne) :
+    qmatEq d d (diagMat f) qmatEye := by
+  intro i j hi _
+  unfold diagMat qmatEye
+  cases Nat.beq i j with
+  | true => exact hf i hi
+  | false => exact qEq_refl qZero
+
+/-! ## Section 2: Coupled Balanced-Whitening, Read-Observability & Independent `CCA` vs `HBRI` -/
+
+/-- Subspace coordinate projection `P^T Z` (`r x nCal`). -/
+def subspaceCoords (d r nCal : Nat) (P Z : QMat) : QMat :=
+  qmatMul r d nCal (qmatTranspose P) Z
+
+/-- Active-subspace empirical covariance `invN * (P^T Z)(P^T Z)^T` (`r x r`). -/
+def activeGramian (d r nCal : Nat) (invN : RatQ) (P Z : QMat) : QMat :=
+  let Zsub := subspaceCoords d r nCal P Z
+  qmatScale invN (qmatMul r nCal r Zsub (qmatTranspose Zsub))
+
+/-- Active-subspace empirical cross-covariances `C_{BA} = invN * (P_B^T Z_B)(P_A^T Z_A)^T` (`rB x rA`)
+    and `C_{AB} = invN * (P_A^T Z_A)(P_B^T Z_B)^T` (`rA x rB`). -/
+def activeCrossCovBA (dA dB rA rB nCal : Nat) (invN : RatQ) (PA PB ZA ZB : QMat) : QMat :=
+  qmatScale invN (qmatMul rB nCal rA (subspaceCoords dB rB nCal PB ZB)
+                                     (qmatTranspose (subspaceCoords dA rA nCal PA ZA)))
+
+def activeCrossCovAB (dA dB rA rB nCal : Nat) (invN : RatQ) (PA PB ZA ZB : QMat) : QMat :=
+  qmatScale invN (qmatMul rA nCal rB (subspaceCoords dA rA nCal PA ZA)
+                                     (qmatTranspose (subspaceCoords dB rB nCal PB ZB)))
+
+/-- Sample-whitened cross-covariance `invN * (M_{B,inv} P_B^T Z_B)(M_{A,inv} P_A^T Z_A)^T` (`rB x rA`). -/
+def whitenedCrossCov (dA dB rA rB nCal : Nat) (invN : RatQ)
+    (PA PB ZA ZB sigAInvSqrt sigBInvSqrt : QMat) : QMat :=
+  let ZAWhite := qmatMul rA rA nCal sigAInvSqrt (subspaceCoords dA rA nCal PA ZA)
+  let ZBWhite := qmatMul rB rB nCal sigBInvSqrt (subspaceCoords dB rB nCal PB ZB)
+  qmatScale invN (qmatMul rB nCal rA ZBWhite (qmatTranspose ZAWhite))
+
+/-- Read-weighted `HBRI` whitened cross-covariance: projects recipient states onto `Im(Omega_B)`
+    through `PiReadB` (`Z_{B,obs} = PiReadB * Z_B`) prior to active-subspace balanced whitening. -/
+def hbriWhitenedCrossCov (dA dB rA rB nCal : Nat) (invN : RatQ)
+    (PiReadB PA_fact PB_obs ZA ZB sigAInvSqrt sigBInvSqrt : QMat) : QMat :=
+  whitenedCrossCov dA dB rA rB nCal invN PA_fact PB_obs ZA
+    (qmatMul dB dB nCal PiReadB ZB) sigAInvSqrt sigBInvSqrt
+
+/-- Standard `CCA` balanced-whitened cross-covariances `Sigma_B^{-1/2} C_{BA} Sigma_A^{-1/2,T}`
+    and `Sigma_A^{-1/2} C_{AB} Sigma_B^{-1/2,T}` computed strictly from `(ZA, ZB)` with NO `Omega_B`. -/
+def ccaWhitenedCrossCov (dA dB rA rB nCal : Nat) (invN : RatQ)
+    (PA_act PB_act ZA ZB sigAInvSqrt sigBInvSqrt : QMat) : QMat :=
+  qmatMul rB rB rA sigBInvSqrt
+    (qmatMul rB rA rA (activeCrossCovBA dA dB rA rB nCal invN PA_act PB_act ZA ZB)
+                      (qmatTranspose sigAInvSqrt))
+
+def ccaWhitenedCrossCovAB (dA dB rA rB nCal : Nat) (invN : RatQ)
+    (PA_act PB_act ZA ZB sigAInvSqrt sigBInvSqrt : QMat) : QMat :=
+  qmatMul rA rA rB sigAInvSqrt
+    (qmatMul rA rB rB (activeCrossCovAB dA dB rA rB nCal invN PA_act PB_act ZA ZB)
+                      (qmatTranspose sigBInvSqrt))
+
+/-- Structural coupling between read-projector `PiReadB` and read-observability Gramian `OmegaB`:
+    `PiReadB` is an orthogonal projector (`PiReadB^T = PiReadB`, `PiReadB^2 = PiReadB`) that absorbs
+    `OmegaB` (`OmegaB * PiReadB = OmegaB` and `PiReadB * OmegaB = OmegaB`). -/
+structure IsReadProjectorOf (dB : Nat) (PiReadB OmegaB : QMat) : Prop where
+  projSymm : qmatEq dB dB (qmatTranspose PiReadB) PiReadB
+  projIdem : qmatEq dB dB (qmatMul dB dB dB PiReadB PiReadB) PiReadB
+  absorbR  : qmatEq dB dB (qmatMul dB dB dB OmegaB PiReadB) OmegaB
+  absorbL  : qmatEq dB dB (qmatMul dB dB dB PiReadB OmegaB) OmegaB
+
+/-- Certified balanced-whitening factorization coupling subspace basis `P`, calibration data `Z`,
+    symmetric square root `M`, and inverse square root `MInv` directly to `activeGramian`. -/
+structure CertifiedWhitening (d r nCal : Nat) (invN : RatQ) (P Z M MInv : QMat) : Prop where
+  basisIso : IsLeftIsometry d r P
+  sqrtSymm : qmatEq r r (qmatTranspose M) M
+  invSymm  : qmatEq r r (qmatTranspose MInv) MInv
+  sqEqGram : qmatEq r r (qmatMul r r r M M) (activeGramian d r nCal invN P Z)
+  mulInv   : qmatEq r r (qmatMul r r r M MInv) qmatEye
+  invMul   : qmatEq r r (qmatMul r r r MInv M) qmatEye
+
+/-- Certified rank-`r` canonical singular decomposition coupling `(U_r, V_r, rho, rhoInv)` directly
+    to whitened cross-covariance `Cw` (`Cw V_r = U_r diag(rho)`, `Cw^T U_r = V_r diag(rho)`). -/
+structure CertifiedCanonicalSVD (rB rA r : Nat) (Cw U_r V_r : QMat) (rho rhoInv : Nat → RatQ) : Prop where
+  leftIso   : IsLeftIsometry rB r U_r
+  rightIso  : IsLeftIsometry rA r V_r
+  rightSV   : qmatEq rB r (qmatMul rB rA r Cw V_r) (qmatMul rB r r U_r (diagMat rho))
+  leftSV    : qmatEq rA r (qmatMul rA rB r (qmatTranspose Cw) U_r) (qmatMul rA r r V_r (diagMat rho))
+  posCorr   : ∀ k, k < r → qLt qZero (rho k)
+  invCancel : ∀ k, k < r → qEq (qMul (rho k) (rhoInv k)) qOne
+
+/-- Data-coupled balanced general-linear core:
+    `M_{core}(Cw) = Sigma_{B,obs}^{1/2} (Cw V_r D_{rho}^{-1} V_r^T) Sigma_{A,fact}^{-1/2}`. -/
+def hbriCoreGL (rA rB r : Nat) (sigBSqrt Cw V_r sigAInvSqrt : QMat) (rhoInv : Nat → RatQ) : QMat :=
+  let Rwhite := qmatMul rB r rA
+                  (qmatMul rB r r (qmatMul rB rA r Cw V_r) (diagMat rhoInv))
+                  (qmatTranspose V_r)
+  qmatMul rB rB rA sigBSqrt (qmatMul rB rA rA Rwhite sigAInvSqrt)
+
+/-- Singular-pair factored form `Sigma_B^{1/2} (U_r V_r^T) Sigma_A^{-1/2}` (proved equal to
+    `hbriCoreGL` under `CertifiedCanonicalSVD` in `T1_hbriCoreGL_eq_factoredCoreGL`). -/
+def hbriFactoredCoreGL (rA rB r : Nat) (sigBSqrt U_r V_r sigAInvSqrt : QMat) : QMat :=
+  qmatMul rB rB rA sigBSqrt
+    (qmatMul rB rA rA (qmatMul rB r rA U_r (qmatTranspose V_r)) sigAInvSqrt)
+
+/-- Unified Read-Observability Balanced Relational Intertwiner (`HBRI`) computed from `(PiReadB, ZA, ZB)`:
+    `PiReadB` enters both the observable cross-covariance (`Z_{B,obs} = PiReadB Z_B`) and the output map
+    `T_{HBRI} = PiReadB P_{B,obs} M_{core}(C_{white,HBRI}) P_{A,fact}^T`. -/
+def hbriOperator (dA dB rA rB r nCal : Nat) (invN : RatQ)
+    (PiReadB PB_obs PA_fact ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r : QMat)
+    (rhoInv : Nat → RatQ) : QMat :=
+  let Cw := hbriWhitenedCrossCov dA dB rA rB nCal invN
+              PiReadB PA_fact PB_obs ZA ZB sigAInvSqrt sigBInvSqrt
+  let core := hbriCoreGL rA rB r sigBSqrt Cw V_r sigAInvSqrt rhoInv
+  qmatMul dB dB dA PiReadB
+    (qmatMul dB rB dA PB_obs (qmatMul rB rA dA core (qmatTranspose PA_fact)))
+
+/-- Independent Classical Hotelling (1936) Rank-`r` `CCA` Operator computed strictly from `(ZA, ZB)`
+    via standard balanced whitening `C_{white,CCA} = Sigma_B^{-1/2} C_{BA} Sigma_A^{-1/2,T}` with
+    NO `Omega_B` / `PiReadB` read-observability operator and zero call to `hbriOperator`. -/
+def ccaOperator (dA dB rA rB r nCal : Nat) (invN : RatQ)
+    (PB_act PA_act ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r : QMat)
+    (rhoInv : Nat → RatQ) : QMat :=
+  let CwCCA := ccaWhitenedCrossCov dA dB rA rB nCal invN
+                 PA_act PB_act ZA ZB sigAInvSqrt sigBInvSqrt
+  let G_A := qmatMul rA r dA (qmatMul rA r r V_r (diagMat rhoInv))
+               (qmatMul r rA dA (qmatTranspose V_r)
+                 (qmatMul rA rA dA sigAInvSqrt (qmatTranspose PA_act)))
+  let H_B := qmatMul dB rB rA PB_act (qmatMul rB rB rA sigBSqrt CwCCA)
+  qmatMul dB rA dA H_B G_A
+
+/-- Squared Frobenius alignment residual `||T Z_A - Z_B||_F^2`. -/
+def hbriFrobResidual (dA dB nCal : Nat) (T ZA ZB : QMat) : RatQ :=
+  qmatFrobSq dB nCal (qmatSub (qmatMul dB dA nCal T ZA) ZB)
+
+/-- Read-observability quadratic residual `(T z_A - z_B)^T Omega_B (T z_A - z_B)`. -/
+def hbriReadQuadResidual (dA dB : Nat) (T OmegaB : QMat) (zA zB : QVec) : RatQ :=
+  qQuadForm dB OmegaB (qvecSub (qmv dA T zA) zB)
+
+/-! ### Coupled Whitening, Sandwich Cross-Covariance & Canonical SVD Theorems -/
+
+/-- Read projector `PiReadB` coupled via `IsReadProjectorOf` preserves the `OmegaB` quadratic form
+    `(PiReadB v)^T OmegaB (PiReadB v) = v^T OmegaB v` and sends `ker(PiReadB)` into `ker(OmegaB)`. -/
+theorem T1_readProjector_absorbs_quadForm (dB : Nat) (PiReadB OmegaB : QMat)
+    (hRead : IsReadProjectorOf dB PiReadB OmegaB) (v : QVec) :
+    qEq (qQuadForm dB OmegaB (qmv dB PiReadB v)) (qQuadForm dB OmegaB v) ∧
+    (qvecEq dB (qmv dB PiReadB v) qzeroVec → qEq (qQuadForm dB OmegaB v) qZero) := by
+  have hquad : qEq (qQuadForm dB OmegaB (qmv dB PiReadB v)) (qQuadForm dB OmegaB v) := by
+    unfold qQuadForm
+    let w := qmv dB OmegaB (qmv dB PiReadB v)
+    have hcomm1 := qvecDot_comm dB (qmv dB PiReadB v) w
+    have hadj := qvecDot_mv_adj dB dB PiReadB w v
+    have hcomm2 := qvecDot_comm dB (qmv dB (qmatTranspose PiReadB) w) v
+    have hsymm := qmv_congr hRead.projSymm (qvecEq_refl dB w)
+    have hmul1 := qmv_mul dB dB dB OmegaB PiReadB v
+    have habsR := qmv_congr hRead.absorbR (qvecEq_refl dB v)
+    have hmul2 := qmv_mul dB dB dB PiReadB OmegaB v
+    have habsL := qmv_congr hRead.absorbL (qvecEq_refl dB v)
+    have hrhs : qvecEq dB (qmv dB (qmatTranspose PiReadB) w) (qmv dB OmegaB v) :=
+      qvecEq_trans hsymm
+        (qvecEq_trans (qmv_congr (qmatEq_refl dB dB PiReadB) (qvecEq_trans hmul1 habsR))
+          (qvecEq_trans hmul2 habsL))
+    exact qEq_trans hcomm1 (qEq_trans hadj (qEq_trans hcomm2 (qvecDot_congr (qvecEq_refl dB v) hrhs)))
+  refine ⟨hquad, ?_⟩
+  intro hker
+  have hz1 : qvecEq dB (qmv dB OmegaB (qmv dB PiReadB v)) qzeroVec :=
+    qvecEq_trans (qmv_congr (qmatEq_refl dB dB OmegaB) hker) (qmv_zero_vec dB dB OmegaB)
+  have hz2 : qEq (qQuadForm dB OmegaB (qmv dB PiReadB v)) qZero := by
+    unfold qQuadForm
+    refine qEq_trans (qvecDot_congr hker hz1) ?_
+    exact qEq_trans (qSum_congr dB (fun _ _ => qZero_mul qZero)) (qSum_zero dB)
+  exact qEq_trans (qEq_symm hquad) hz2
+
+/-- Certified whitening (`M^2 = Sigma_{act}`, `M MInv = I_r`, `MInv^T = MInv`) implies that the
+    whitened coordinate matrix `Z_{white} = MInv (P^T Z)` has exact identity Gramian `I_r`. -/
+theorem T1_certifiedWhitening_unit_gramian (d r nCal : Nat) (invN : RatQ) (P Z M MInv : QMat)
+    (hw : CertifiedWhitening d r nCal invN P Z M MInv) :
+    let Zwhite := qmatMul r r nCal MInv (subspaceCoords d r nCal P Z)
+    qmatEq r r (qmatScale invN (qmatMul r nCal r Zwhite (qmatTranspose Zwhite))) qmatEye := by
+  intro Zwhite
+  let Zsub := subspaceCoords d r nCal P Z
+  have hZt : qmatEq nCal r (qmatTranspose Zwhite) (qmatMul nCal r r (qmatTranspose Zsub) MInv) :=
+    qmatEq_trans (qmatTranspose_mul r r nCal MInv Zsub)
+      (qmatMul_congr (qmatEq_refl nCal r (qmatTranspose Zsub)) hw.invSymm)
+  have hp1 := qmatMul_congr (qmatEq_refl r nCal Zwhite) hZt
+  have hp2 := qmatEq_symm (qmatMul_assoc r r nCal r MInv Zsub (qmatMul nCal r r (qmatTranspose Zsub) MInv))
+  have hp3 := qmatMul_congr (qmatEq_refl r r MInv) (qmatMul_assoc r nCal r r Zsub (qmatTranspose Zsub) MInv)
+  have hsc1 := qmatScale_congr (qEq_refl invN) (qmatEq_trans hp1 (qmatEq_trans hp2 hp3))
+  have hsc2 := qmatEq_symm (qmatMul_scale_right r r r invN MInv
+                 (qmatMul r r r (qmatMul r nCal r Zsub (qmatTranspose Zsub)) MInv))
+  have hsc3 := qmatMul_congr (qmatEq_refl r r MInv)
+                 (qmatEq_symm (qmatMul_scale_left r r r invN (qmatMul r nCal r Zsub (qmatTranspose Zsub)) MInv))
+  have hgram : qmatEq r r
+      (qmatMul r r r MInv (qmatMul r r r (activeGramian d r nCal invN P Z) MInv))
+      qmatEye := by
+    have hg1 := qmatMul_congr (qmatEq_refl r r MInv)
+                  (qmatMul_congr (qmatEq_symm hw.sqEqGram) (qmatEq_refl r r MInv))
+    have hg2 := qmatMul_congr (qmatEq_refl r r MInv) (qmatEq_symm (qmatMul_assoc r r r r M M MInv))
+    have hg3 := qmatMul_assoc r r r r MInv M (qmatMul r r r M MInv)
+    have hg4 := qmatMul_congr hw.invMul hw.mulInv
+    exact qmatEq_trans hg1 (qmatEq_trans hg2 (qmatEq_trans hg3 (qmatEq_trans hg4 (qmatMul_eye_left r r qmatEye))))
+  exact qmatEq_trans hsc1 (qmatEq_trans hsc2 (qmatEq_trans hsc3 hgram))
+
+/-- Sample-whitened cross-covariance equals sandwich whitening `M_{B,inv} C_{BA} M_{A,inv}^T`
+    (and under symmetric whitening matrices `M_{A,inv}^T = M_{A,inv}`, `M_{B,inv}^T = M_{B,inv}`,
+    `C_{white}^T = M_{A,inv} C_{AB} M_{B,inv}`). -/
+theorem T1_whitenedCrossCov_eq_sandwich
+    (dA dB rA rB nCal : Nat) (invN : RatQ)
+    (PA PB ZA ZB sigAInvSqrt sigBInvSqrt : QMat) :
+    qmatEq rB rA
+      (whitenedCrossCov dA dB rA rB nCal invN PA PB ZA ZB sigAInvSqrt sigBInvSqrt)
+      (ccaWhitenedCrossCov dA dB rA rB nCal invN PA PB ZA ZB sigAInvSqrt sigBInvSqrt) ∧
+    (qmatEq rA rA (qmatTranspose sigAInvSqrt) sigAInvSqrt →
+     qmatEq rB rB (qmatTranspose sigBInvSqrt) sigBInvSqrt →
+     qmatEq rA rB
+       (qmatTranspose (whitenedCrossCov dA dB rA rB nCal invN PA PB ZA ZB sigAInvSqrt sigBInvSqrt))
+       (qmatMul rA rA rB sigAInvSqrt
+         (qmatMul rA rB rB (activeCrossCovAB dA dB rA rB nCal invN PA PB ZA ZB) sigBInvSqrt))) := by
+  let A := subspaceCoords dA rA nCal PA ZA
+  let B := subspaceCoords dB rB nCal PB ZB
+  have hmain : qmatEq rB rA
+      (whitenedCrossCov dA dB rA rB nCal invN PA PB ZA ZB sigAInvSqrt sigBInvSqrt)
+      (ccaWhitenedCrossCov dA dB rA rB nCal invN PA PB ZA ZB sigAInvSqrt sigBInvSqrt) := by
+    unfold whitenedCrossCov ccaWhitenedCrossCov activeCrossCovBA
+    have ht := qmatTranspose_mul rA rA nCal sigAInvSqrt A
+    have hm1 := qmatMul_congr (qmatEq_refl rB nCal (qmatMul rB rB nCal sigBInvSqrt B)) ht
+    have hm2 := qmatEq_symm (qmatMul_assoc rB rB nCal rA sigBInvSqrt B (qmatMul nCal rA rA (qmatTranspose A) (qmatTranspose sigAInvSqrt)))
+    have hm3 := qmatMul_congr (qmatEq_refl rB rB sigBInvSqrt)
+                  (qmatMul_assoc rB nCal rA rA B (qmatTranspose A) (qmatTranspose sigAInvSqrt))
+    have hs1 := qmatScale_congr (qEq_refl invN) (qmatEq_trans hm1 (qmatEq_trans hm2 hm3))
+    have hs2 := qmatEq_symm (qmatMul_scale_right rB rB rA invN sigBInvSqrt
+                  (qmatMul rB rA rA (qmatMul rB nCal rA B (qmatTranspose A)) (qmatTranspose sigAInvSqrt)))
+    have hs3 := qmatMul_congr (qmatEq_refl rB rB sigBInvSqrt)
+                  (qmatEq_symm (qmatMul_scale_left rB rA rA invN (qmatMul rB nCal rA B (qmatTranspose A)) (qmatTranspose sigAInvSqrt)))
+    exact qmatEq_trans hs1 (qmatEq_trans hs2 hs3)
+  refine ⟨hmain, ?_⟩
+  intro hsymA hsymB
+  have ht1 := qmatTranspose_congr hmain
+  unfold ccaWhitenedCrossCov activeCrossCovBA at ht1
+  have ht2 := qmatTranspose_mul rB rB rA sigBInvSqrt
+                (qmatMul rB rA rA (qmatScale invN (qmatMul rB nCal rA B (qmatTranspose A))) (qmatTranspose sigAInvSqrt))
+  have ht3 := qmatMul_congr
+                (qmatTranspose_mul rB rA rA (qmatScale invN (qmatMul rB nCal rA B (qmatTranspose A))) (qmatTranspose sigAInvSqrt))
+                hsymB
+  have htsA : qmatEq rA rA (qmatTranspose (qmatTranspose sigAInvSqrt)) sigAInvSqrt :=
+    fun i j _ _ => qEq_refl _
+  have htsC : qmatEq rA rB
+      (qmatTranspose (qmatScale invN (qmatMul rB nCal rA B (qmatTranspose A))))
+      (activeCrossCovAB dA dB rA rB nCal invN PA PB ZA ZB) := by
+    intro i j hi hj
+    unfold qmatTranspose qmatScale activeCrossCovAB
+    refine qEq_mul (qEq_refl invN) ?_
+    unfold qmatMul qmatTranspose
+    exact qSum_congr nCal (fun s _ => qMul_comm (B j s) (A i s))
+  have ht4 := qmatMul_congr (qmatMul_congr htsA htsC) (qmatEq_refl rB rB sigBInvSqrt)
+  have ht5 := qmatEq_symm (qmatMul_assoc rA rA rB rB sigAInvSqrt (activeCrossCovAB dA dB rA rB nCal invN PA PB ZA ZB) sigBInvSqrt)
+  exact qmatEq_trans ht1 (qmatEq_trans ht2 (qmatEq_trans ht3 (qmatEq_trans ht4 ht5)))
+
+/-- Certified rank-`r` canonical SVD implies both `U_r^T C_{white} V_r = diag(rho)` and
+    `C_{white} V_r D_{rho}^{-1} V_r^T = U_r V_r^T`, coupling `hbriCoreGL` to `hbriFactoredCoreGL`. -/
+theorem T1_canonicalSVD_couples_polar_and_diag
+    (rB rA r : Nat) (Cw U_r V_r : QMat) (rho rhoInv : Nat → RatQ)
+    (hsvd : CertifiedCanonicalSVD rB rA r Cw U_r V_r rho rhoInv) :
+    qmatEq r r (qmatMul r rB r (qmatTranspose U_r) (qmatMul rB rA r Cw V_r)) (diagMat rho) ∧
+    qmatEq rB rA
+      (qmatMul rB r rA (qmatMul rB r r (qmatMul rB rA r Cw V_r) (diagMat rhoInv)) (qmatTranspose V_r))
+      (qmatMul rB r rA U_r (qmatTranspose V_r)) := by
+  have hdiag : qmatEq r r (qmatMul r rB r (qmatTranspose U_r) (qmatMul rB rA r Cw V_r)) (diagMat rho) :=
+    qmatEq_trans (qmatMul_congr (qmatEq_refl r rB (qmatTranspose U_r)) hsvd.rightSV)
+      (qmatEq_trans (qmatMul_assoc r rB r r (qmatTranspose U_r) U_r (diagMat rho))
+        (qmatEq_trans (qmatMul_congr hsvd.leftIso (qmatEq_refl r r (diagMat rho)))
+          (qmatMul_eye_left r r (diagMat rho))))
+  have hd_eye : qmatEq r r (qmatMul r r r (diagMat rho) (diagMat rhoInv)) qmatEye :=
+    qmatEq_trans (diagMat_mul_diagMat r rho rhoInv) (diagMat_eq_eye r _ hsvd.invCancel)
+  have hU : qmatEq rB r (qmatMul rB r r (qmatMul rB rA r Cw V_r) (diagMat rhoInv)) U_r :=
+    qmatEq_trans (qmatMul_congr hsvd.rightSV (qmatEq_refl r r (diagMat rhoInv)))
+      (qmatEq_trans (qmatEq_symm (qmatMul_assoc rB r r r U_r (diagMat rho) (diagMat rhoInv)))
+        (qmatEq_trans (qmatMul_congr (qmatEq_refl rB r U_r) hd_eye)
+          (qmatMul_eye_right rB r U_r)))
+  exact ⟨hdiag, qmatMul_congr hU (qmatEq_refl r rA (qmatTranspose V_r))⟩
+
+theorem T1_hbriCoreGL_eq_factoredCoreGL
+    (rA rB r : Nat) (sigBSqrt Cw U_r V_r sigAInvSqrt : QMat) (rho rhoInv : Nat → RatQ)
+    (hsvd : CertifiedCanonicalSVD rB rA r Cw U_r V_r rho rhoInv) :
+    qmatEq rB rA (hbriCoreGL rA rB r sigBSqrt Cw V_r sigAInvSqrt rhoInv)
+                 (hbriFactoredCoreGL rA rB r sigBSqrt U_r V_r sigAInvSqrt) := by
+  unfold hbriCoreGL hbriFactoredCoreGL
+  have hpol := (T1_canonicalSVD_couples_polar_and_diag rB rA r Cw U_r V_r rho rhoInv hsvd).2
+  exact qmatMul_congr (qmatEq_refl rB rB sigBSqrt)
+    (qmatMul_congr hpol (qmatEq_refl rA rA sigAInvSqrt))
+
+/-! ## Section 3: Parametric Orthogonal Gauge Invariance Theorems -/
+
+theorem gaugeConj_mul_left (d m n : Nat) (Q M X : QMat) (hQ : IsLeftIsometry m d Q) :
+    qmatEq m n
+      (qmatMul m m n (qmatMul m d m Q (qmatMul d d m M (qmatTranspose Q))) (qmatMul m d n Q X))
+      (qmatMul m d n Q (qmatMul d d n M X)) := by
+  have ha1 := qmatEq_symm (qmatMul_assoc m d m n Q (qmatMul d d m M (qmatTranspose Q)) (qmatMul m d n Q X))
+  have ha2 := qmatMul_congr (qmatEq_refl m d Q)
+                (qmatEq_symm (qmatMul_assoc d d m n M (qmatTranspose Q) (qmatMul m d n Q X)))
+  have ha3 := qmatMul_congr (qmatEq_refl m d Q)
+                (qmatMul_congr (qmatEq_refl d d M)
+                  (qmatEq_trans (qmatMul_assoc d m d n (qmatTranspose Q) Q X)
+                    (qmatEq_trans (qmatMul_congr hQ (qmatEq_refl d n X)) (qmatMul_eye_left d n X))))
+  exact qmatEq_trans ha1 (qmatEq_trans ha2 ha3)
+
+/-- Theorem 1.1: Subspace coordinates `(Q P)^T (Q Z) = P^T Z` are strictly invariant under any
+    left-isometric gauge transformation `Q` (`Q^T Q = I_d`). -/
+theorem T1_subspaceCoords_gauge_invariant (d m r nCal : Nat) (Q P Z : QMat)
+    (hQ : IsLeftIsometry m d Q) :
+    qmatEq r nCal (subspaceCoords m r nCal (qmatMul m d r Q P) (qmatMul m d nCal Q Z))
+                  (subspaceCoords d r nCal P Z) := by
+  unfold subspaceCoords
+  have ht := qmatTranspose_mul m d r Q P
+  have h1 := qmatMul_congr ht (qmatEq_refl m nCal (qmatMul m d nCal Q Z))
+  have ha1 := qmatEq_symm (qmatMul_assoc r d m nCal (qmatTranspose P) (qmatTranspose Q) (qmatMul m d nCal Q Z))
+  have ha2 := qmatMul_congr (qmatEq_refl r d (qmatTranspose P))
+                (qmatMul_assoc d m d nCal (qmatTranspose Q) Q Z)
+  have ha3 := qmatMul_congr (qmatEq_refl r d (qmatTranspose P))
+                (qmatMul_congr hQ (qmatEq_refl d nCal Z))
+  have ha4 := qmatMul_congr (qmatEq_refl r d (qmatTranspose P)) (qmatMul_eye_left d nCal Z)
+  exact qmatEq_trans h1 (qmatEq_trans ha1 (qmatEq_trans ha2 (qmatEq_trans ha3 ha4)))
+
+/-- Theorem 1.2: Active-subspace empirical Gramian `Sigma_{act}` is strictly gauge-invariant. -/
+theorem T1_activeGramian_gauge_invariant (d m r nCal : Nat) (invN : RatQ) (Q P Z : QMat)
+    (hQ : IsLeftIsometry m d Q) :
+    qmatEq r r (activeGramian m r nCal invN (qmatMul m d r Q P) (qmatMul m d nCal Q Z))
+               (activeGramian d r nCal invN P Z) := by
+  unfold activeGramian
+  have hsub := T1_subspaceCoords_gauge_invariant d m r nCal Q P Z hQ
+  exact qmatScale_congr (qEq_refl invN) (qmatMul_congr hsub (qmatTranspose_congr hsub))
+
+/-- Theorem 1.3: Both sample-whitened and read-weighted `HBRI` whitened cross-covariances are
+    strictly invariant under independent donor and recipient orthogonal gauges `(Q_A, Q_B)`. -/
+theorem T1_whitenedCrossCov_gauge_invariant
+    (dA mA dB mB rA rB nCal : Nat) (invN : RatQ)
+    (QA QB PA PB ZA ZB sigAInvSqrt sigBInvSqrt : QMat)
+    (hQA : IsLeftIsometry mA dA QA) (hQB : IsLeftIsometry mB dB QB) :
+    qmatEq rB rA
+      (whitenedCrossCov mA mB rA rB nCal invN
+        (qmatMul mA dA rA QA PA) (qmatMul mB dB rB QB PB)
+        (qmatMul mA dA nCal QA ZA) (qmatMul mB dB nCal QB ZB)
+        sigAInvSqrt sigBInvSqrt)
+      (whitenedCrossCov dA dB rA rB nCal invN PA PB ZA ZB sigAInvSqrt sigBInvSqrt) := by
+  unfold whitenedCrossCov
+  have hA := T1_subspaceCoords_gauge_invariant dA mA rA nCal QA PA ZA hQA
+  have hB := T1_subspaceCoords_gauge_invariant dB mB rB nCal QB PB ZB hQB
+  have hwA := qmatMul_congr (qmatEq_refl rA rA sigAInvSqrt) hA
+  have hwB := qmatMul_congr (qmatEq_refl rB rB sigBInvSqrt) hB
+  exact qmatScale_congr (qEq_refl invN) (qmatMul_congr hwB (qmatTranspose_congr hwA))
+
+theorem T1_hbriWhitenedCrossCov_gauge_invariant
+    (dA mA dB mB rA rB nCal : Nat) (invN : RatQ)
+    (QA QB PiReadB PA PB ZA ZB sigAInvSqrt sigBInvSqrt : QMat)
+    (hQA : IsLeftIsometry mA dA QA) (hQB : IsLeftIsometry mB dB QB) :
+    qmatEq rB rA
+      (hbriWhitenedCrossCov mA mB rA rB nCal invN
+        (qmatMul mB dB mB QB (qmatMul dB dB mB PiReadB (qmatTranspose QB)))
+        (qmatMul mA dA rA QA PA) (qmatMul mB dB rB QB PB)
+        (qmatMul mA dA nCal QA ZA) (qmatMul mB dB nCal QB ZB)
+        sigAInvSqrt sigBInvSqrt)
+      (hbriWhitenedCrossCov dA dB rA rB nCal invN PiReadB PA PB ZA ZB sigAInvSqrt sigBInvSqrt) := by
+  unfold hbriWhitenedCrossCov
+  have hobs := gaugeConj_mul_left dB mB nCal QB PiReadB ZB hQB
+  have hsubB : qmatEq rB nCal
+      (subspaceCoords mB rB nCal (qmatMul mB dB rB QB PB)
+        (qmatMul mB mB nCal (qmatMul mB dB mB QB (qmatMul dB dB mB PiReadB (qmatTranspose QB))) (qmatMul mB dB nCal QB ZB)))
+      (subspaceCoords mB rB nCal (qmatMul mB dB rB QB PB)
+        (qmatMul mB dB nCal QB (qmatMul dB dB nCal PiReadB ZB))) :=
+    qmatMul_congr (qmatEq_refl rB mB _) hobs
+  unfold whitenedCrossCov
+  have hwB := qmatMul_congr (qmatEq_refl rB rB sigBInvSqrt)
+                (qmatEq_trans hsubB (T1_subspaceCoords_gauge_invariant dB mB rB nCal QB PB (qmatMul dB dB nCal PiReadB ZB) hQB))
+  have hwA := qmatMul_congr (qmatEq_refl rA rA sigAInvSqrt)
+                (T1_subspaceCoords_gauge_invariant dA mA rA nCal QA PA ZA hQA)
+  exact qmatScale_congr (qEq_refl invN) (qmatMul_congr hwB (qmatTranspose_congr hwA))
+
+/-- Theorem 1.4: Under gauge-transformed calibration states, bases, and read-projector
+    (`ZA' = Q_A ZA`, `ZB' = Q_B ZB`, `PA' = Q_A PA`, `PB' = Q_B PB`, `PiReadB' = Q_B PiReadB Q_B^T`),
+    the full data-coupled `T_{HBRI}` transforms equivariantly as `T'_{HBRI} = Q_B T_{HBRI} Q_A^T`. -/
+theorem T1_hbriOperator_gauge_equivariant
+    (dA mA dB mB rA rB r nCal : Nat) (invN : RatQ)
+    (QA QB PiReadB PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r : QMat)
+    (rhoInv : Nat → RatQ)
+    (hQA : IsLeftIsometry mA dA QA) (hQB : IsLeftIsometry mB dB QB) :
+    qmatEq mB mA
+      (hbriOperator mA mB rA rB r nCal invN
+        (qmatMul mB dB mB QB (qmatMul dB dB mB PiReadB (qmatTranspose QB)))
+        (qmatMul mB dB rB QB PB) (qmatMul mA dA rA QA PA)
+        (qmatMul mA dA nCal QA ZA) (qmatMul mB dB nCal QB ZB)
+        sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)
+      (qmatMul mB dB mA QB
+        (qmatMul dB dA mA
+          (hbriOperator dA dB rA rB r nCal invN PiReadB PB PA ZA ZB
+            sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)
+          (qmatTranspose QA))) := by
+  unfold hbriOperator
+  have hcw := T1_hbriWhitenedCrossCov_gauge_invariant dA mA dB mB rA rB nCal invN
+                QA QB PiReadB PA PB ZA ZB sigAInvSqrt sigBInvSqrt hQA hQB
+  let Cw := hbriWhitenedCrossCov dA dB rA rB nCal invN PiReadB PA PB ZA ZB sigAInvSqrt sigBInvSqrt
+  let M := hbriCoreGL rA rB r sigBSqrt Cw V_r sigAInvSqrt rhoInv
+  have hcore : qmatEq rB rA
+      (hbriCoreGL rA rB r sigBSqrt
+        (hbriWhitenedCrossCov mA mB rA rB nCal invN
+          (qmatMul mB dB mB QB (qmatMul dB dB mB PiReadB (qmatTranspose QB)))
+          (qmatMul mA dA rA QA PA) (qmatMul mB dB rB QB PB)
+          (qmatMul mA dA nCal QA ZA) (qmatMul mB dB nCal QB ZB)
+          sigAInvSqrt sigBInvSqrt)
+        V_r sigAInvSqrt rhoInv) M := by
+    unfold hbriCoreGL
+    have hrw := qmatMul_congr
+                  (qmatMul_congr (qmatMul_congr hcw (qmatEq_refl rA r V_r))
+                    (qmatEq_refl r r (diagMat rhoInv)))
+                  (qmatEq_refl r rA (qmatTranspose V_r))
+    exact qmatMul_congr (qmatEq_refl rB rB sigBSqrt) (qmatMul_congr hrw (qmatEq_refl rA rA sigAInvSqrt))
+  let Pi' := qmatMul mB dB mB QB (qmatMul dB dB mB PiReadB (qmatTranspose QB))
+  have htA := qmatTranspose_mul mA dA rA QA PA
+  have hin1 := qmatMul_congr (qmatEq_refl mB rB (qmatMul mB dB rB QB PB)) (qmatMul_congr hcore htA)
+  have hin2 := qmatEq_symm (qmatMul_assoc mB dB rB mA QB PB
+                 (qmatMul rB rA mA M (qmatMul rA dA mA (qmatTranspose PA) (qmatTranspose QA))))
+  have hin3 : qmatEq dB mA
+      (qmatMul dB rB mA PB (qmatMul rB rA mA M (qmatMul rA dA mA (qmatTranspose PA) (qmatTranspose QA))))
+      (qmatMul dB dA mA (qmatMul dB rB dA PB (qmatMul rB rA dA M (qmatTranspose PA))) (qmatTranspose QA)) :=
+    qmatEq_trans
+      (qmatMul_congr (qmatEq_refl dB rB PB) (qmatMul_assoc rB rA dA mA M (qmatTranspose PA) (qmatTranspose QA)))
+      (qmatMul_assoc dB rB dA mA PB (qmatMul rB rA dA M (qmatTranspose PA)) (qmatTranspose QA))
+  let X := qmatMul dB dA mA (qmatMul dB rB dA PB (qmatMul rB rA dA M (qmatTranspose PA))) (qmatTranspose QA)
+  have hout1 := qmatMul_congr (qmatEq_refl mB mB Pi')
+                  (qmatEq_trans hin1 (qmatEq_trans hin2 (qmatMul_congr (qmatEq_refl mB dB QB) hin3)))
+  have hout2 := gaugeConj_mul_left dB mB mA QB PiReadB X hQB
+  have hout3 := qmatMul_congr (qmatEq_refl mB dB QB)
+                  (qmatMul_assoc dB dB dA mA PiReadB
+                    (qmatMul dB rB dA PB (qmatMul rB rA dA M (qmatTranspose PA)))
+                    (qmatTranspose QA))
+  exact qmatEq_trans hout1 (qmatEq_trans hout2 hout3)
+
+/-- Theorem 1.5: Transported activations transform covariantly: `T'_{HBRI} (Q_A Z_A) = Q_B (T_{HBRI} Z_A)`. -/
+theorem T1_hbriTransport_gauge_covariant
+    (dA mA dB mB rA rB r nCal nEval : Nat) (invN : RatQ)
+    (QA QB PiReadB PB PA ZA ZB ZEval sigBSqrt sigBInvSqrt sigAInvSqrt V_r : QMat)
+    (rhoInv : Nat → RatQ)
+    (hQA : IsLeftIsometry mA dA QA) (hQB : IsLeftIsometry mB dB QB) :
+    qmatEq mB nEval
+      (qmatMul mB mA nEval
+        (hbriOperator mA mB rA rB r nCal invN
+          (qmatMul mB dB mB QB (qmatMul dB dB mB PiReadB (qmatTranspose QB)))
+          (qmatMul mB dB rB QB PB) (qmatMul mA dA rA QA PA)
+          (qmatMul mA dA nCal QA ZA) (qmatMul mB dB nCal QB ZB)
+          sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)
+        (qmatMul mA dA nEval QA ZEval))
+      (qmatMul mB dB nEval QB
+        (qmatMul dB dA nEval
+          (hbriOperator dA dB rA rB r nCal invN PiReadB PB PA ZA ZB
+            sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)
+          ZEval)) := by
+  let T := hbriOperator dA dB rA rB r nCal invN PiReadB PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv
+  have heq := T1_hbriOperator_gauge_equivariant dA mA dB mB rA rB r nCal invN
+                QA QB PiReadB PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv hQA hQB
+  have h1 := qmatMul_congr heq (qmatEq_refl mA nEval (qmatMul mA dA nEval QA ZEval))
+  have h2 := qmatEq_symm (qmatMul_assoc mB dB mA nEval QB (qmatMul dB dA mA T (qmatTranspose QA)) (qmatMul mA dA nEval QA ZEval))
+  have hinner : qmatEq dB nEval
+      (qmatMul dB mA nEval (qmatMul dB dA mA T (qmatTranspose QA)) (qmatMul mA dA nEval QA ZEval))
+      (qmatMul dB dA nEval T ZEval) := by
+    have ha1 := qmatEq_symm (qmatMul_assoc dB dA mA nEval T (qmatTranspose QA) (qmatMul mA dA nEval QA ZEval))
+    have ha2 := qmatMul_congr (qmatEq_refl dB dA T) (qmatMul_assoc dA mA dA nEval (qmatTranspose QA) QA ZEval)
+    have ha3 := qmatMul_congr (qmatEq_refl dB dA T) (qmatMul_congr hQA (qmatEq_refl dA nEval ZEval))
+    have ha4 := qmatMul_congr (qmatEq_refl dB dA T) (qmatMul_eye_left dA nEval ZEval)
+    exact qmatEq_trans ha1 (qmatEq_trans ha2 (qmatEq_trans ha3 ha4))
+  exact qmatEq_trans h1 (qmatEq_trans h2 (qmatMul_congr (qmatEq_refl mB dB QB) hinner))
+
+/-- Theorem 1.6: Squared Frobenius alignment residual `||T_{HBRI} Z_A - Z_B||_F^2` is strictly
+    invariant under arbitrary donor/recipient orthogonal gauges `(Q_A, Q_B)`. -/
+theorem T1_hbriFrobResidual_gauge_invariant
+    (dA mA dB mB rA rB r nCal : Nat) (invN : RatQ)
+    (QA QB PiReadB PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r : QMat)
+    (rhoInv : Nat → RatQ)
+    (hQA : IsLeftIsometry mA dA QA) (hQB : IsLeftIsometry mB dB QB) :
+    qEq (hbriFrobResidual mA mB nCal
+          (hbriOperator mA mB rA rB r nCal invN
+            (qmatMul mB dB mB QB (qmatMul dB dB mB PiReadB (qmatTranspose QB)))
+            (qmatMul mB dB rB QB PB) (qmatMul mA dA rA QA PA)
+            (qmatMul mA dA nCal QA ZA) (qmatMul mB dB nCal QB ZB)
+            sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)
+          (qmatMul mA dA nCal QA ZA) (qmatMul mB dB nCal QB ZB))
+        (hbriFrobResidual dA dB nCal
+          (hbriOperator dA dB rA rB r nCal invN PiReadB PB PA ZA ZB
+            sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)
+          ZA ZB) := by
+  unfold hbriFrobResidual
+  let T := hbriOperator dA dB rA rB r nCal invN PiReadB PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv
+  have hcov := T1_hbriTransport_gauge_covariant dA mA dB mB rA rB r nCal nCal invN
+                 QA QB PiReadB PB PA ZA ZB ZA sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv hQA hQB
+  have hsub1 := qmatSub_congr hcov (qmatEq_refl mB nCal (qmatMul mB dB nCal QB ZB))
+  have hsub2 := qmatEq_symm (qmatMul_sub_right mB dB nCal QB (qmatMul dB dA nCal T ZA) ZB)
+  have hf1 := qmatFrobSq_congr (qmatEq_trans hsub1 hsub2)
+  have hf2 := qmatFrobSq_left_isometry mB dB nCal QB (qmatSub (qmatMul dB dA nCal T ZA) ZB) hQB
+  exact qEq_trans hf1 hf2
+
+/-- Theorem 1.7: Downstream read-observability quadratic residual
+    `(T_{HBRI} z_A - z_B)^T Omega_B (T_{HBRI} z_A - z_B)` is strictly invariant under
+    gauge transformations `z_A' = Q_A z_A`, `z_B' = Q_B z_B`, `Omega_B' = Q_B Omega_B Q_B^T`. -/
+theorem T1_hbriReadQuadResidual_gauge_invariant
+    (dA mA dB mB rA rB r nCal : Nat) (invN : RatQ)
+    (QA QB PiReadB PB PA ZA ZB OmegaB sigBSqrt sigBInvSqrt sigAInvSqrt V_r : QMat)
+    (rhoInv : Nat → RatQ)
+    (zA zB : QVec)
+    (hQA : IsLeftIsometry mA dA QA) (hQB : IsLeftIsometry mB dB QB) :
+    qEq (hbriReadQuadResidual mA mB
+          (hbriOperator mA mB rA rB r nCal invN
+            (qmatMul mB dB mB QB (qmatMul dB dB mB PiReadB (qmatTranspose QB)))
+            (qmatMul mB dB rB QB PB) (qmatMul mA dA rA QA PA)
+            (qmatMul mA dA nCal QA ZA) (qmatMul mB dB nCal QB ZB)
+            sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)
+          (qmatMul mB dB mB QB (qmatMul dB dB mB OmegaB (qmatTranspose QB)))
+          (qmv dA QA zA) (qmv dB QB zB))
+        (hbriReadQuadResidual dA dB
+          (hbriOperator dA dB rA rB r nCal invN PiReadB PB PA ZA ZB
+            sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)
+          OmegaB zA zB) := by
+  unfold hbriReadQuadResidual qQuadForm
+  let T := hbriOperator dA dB rA rB r nCal invN PiReadB PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv
+  let T' := hbriOperator mA mB rA rB r nCal invN
+              (qmatMul mB dB mB QB (qmatMul dB dB mB PiReadB (qmatTranspose QB)))
+              (qmatMul mB dB rB QB PB) (qmatMul mA dA rA QA PA)
+              (qmatMul mA dA nCal QA ZA) (qmatMul mB dB nCal QB ZB)
+              sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv
+  let e := qvecSub (qmv dA T zA) zB
+  have heqT := T1_hbriOperator_gauge_equivariant dA mA dB mB rA rB r nCal invN
+                 QA QB PiReadB PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv hQA hQB
+  have hv1 := qmv_congr heqT (qvecEq_refl mA (qmv dA QA zA))
+  have hv2 := qvecEq_symm (qmv_mul mB dB mA QB (qmatMul dB dA mA T (qmatTranspose QA)) (qmv dA QA zA))
+  have hv_in1 := qvecEq_symm (qmv_mul dB dA mA T (qmatTranspose QA) (qmv dA QA zA))
+  have hv_in2 := qmv_congr (qmatEq_refl dB dA T)
+                   (qvecEq_trans (qmv_mul dA mA dA (qmatTranspose QA) QA zA)
+                     (qvecEq_trans (qmv_congr hQA (qvecEq_refl dA zA)) (qmv_eye dA zA)))
+  have hvT : qvecEq mB (qmv mA T' (qmv dA QA zA)) (qmv dB QB (qmv dA T zA)) :=
+    qvecEq_trans hv1 (qvecEq_trans hv2 (qmv_congr (qmatEq_refl mB dB QB) (qvecEq_trans hv_in1 hv_in2)))
+  have he' : qvecEq mB (qvecSub (qmv mA T' (qmv dA QA zA)) (qmv dB QB zB)) (qmv dB QB e) :=
+    qvecEq_trans (qvecSub_congr hvT (qvecEq_refl mB (qmv dB QB zB)))
+                 (qvecEq_symm (qmv_sub mB dB QB (qmv dA T zA) zB))
+  let Om' := qmatMul mB dB mB QB (qmatMul dB dB mB OmegaB (qmatTranspose QB))
+  have hquad1 := qvecDot_congr he' (qmv_congr (qmatEq_refl mB mB Om') he')
+  have hom1 := qvecEq_symm (qmv_mul mB dB mB QB (qmatMul dB dB mB OmegaB (qmatTranspose QB)) (qmv dB QB e))
+  have hom2 := qvecEq_symm (qmv_mul dB dB mB OmegaB (qmatTranspose QB) (qmv dB QB e))
+  have hom3 := qmv_congr (qmatEq_refl dB dB OmegaB)
+                 (qvecEq_trans (qmv_mul dB mB dB (qmatTranspose QB) QB e)
+                   (qvecEq_trans (qmv_congr hQB (qvecEq_refl dB e)) (qmv_eye dB e)))
+  have hquad2 := qvecDot_congr (qvecEq_refl mB (qmv dB QB e))
+                   (qvecEq_trans hom1 (qmv_congr (qmatEq_refl mB dB QB) (qvecEq_trans hom2 hom3)))
+  have hquad3 := qvecDot_left_isometry mB dB QB e (qmv dB OmegaB e) hQB
+  exact qEq_trans hquad1 (qEq_trans hquad2 hquad3)
+
+/-! ## Section 4: Donor Outlier Invariance, Independent `HBRI == CCA` Equivalence & Procrustes Reduction -/
+
+/-- Theorem 1.8: Adding any donor outlier matrix `DeltaA` orthogonal to `P_{A,fact}` (`P_A^T DeltaA = 0`)
+    leaves `P_A^T (Z_A + DeltaA)`, `Sigma_A`, `C_{white,HBRI}`, and `T_{HBRI}` identically invariant,
+    while strictly inflating `||Z_A + DeltaA||_F^2 = ||Z_A||_F^2 + ||DeltaA||_F^2 > ||Z_A||_F^2`
+    whenever `Z_A = P_A C_A` and `||DeltaA||_F^2 > 0`. -/
+theorem T1_donor_orthogonal_outlier_invariance
+    (dA dB rA rB r nCal : Nat) (invN : RatQ)
+    (PiReadB PA PB CA DeltaA ZB sigBSqrt sigAInvSqrt sigBInvSqrt V_r : QMat)
+    (rhoInv : Nat → RatQ)
+    (horth : qmatEq rA nCal (qmatMul rA dA nCal (qmatTranspose PA) DeltaA) qzeroMat)
+    (hpos : qLt qZero (qmatFrobSq dA nCal DeltaA)) :
+    let ZA := qmatMul dA rA nCal PA CA
+    qmatEq rA nCal (subspaceCoords dA rA nCal PA (qmatAdd ZA DeltaA))
+                   (subspaceCoords dA rA nCal PA ZA) ∧
+    qmatEq rA rA (activeGramian dA rA nCal invN PA (qmatAdd ZA DeltaA))
+                 (activeGramian dA rA nCal invN PA ZA) ∧
+    qmatEq rB rA (hbriWhitenedCrossCov dA dB rA rB nCal invN PiReadB PA PB (qmatAdd ZA DeltaA) ZB sigAInvSqrt sigBInvSqrt)
+                 (hbriWhitenedCrossCov dA dB rA rB nCal invN PiReadB PA PB ZA ZB sigAInvSqrt sigBInvSqrt) ∧
+    qmatEq dB dA (hbriOperator dA dB rA rB r nCal invN PiReadB PB PA (qmatAdd ZA DeltaA) ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)
+                 (hbriOperator dA dB rA rB r nCal invN PiReadB PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv) ∧
+    qEq (qmatFrobSq dA nCal (qmatAdd ZA DeltaA))
+        (qAdd (qmatFrobSq dA nCal ZA) (qmatFrobSq dA nCal DeltaA)) ∧
+    qLt (qmatFrobSq dA nCal ZA) (qmatFrobSq dA nCal (qmatAdd ZA DeltaA)) := by
+  intro ZA
+  have hsub : qmatEq rA nCal (subspaceCoords dA rA nCal PA (qmatAdd ZA DeltaA))
+                             (subspaceCoords dA rA nCal PA ZA) := by
+    unfold subspaceCoords
+    exact qmatEq_trans (qmatMul_add_right rA dA nCal (qmatTranspose PA) ZA DeltaA)
+      (qmatEq_trans (qmatAdd_congr (qmatEq_refl rA nCal _) horth)
+        (qmatAdd_zero_right rA nCal _))
+  have hgram : qmatEq rA rA (activeGramian dA rA nCal invN PA (qmatAdd ZA DeltaA))
+                            (activeGramian dA rA nCal invN PA ZA) :=
+    qmatScale_congr (qEq_refl invN) (qmatMul_congr hsub (qmatTranspose_congr hsub))
+  have hcw : qmatEq rB rA
+      (hbriWhitenedCrossCov dA dB rA rB nCal invN PiReadB PA PB (qmatAdd ZA DeltaA) ZB sigAInvSqrt sigBInvSqrt)
+      (hbriWhitenedCrossCov dA dB rA rB nCal invN PiReadB PA PB ZA ZB sigAInvSqrt sigBInvSqrt) := by
+    unfold hbriWhitenedCrossCov whitenedCrossCov
+    have hwA := qmatMul_congr (qmatEq_refl rA rA sigAInvSqrt) hsub
+    exact qmatScale_congr (qEq_refl invN) (qmatMul_congr (qmatEq_refl rB nCal _) (qmatTranspose_congr hwA))
+  have hop : qmatEq dB dA
+      (hbriOperator dA dB rA rB r nCal invN PiReadB PB PA (qmatAdd ZA DeltaA) ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)
+      (hbriOperator dA dB rA rB r nCal invN PiReadB PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv) := by
+    unfold hbriOperator hbriCoreGL
+    have hrw := qmatMul_congr
+                  (qmatMul_congr (qmatMul_congr hcw (qmatEq_refl rA r V_r)) (qmatEq_refl r r (diagMat rhoInv)))
+                  (qmatEq_refl r rA (qmatTranspose V_r))
+    have hc := qmatMul_congr (qmatEq_refl rB rB sigBSqrt) (qmatMul_congr hrw (qmatEq_refl rA rA sigAInvSqrt))
+    exact qmatMul_congr (qmatEq_refl dB dB PiReadB)
+      (qmatMul_congr (qmatEq_refl dB rB PB) (qmatMul_congr hc (qmatEq_refl rA dA (qmatTranspose PA))))
+  have hpyth : qEq (qmatFrobSq dA nCal (qmatAdd ZA DeltaA))
+                   (qAdd (qmatFrobSq dA nCal ZA) (qmatFrobSq dA nCal DeltaA)) := by
+    unfold qmatFrobSq
+    have hsw1 := qSum_swap dA nCal (fun i j => qMul (qmatAdd ZA DeltaA i j) (qmatAdd ZA DeltaA i j))
+    have hsw2 := qSum_swap dA nCal (fun i j => qMul (ZA i j) (ZA i j))
+    have hsw3 := qSum_swap dA nCal (fun i j => qMul (DeltaA i j) (DeltaA i j))
+    have hcol : ∀ j, j < nCal →
+        qEq (qSum dA (fun i => qMul (qAdd (ZA i j) (DeltaA i j)) (qAdd (ZA i j) (DeltaA i j))))
+            (qAdd (qSum dA (fun i => qMul (ZA i j) (ZA i j)))
+                  (qSum dA (fun i => qMul (DeltaA i j) (DeltaA i j)))) := by
+      intro j hj
+      let u : QVec := fun i => ZA i j
+      let v : QVec := fun i => DeltaA i j
+      have huv_zero : qEq (qvecDot dA u v) qZero := by
+        let cj : QVec := fun s => CA s j
+        have hu_mv : qvecEq dA u (qmv rA PA cj) := fun i _ => qEq_refl _
+        have hadj := qvecDot_mv_adj dA rA PA v cj
+        have hcomm_uv := qvecDot_comm dA (qmv rA PA cj) v
+        have hpat_v : qvecEq rA (qmv dA (qmatTranspose PA) v) qzeroVec :=
+          fun s hs => horth s j hs hj
+        have hdot0 : qEq (qvecDot rA (qmv dA (qmatTranspose PA) v) cj) qZero := by
+          refine qEq_trans (qvecDot_congr hpat_v (qvecEq_refl rA cj)) ?_
+          exact qEq_trans (qSum_congr rA (fun s _ => qZero_mul (cj s))) (qSum_zero rA)
+        exact qEq_trans (qvecDot_congr hu_mv (qvecEq_refl dA v))
+          (qEq_trans hcomm_uv (qEq_trans hadj hdot0))
+      have hvu_zero : qEq (qvecDot dA v u) qZero :=
+        qEq_trans (qvecDot_comm dA v u) huv_zero
+      have hexp : qEq (qSum dA (fun i => qMul (qAdd (u i) (v i)) (qAdd (u i) (v i))))
+                      (qAdd (qAdd (qvecDot dA u u) (qvecDot dA u v))
+                            (qAdd (qvecDot dA v u) (qvecDot dA v v))) := by
+        have hs1 : qEq (qSum dA (fun i => qMul (qAdd (u i) (v i)) (qAdd (u i) (v i))))
+                       (qSum dA (fun i => qAdd (qAdd (qMul (u i) (u i)) (qMul (u i) (v i)))
+                                               (qAdd (qMul (v i) (u i)) (qMul (v i) (v i))))) :=
+          qSum_congr dA (fun i _ =>
+            qEq_trans (qAdd_mul (u i) (v i) (qAdd (u i) (v i)))
+              (qEq_add (qMul_add (u i) (u i) (v i)) (qMul_add (v i) (u i) (v i))))
+        exact qEq_trans hs1
+          (qEq_trans (qSum_add dA _ _)
+            (qEq_add (qSum_add dA _ _) (qSum_add dA _ _)))
+      exact qEq_trans hexp
+        (qEq_add
+          (qEq_trans (qEq_add (qEq_refl _) huv_zero) (qAdd_zero _))
+          (qEq_trans (qEq_add hvu_zero (qEq_refl _)) (qZero_add _)))
+    have hsum_cols := qEq_trans (qSum_congr nCal hcol) (qSum_add nCal _ _)
+    exact qEq_trans hsw1 (qEq_trans hsum_cols (qEq_add (qEq_symm hsw2) (qEq_symm hsw3)))
+  have hlt : qLt (qmatFrobSq dA nCal ZA) (qmatFrobSq dA nCal (qmatAdd ZA DeltaA)) := by
+    let a := qmatFrobSq dA nCal ZA
+    let b := qmatFrobSq dA nCal DeltaA
+    have hlt_ab : qLt a (qAdd a b) := by
+      have hb_pos : iLt 0 b.num := (qLt_zero_iff b).mp hpos
+      unfold qLt
+      change iLt (a.num * qDenInt (qAdd a b)) ((a.num * qDenInt b + b.num * qDenInt a) * qDenInt a)
+      rw [qDenInt_qAdd, int_add_mul]
+      have hl : a.num * (qDenInt a * qDenInt b) = (a.num * qDenInt b) * qDenInt a := by
+        rw [← int_mul_assoc, int_mul_assoc a.num (qDenInt a) (qDenInt b),
+            int_mul_comm (qDenInt a) (qDenInt b), ← int_mul_assoc]
+      rw [hl]
+      have hp1 : iLt 0 (b.num * qDenInt a) :=
+        iLt_mul_pos hb_pos (by change 0 < (a.denPred + 1) + 0; rw [Nat.add_zero]; exact nat_succ_le_succ (nat_zero_le _))
+      have hp2 : iLt 0 ((b.num * qDenInt a) * qDenInt a) :=
+        iLt_mul_pos hp1 (by change 0 < (a.denPred + 1) + 0; rw [Nat.add_zero]; exact nat_succ_le_succ (nat_zero_le _))
+      cases iLt_zero_pos hp2 with
+      | intro m hm =>
+        let x := (a.num * qDenInt b) * qDenInt a
+        rw [hm]
+        have hz : (toZ (x + Int.ofNat (m + 1))).pos + ((toZ x).neg + 0) =
+                  ((toZ x).pos + (m + 1)) + (toZ (x + Int.ofNat (m + 1))).neg :=
+          zEq_toZ_add x (Int.ofNat (m + 1))
+        rw [Nat.add_zero (toZ x).neg] at hz
+        change (toZ x).pos + (toZ (x + Int.ofNat (m + 1))).neg <
+               (toZ (x + Int.ofNat (m + 1))).pos + (toZ x).neg
+        rw [hz]
+        rw [Nat.add_assoc (toZ x).pos (m + 1) _, Nat.add_comm (m + 1) _]
+        rw [← Nat.add_assoc (toZ x).pos _ (m + 1)]
+        change ((toZ x).pos + (toZ (x + Int.ofNat (m + 1))).neg) + 1 ≤
+               ((toZ x).pos + (toZ (x + Int.ofNat (m + 1))).neg) + (m + 1)
+        exact nat_add_le_add_left _ (nat_succ_le_succ (nat_zero_le m))
+    exact qLt_congr (qEq_refl a) (qEq_symm hpyth) hlt_ab
+  exact ⟨hsub, hgram, hcw, hop, hpyth, hlt⟩
+
+/-- Reassociation lemma equating the inner `hbriCoreGL` expansion with `ccaOperator`'s
+    canonical-factor factorization `H_B * G_A` once `Cw == CwCCA`. -/
+theorem hbriInner_eq_ccaFactorization
+    (dA dB rA rB r : Nat)
+    (PB PA sigBSqrt Cw CwCCA sigAInvSqrt V_r : QMat) (rhoInv : Nat → RatQ)
+    (hCw : qmatEq rB rA Cw CwCCA) :
+    let core := hbriCoreGL rA rB r sigBSqrt Cw V_r sigAInvSqrt rhoInv
+    let G_A := qmatMul rA r dA (qmatMul rA r r V_r (diagMat rhoInv))
+                 (qmatMul r rA dA (qmatTranspose V_r) (qmatMul rA rA dA sigAInvSqrt (qmatTranspose PA)))
+    let H_B := qmatMul dB rB rA PB (qmatMul rB rB rA sigBSqrt CwCCA)
+    qmatEq dB dA
+      (qmatMul dB rB dA PB (qmatMul rB rA dA core (qmatTranspose PA)))
+      (qmatMul dB rA dA H_B G_A) := by
+  intro core G_A H_B
+  let D := diagMat rhoInv
+  let VD := qmatMul rA r r V_r D
+  let Vt := qmatTranspose V_r
+  let Qr := qmatMul rA r rA VD Vt
+  let PtA := qmatTranspose PA
+  have hrw1 : qmatEq rB rA
+      (qmatMul rB r rA (qmatMul rB r r (qmatMul rB rA r Cw V_r) D) Vt)
+      (qmatMul rB rA rA CwCCA Qr) := by
+    have hc1 := qmatMul_congr (qmatMul_congr (qmatMul_congr hCw (qmatEq_refl rA r V_r)) (qmatEq_refl r r D))
+                  (qmatEq_refl r rA Vt)
+    have hc2 := qmatMul_congr (qmatEq_symm (qmatMul_assoc rB rA r r CwCCA V_r D)) (qmatEq_refl r rA Vt)
+    have hc3 := qmatEq_symm (qmatMul_assoc rB rA r rA CwCCA VD Vt)
+    exact qmatEq_trans hc1 (qmatEq_trans hc2 hc3)
+  have hcore_eq : qmatEq rB rA core
+      (qmatMul rB rA rA (qmatMul rB rB rA sigBSqrt CwCCA) (qmatMul rA rA rA Qr sigAInvSqrt)) := by
+    unfold core hbriCoreGL
+    have hm1 := qmatMul_congr (qmatEq_refl rB rB sigBSqrt)
+                  (qmatEq_trans (qmatMul_congr hrw1 (qmatEq_refl rA rA sigAInvSqrt))
+                    (qmatEq_symm (qmatMul_assoc rB rA rA rA CwCCA Qr sigAInvSqrt)))
+    exact qmatEq_trans hm1 (qmatMul_assoc rB rB rA rA sigBSqrt CwCCA (qmatMul rA rA rA Qr sigAInvSqrt))
+  have hGA : qmatEq rA dA (qmatMul rA rA dA (qmatMul rA rA rA Qr sigAInvSqrt) PtA) G_A := by
+    have hg1 := qmatEq_symm (qmatMul_assoc rA rA rA dA Qr sigAInvSqrt PtA)
+    have hg2 := qmatEq_symm (qmatMul_assoc rA r rA dA VD Vt (qmatMul rA rA dA sigAInvSqrt PtA))
+    exact qmatEq_trans hg1 hg2
+  have hp1 := qmatMul_congr (qmatEq_refl dB rB PB) (qmatMul_congr hcore_eq (qmatEq_refl rA dA PtA))
+  have hp2 := qmatMul_congr (qmatEq_refl dB rB PB)
+                (qmatEq_trans
+                  (qmatEq_symm (qmatMul_assoc rB rA rA dA (qmatMul rB rB rA sigBSqrt CwCCA) (qmatMul rA rA rA Qr sigAInvSqrt) PtA))
+                  (qmatMul_congr (qmatEq_refl rB rA (qmatMul rB rB rA sigBSqrt CwCCA)) hGA))
+  have hp3 := qmatMul_assoc dB rB rA dA PB (qmatMul rB rB rA sigBSqrt CwCCA) G_A
+  exact qmatEq_trans hp1 (qmatEq_trans hp2 hp3)
+
+/-- Theorem 1.9a (Full-Read Support Equivalence): Whenever recipient calibration states and
+    active recipient basis lie inside `Im(Omega_B)` (`PiReadB * Z_B == Z_B` and `PiReadB * P_B == P_B`,
+    with `IsReadProjectorOf dB PiReadB OmegaB`), `hbriWhitenedCrossCov` equals `ccaWhitenedCrossCov`,
+    `hbriOperator` equals the independent `ccaOperator`, and `||T_{HBRI} - T_{CCA}||_F^2 = 0`. -/
+theorem T1_hbri_eq_cca_full_read_support
+    (dA dB rA rB r nCal : Nat) (invN : RatQ)
+    (PiReadB OmegaB ZA ZB PA PB sigBSqrt sigBInvSqrt sigAInvSqrt V_r : QMat)
+    (rhoInv : Nat → RatQ)
+    (hReadProj  : IsReadProjectorOf dB PiReadB OmegaB)
+    (hReadData  : qmatEq dB nCal (qmatMul dB dB nCal PiReadB ZB) ZB)
+    (hReadBasis : qmatEq dB rB (qmatMul dB dB rB PiReadB PB) PB) :
+    qmatEq rB rA
+      (hbriWhitenedCrossCov dA dB rA rB nCal invN PiReadB PA PB ZA ZB sigAInvSqrt sigBInvSqrt)
+      (ccaWhitenedCrossCov dA dB rA rB nCal invN PA PB ZA ZB sigAInvSqrt sigBInvSqrt) ∧
+    qmatEq dB dA
+      (hbriOperator dA dB rA rB r nCal invN PiReadB PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)
+      (ccaOperator dA dB rA rB r nCal invN PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv) ∧
+    qEq (qmatFrobSq dB dA
+          (qmatSub (hbriOperator dA dB rA rB r nCal invN PiReadB PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)
+                   (ccaOperator dA dB rA rB r nCal invN PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)))
+        qZero ∧
+    (∀ zA zB : QVec,
+      qEq (hbriReadQuadResidual dA dB
+            (hbriOperator dA dB rA rB r nCal invN PiReadB PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)
+            OmegaB zA (qmv dB PiReadB zB))
+          (hbriReadQuadResidual dA dB
+            (ccaOperator dA dB rA rB r nCal invN PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)
+            OmegaB zA zB)) := by
+  have hcw1 : qmatEq rB rA
+      (hbriWhitenedCrossCov dA dB rA rB nCal invN PiReadB PA PB ZA ZB sigAInvSqrt sigBInvSqrt)
+      (whitenedCrossCov dA dB rA rB nCal invN PA PB ZA ZB sigAInvSqrt sigBInvSqrt) := by
+    unfold hbriWhitenedCrossCov whitenedCrossCov subspaceCoords
+    have hsub := qmatMul_congr (qmatEq_refl rB dB (qmatTranspose PB)) hReadData
+    have hwB := qmatMul_congr (qmatEq_refl rB rB sigBInvSqrt) hsub
+    exact qmatScale_congr (qEq_refl invN) (qmatMul_congr hwB (qmatEq_refl nCal rA _))
+  have hcw : qmatEq rB rA
+      (hbriWhitenedCrossCov dA dB rA rB nCal invN PiReadB PA PB ZA ZB sigAInvSqrt sigBInvSqrt)
+      (ccaWhitenedCrossCov dA dB rA rB nCal invN PA PB ZA ZB sigAInvSqrt sigBInvSqrt) :=
+    qmatEq_trans hcw1 (T1_whitenedCrossCov_eq_sandwich dA dB rA rB nCal invN PA PB ZA ZB sigAInvSqrt sigBInvSqrt).1
+  let Th := hbriOperator dA dB rA rB r nCal invN PiReadB PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv
+  let Tc := ccaOperator dA dB rA rB r nCal invN PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv
+  have hop : qmatEq dB dA Th Tc := by
+    unfold Th Tc hbriOperator ccaOperator
+    let Cw := hbriWhitenedCrossCov dA dB rA rB nCal invN PiReadB PA PB ZA ZB sigAInvSqrt sigBInvSqrt
+    let core := hbriCoreGL rA rB r sigBSqrt Cw V_r sigAInvSqrt rhoInv
+    have hout1 := qmatMul_assoc dB dB rB dA PiReadB PB (qmatMul rB rA dA core (qmatTranspose PA))
+    have hout2 := qmatMul_congr hReadBasis (qmatEq_refl rB dA (qmatMul rB rA dA core (qmatTranspose PA)))
+    have hinner := hbriInner_eq_ccaFactorization dA dB rA rB r PB PA sigBSqrt Cw
+                     (ccaWhitenedCrossCov dA dB rA rB nCal invN PA PB ZA ZB sigAInvSqrt sigBInvSqrt)
+                     sigAInvSqrt V_r rhoInv hcw
+    exact qmatEq_trans hout1 (qmatEq_trans hout2 hinner)
+  have hquad_eq : ∀ zA zB : QVec,
+      qEq (hbriReadQuadResidual dA dB Th OmegaB zA (qmv dB PiReadB zB))
+          (hbriReadQuadResidual dA dB Tc OmegaB zA zB) := by
+    intro zA zB
+    have hPiTc : qmatEq dB dA (qmatMul dB dB dA PiReadB Tc) Th := by
+      have hp1 := qmatMul_congr (qmatEq_refl dB dB PiReadB) (qmatEq_symm hop)
+      unfold Th hbriOperator
+      let Cw := hbriWhitenedCrossCov dA dB rA rB nCal invN PiReadB PA PB ZA ZB sigAInvSqrt sigBInvSqrt
+      let Y := qmatMul dB rB dA PB (qmatMul rB rA dA (hbriCoreGL rA rB r sigBSqrt Cw V_r sigAInvSqrt rhoInv) (qmatTranspose PA))
+      have hp2 := qmatMul_assoc dB dB dB dA PiReadB PiReadB Y
+      have hp3 := qmatMul_congr hReadProj.projIdem (qmatEq_refl dB dA Y)
+      exact qmatEq_trans hp1 (qmatEq_trans hp2 hp3)
+    let eC := qvecSub (qmv dA Tc zA) zB
+    have hev : qvecEq dB (qvecSub (qmv dA Th zA) (qmv dB PiReadB zB)) (qmv dB PiReadB eC) := by
+      have hm1 := qmv_congr (qmatEq_symm hPiTc) (qvecEq_refl dA zA)
+      have hm2 := qvecEq_symm (qmv_mul dB dB dA PiReadB Tc zA)
+      exact qvecEq_trans (qvecSub_congr (qvecEq_trans hm1 hm2) (qvecEq_refl dB (qmv dB PiReadB zB)))
+        (qvecEq_symm (qmv_sub dB dB PiReadB (qmv dA Tc zA) zB))
+    unfold hbriReadQuadResidual qQuadForm
+    have hq1 := qvecDot_congr hev (qmv_congr (qmatEq_refl dB dB OmegaB) hev)
+    have hq2 := (T1_readProjector_absorbs_quadForm dB PiReadB OmegaB hReadProj eC).1
+    exact qEq_trans hq1 hq2
+  exact ⟨hcw, hop, qmatFrobSq_diff_eq_zero_of_qmatEq hop, hquad_eq⟩
+
+/-- Theorem 1.9b (Identity Read-Gramian Corollary): When `hFullRead : Omega_B == I_{dB}`,
+    `hbriOperator` using `Omega_B` equals the independent `ccaOperator` identically (`diff = 0`).
+    Note `hFullRead` is genuinely required and used both inside `hbriWhitenedCrossCov` and on the outer map. -/
+theorem T1_hbri_eq_cca_omega_eye
+    (dA dB rA rB r nCal : Nat) (invN : RatQ)
+    (OmegaB ZA ZB PA PB sigBSqrt sigBInvSqrt sigAInvSqrt V_r : QMat)
+    (rhoInv : Nat → RatQ)
+    (hFullRead : qmatEq dB dB OmegaB qmatEye) :
+    qmatEq dB dA
+      (hbriOperator dA dB rA rB r nCal invN OmegaB PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)
+      (ccaOperator dA dB rA rB r nCal invN PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv) ∧
+    qEq (qmatFrobSq dB dA
+          (qmatSub (hbriOperator dA dB rA rB r nCal invN OmegaB PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)
+                   (ccaOperator dA dB rA rB r nCal invN PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)))
+        qZero := by
+  have hidT : qmatEq dB dB (qmatTranspose qmatEye) qmatEye := by
+    intro i j _ _; unfold qmatTranspose qmatEye
+    cases hij : Nat.beq j i with
+    | true => rw [Nat.eq_of_beq_eq_true hij, nat_beq_refl i]; exact qEq_refl _
+    | false =>
+      cases hji : Nat.beq i j with
+      | false => exact qEq_refl _
+      | true => exact False.elim (nat_ne_of_beq_eq_false hij (Eq.symm (Nat.eq_of_beq_eq_true hji)))
+  have hReadProj : IsReadProjectorOf dB OmegaB OmegaB := {
+    projSymm := qmatEq_trans (qmatTranspose_congr hFullRead) (qmatEq_trans hidT (qmatEq_symm hFullRead))
+    projIdem := qmatEq_trans (qmatMul_congr hFullRead (qmatEq_refl dB dB OmegaB)) (qmatMul_eye_left dB dB OmegaB)
+    absorbR  := qmatEq_trans (qmatMul_congr (qmatEq_refl dB dB OmegaB) hFullRead) (qmatMul_eye_right dB dB OmegaB)
+    absorbL  := qmatEq_trans (qmatMul_congr hFullRead (qmatEq_refl dB dB OmegaB)) (qmatMul_eye_left dB dB OmegaB)
+  }
+  have hData : qmatEq dB nCal (qmatMul dB dB nCal OmegaB ZB) ZB :=
+    qmatEq_trans (qmatMul_congr hFullRead (qmatEq_refl dB nCal ZB)) (qmatMul_eye_left dB nCal ZB)
+  have hBasis : qmatEq dB rB (qmatMul dB dB rB OmegaB PB) PB :=
+    qmatEq_trans (qmatMul_congr hFullRead (qmatEq_refl dB rB PB)) (qmatMul_eye_left dB rB PB)
+  have hfull := T1_hbri_eq_cca_full_read_support dA dB rA rB r nCal invN
+                  OmegaB OmegaB ZA ZB PA PB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv
+                  hReadProj hData hBasis
+  exact ⟨hfull.2.1, hfull.2.2.1⟩
+
+/-- Theorem 1.10: Under full read support (`PiReadB * PB == PB`), proportional isotropic active spectra
+    (`Sigma_B^{1/2} = (s * a) I_r`, `Sigma_A^{-1/2} = a^{-1} I_r`, `a != 0`), and a `CertifiedCanonicalSVD`
+    decomposition `(U_r, V_r, rho, rhoInv)` of `C_{white,HBRI}`, `T_{HBRI}` reduces identically to
+    Plato's Key scaled orthogonal Procrustes alignment `s * P_B (U_r V_r^T) P_A^T`. -/
+theorem T1_hbri_reduces_to_platos_key_isotropic
+    (dA dB r nCal : Nat) (invN s a : RatQ)
+    (PiReadB PB PA ZA ZB sigBInvSqrt U_r V_r : QMat) (rho rhoInv : Nat → RatQ)
+    (ha : a.num ≠ 0)
+    (hReadBasis : qmatEq dB r (qmatMul dB dB r PiReadB PB) PB)
+    (hsvd : CertifiedCanonicalSVD r r r
+              (hbriWhitenedCrossCov dA dB r r nCal invN PiReadB PA PB ZA ZB (qmatScale (qInv a) qmatEye) sigBInvSqrt)
+              U_r V_r rho rhoInv) :
+    let sigBSqrt := qmatScale (qMul s a) qmatEye
+    let sigAInvSqrt := qmatScale (qInv a) qmatEye
+    let Rpk := qmatMul dB r dA PB (qmatMul r r dA (qmatMul r r r U_r (qmatTranspose V_r)) (qmatTranspose PA))
+    qmatEq dB dA (hbriOperator dA dB r r r nCal invN PiReadB PB PA ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv)
+                 (qmatScale s Rpk) := by
+  intro sigBSqrt sigAInvSqrt Rpk
+  unfold hbriOperator
+  let Cw := hbriWhitenedCrossCov dA dB r r nCal invN PiReadB PA PB ZA ZB sigAInvSqrt sigBInvSqrt
+  let Rw := qmatMul r r r U_r (qmatTranspose V_r)
+  have hcf := T1_hbriCoreGL_eq_factoredCoreGL r r r sigBSqrt Cw U_r V_r sigAInvSqrt rho rhoInv hsvd
+  have hc1 := qmatMul_scale_right r r r (qInv a) Rw qmatEye
+  have hc2 := qmatScale_congr (qEq_refl (qInv a)) (qmatMul_eye_right r r Rw)
+  have hc3 := qmatMul_congr (qmatEq_refl r r sigBSqrt) (qmatEq_trans hc1 hc2)
+  have hc4 := qmatMul_scale_right r r r (qInv a) sigBSqrt Rw
+  have hc5 := qmatScale_congr (qEq_refl (qInv a))
+                (qmatEq_trans (qmatMul_scale_left r r r (qMul s a) qmatEye Rw)
+                  (qmatScale_congr (qEq_refl (qMul s a)) (qmatMul_eye_left r r Rw)))
+  have hcore : qmatEq r r (hbriCoreGL r r r sigBSqrt Cw V_r sigAInvSqrt rhoInv) (qmatScale s Rw) := by
+    refine qmatEq_trans hcf (qmatEq_trans hc3 (qmatEq_trans hc4 (qmatEq_trans hc5 ?_)))
+    intro i j _ _
+    unfold qmatScale
+    have h1 := qEq_symm (qMul_assoc (qInv a) (qMul s a) (Rw i j))
+    have h2 : qEq (qMul (qInv a) (qMul s a)) s :=
+      qEq_trans (qEq_mul (qEq_refl (qInv a)) (qMul_comm s a))
+        (qEq_trans (qEq_symm (qMul_assoc (qInv a) a s))
+          (qEq_trans (qEq_mul (qInv_mul_cancel ha) (qEq_refl s)) (qOne_mul s)))
+    exact qEq_trans h1 (qEq_mul h2 (qEq_refl (Rw i j)))
+  have hm0 := qmatMul_assoc dB dB r dA PiReadB PB
+                (qmatMul r r dA (hbriCoreGL r r r sigBSqrt Cw V_r sigAInvSqrt rhoInv) (qmatTranspose PA))
+  have hm1 := qmatMul_congr hReadBasis (qmatMul_congr hcore (qmatEq_refl r dA (qmatTranspose PA)))
+  have hm2 := qmatMul_congr (qmatEq_refl dB r PB) (qmatMul_scale_left r r dA s Rw (qmatTranspose PA))
+  have hm3 := qmatMul_scale_right dB r dA s PB (qmatMul r r dA Rw (qmatTranspose PA))
+  exact qmatEq_trans hm0 (qmatEq_trans hm1 (qmatEq_trans hm2 hm3))
+
+/-! ## Section 5: Score-Driven Top-`r` Selection, `2r`-Channel Separation & Read-Null `CCA` Collapse -/
+
+def firstBlockBasis : QMat :=
+  fun i s => match Nat.beq i s with | true => qOne | false => qZero
+
+def secondBlockBasis (r : Nat) : QMat :=
+  fun i s => match Nat.beq i (r + s) with | true => qOne | false => qZero
+
+def firstBlockProj (r : Nat) : QMat :=
+  fun i j =>
+    match leBool (i + 1) r with
+    | false => qZero
+    | true => match Nat.beq i j with | true => qOne | false => qZero
+
+def secondBlockProj (r : Nat) : QMat :=
+  fun i j =>
+    match leBool (r + 1) (i + 1) with
+    | false => qZero
+    | true =>
+      match leBool (i + 1) (r + r) with
+      | false => qZero
+      | true => match Nat.beq i j with | true => qOne | false => qZero
+
+theorem firstBlockBasis_proj (r : Nat) :
+    qmatEq (r + r) (r + r)
+      (qmatMul (r + r) r (r + r) firstBlockBasis (qmatTranspose firstBlockBasis))
+      (firstBlockProj r) := by
+  intro i j hi hj
+  unfold qmatMul firstBlockBasis qmatTranspose firstBlockProj
+  cases hle : leBool (i + 1) r with
+  | true =>
+    have hir : i < r := le_of_leBool_eq_true (i + 1) r hle
+    have hsum := qSum_delta_right r i (fun s => match Nat.beq j s with | true => qOne | false => qZero) hir
+    refine qEq_trans hsum ?_
+    cases hij : Nat.beq i j with
+    | true =>
+      have heq := Nat.eq_of_beq_eq_true hij
+      rw [heq, nat_beq_refl j]
+      exact qEq_refl qOne
+    | false =>
+      cases hji : Nat.beq j i with
+      | false => exact qEq_refl qZero
+      | true =>
+        have heq := Eq.symm (Nat.eq_of_beq_eq_true hji)
+        exact False.elim (nat_ne_of_beq_eq_false hij heq)
+  | false =>
+    have hri : r ≤ i := nat_le_of_succ_le_succ (lt_of_leBool_eq_false (i + 1) r hle)
+    refine qEq_trans (qSum_congr r (g := fun _ => qZero) ?_) (qSum_zero r)
+    intro s hs
+    cases his : Nat.beq i s with
+    | false => exact qZero_mul _
+    | true =>
+      have heq := Nat.eq_of_beq_eq_true his
+      rw [heq] at hri
+      exact False.elim (nat_lt_irrefl s (nat_lt_of_lt_of_le hs hri))
+
+theorem nat_add_sub_cancel_le : ∀ (a b : Nat), a ≤ b → a + (b - a) = b
+  | 0, b, _ => Nat.zero_add b
+  | a + 1, 0, h => False.elim (nat_not_succ_le_zero a h)
+  | a + 1, b + 1, h => by
+    rw [nat_succ_sub_succ, Nat.succ_add]
+    exact congrArg Nat.succ (nat_add_sub_cancel_le a b (nat_le_of_succ_le_succ h))
+
+theorem nat_lt_of_add_lt_add_left : ∀ (a x y : Nat), a + x < a + y → x < y
+  | 0, x, y, h => by rw [Nat.zero_add, Nat.zero_add] at h; exact h
+  | a + 1, x, y, h => by
+    rw [Nat.succ_add, Nat.succ_add] at h
+    exact nat_lt_of_add_lt_add_left a x y (nat_le_of_succ_le_succ h)
+
+theorem secondBlockBasis_proj (r : Nat) :
+    qmatEq (r + r) (r + r)
+      (qmatMul (r + r) r (r + r) (secondBlockBasis r) (qmatTranspose (secondBlockBasis r)))
+      (secondBlockProj r) := by
+  intro i j hi _
+  unfold qmatMul secondBlockBasis qmatTranspose secondBlockProj
+  have hhi_bool : leBool (i + 1) (r + r) = true := leBool_eq_true_of_le (i + 1) (r + r) hi
+  rw [hhi_bool]
+  cases hlo : leBool (r + 1) (i + 1) with
+  | false =>
+    have hir : i < r := nat_le_of_succ_le_succ (lt_of_leBool_eq_false (r + 1) (i + 1) hlo)
+    refine qEq_trans (qSum_congr r (g := fun _ => qZero) ?_) (qSum_zero r)
+    intro s _
+    cases his : Nat.beq i (r + s) with
+    | false => exact qZero_mul _
+    | true =>
+      have heq := Nat.eq_of_beq_eq_true his
+      have hge : r ≤ i := by
+        rw [heq]
+        have h0 := nat_add_le_add_left r (nat_zero_le s)
+        rw [Nat.add_zero] at h0
+        exact h0
+      exact False.elim (nat_lt_irrefl i (nat_lt_of_lt_of_le hir hge))
+  | true =>
+    have hri : r ≤ i := nat_le_of_succ_le_succ (le_of_leBool_eq_true (r + 1) (i + 1) hlo)
+    have hi_decomp : r + (i - r) = i := nat_add_sub_cancel_le r i hri
+    have hk_lt : i - r < r := by
+      have h1 : r + (i - r) < r + r := by rw [hi_decomp]; exact hi
+      exact nat_lt_of_add_lt_add_left r (i - r) r h1
+    have hbeq_shift : ∀ s, Nat.beq i (r + s) = Nat.beq (i - r) s := by
+      intro s
+      cases h1 : Nat.beq i (r + s) with
+      | true =>
+        have heq := Nat.eq_of_beq_eq_true h1
+        have heq2 : r + (i - r) = r + s := by rw [hi_decomp, heq]
+        have hs := nat_add_left_cancel r (i - r) s heq2
+        rw [hs, nat_beq_refl s]
+      | false =>
+        cases h2 : Nat.beq (i - r) s with
+        | false => rfl
+        | true =>
+          have hs := Nat.eq_of_beq_eq_true h2
+          have heq : i = r + s := by rw [← hi_decomp, hs]
+          exact False.elim (nat_ne_of_beq_eq_false h1 heq)
+    have hsum1 : qEq
+        (qSum r (fun s => qMul (match Nat.beq i (r + s) with | true => qOne | false => qZero)
+                               (match Nat.beq j (r + s) with | true => qOne | false => qZero)))
+        (qSum r (fun s => qMul (match Nat.beq (i - r) s with | true => qOne | false => qZero)
+                               (match Nat.beq j (r + s) with | true => qOne | false => qZero))) :=
+      qSum_congr r (fun s _ => by rw [hbeq_shift s]; exact qEq_refl _)
+    have hsum2 := qSum_delta_right r (i - r)
+                    (fun s => match Nat.beq j (r + s) with | true => qOne | false => qZero) hk_lt
+    refine qEq_trans hsum1 (qEq_trans hsum2 ?_)
+    rw [hi_decomp]
+    cases hij : Nat.beq i j with
+    | true =>
+      have heq := Nat.eq_of_beq_eq_true hij
+      rw [heq, nat_beq_refl j]
+      exact qEq_refl qOne
+    | false =>
+      cases hji : Nat.beq j i with
+      | false => exact qEq_refl qZero
+      | true =>
+        have heq := Eq.symm (Nat.eq_of_beq_eq_true hji)
+        exact False.elim (nat_ne_of_beq_eq_false hij heq)
+
+theorem diag_conjugate_proj (d : Nat) (sigma : Nat → RatQ) (Proj : QMat)
+    (hsig : ∀ i, i < d → (sigma i).num ≠ 0)
+    (hdiag : ∀ i j, i < d → j < d → Nat.beq i j = false → qEq (Proj i j) qZero) :
+    qmatEq d d
+      (qmatMul d d d (diagMat sigma) (qmatMul d d d Proj (diagMat (fun k => qInv (sigma k)))))
+      Proj := by
+  intro i j hi hj
+  unfold qmatMul diagMat
+  have hrow : qEq (qSum d (fun s => qMul (match Nat.beq i s with | true => sigma i | false => qZero)
+                                         (qSum d (fun t => qMul (Proj s t)
+                                            (match Nat.beq t j with | true => qInv (sigma t) | false => qZero)))))
+                  (qMul (sigma i)
+                        (qSum d (fun t => qMul (Proj i t)
+                                   (match Nat.beq t j with | true => qInv (sigma t) | false => qZero)))) := by
+    have h1 : qEq (qSum d (fun s => qMul (match Nat.beq i s with | true => sigma i | false => qZero)
+                                         (qSum d (fun t => qMul (Proj s t)
+                                            (match Nat.beq t j with | true => qInv (sigma t) | false => qZero)))))
+                  (qSum d (fun s => qMul (match Nat.beq i s with | true => qOne | false => qZero)
+                                         (qMul (sigma i)
+                                           (qSum d (fun t => qMul (Proj s t)
+                                              (match Nat.beq t j with | true => qInv (sigma t) | false => qZero)))))) := by
+      refine qSum_congr d ?_
+      intro s _
+      cases Nat.beq i s with
+      | true => exact qEq_symm (qOne_mul _)
+      | false => exact qEq_trans (qZero_mul _) (qEq_symm (qZero_mul _))
+    exact qEq_trans h1 (qSum_delta_right d i _ hi)
+  have hcol : qEq (qSum d (fun t => qMul (Proj i t)
+                             (match Nat.beq t j with | true => qInv (sigma t) | false => qZero)))
+                  (qMul (Proj i j) (qInv (sigma j))) := by
+    have h1 : qEq (qSum d (fun t => qMul (Proj i t)
+                             (match Nat.beq t j with | true => qInv (sigma t) | false => qZero)))
+                  (qSum d (fun t => qMul (qMul (Proj i t) (qInv (sigma j)))
+                             (match Nat.beq t j with | true => qOne | false => qZero))) := by
+      refine qSum_congr d ?_
+      intro t _
+      cases htj : Nat.beq t j with
+      | true =>
+        have heq := Nat.eq_of_beq_eq_true htj
+        rw [heq]
+        exact qEq_symm (qMul_one _)
+      | false =>
+        exact qEq_trans (qMul_zero _) (qEq_symm (qMul_zero _))
+    exact qEq_trans h1 (qSum_delta_left d j _ hj)
+  refine qEq_trans hrow (qEq_trans (qEq_mul (qEq_refl (sigma i)) hcol) ?_)
+  cases hij : Nat.beq i j with
+  | true =>
+    have heq := Nat.eq_of_beq_eq_true hij
+    rw [heq]
+    -- sigma j * (Proj j j * inv(sigma j)) = Proj j j * (sigma j * inv(sigma j)) = Proj j j
+    exact qEq_trans (qEq_symm (qMul_assoc (sigma j) (Proj j j) (qInv (sigma j))))
+      (qEq_trans (qEq_mul (qMul_comm (sigma j) (Proj j j)) (qEq_refl _))
+        (qEq_trans (qMul_assoc (Proj j j) (sigma j) (qInv (sigma j)))
+          (qEq_trans (qEq_mul (qEq_refl _) (qMul_inv_cancel (hsig j hj))) (qMul_one _))))
+  | false =>
+    have hz := hdiag i j hi hj hij
+    exact qEq_trans (qEq_mul (qEq_refl _) (qEq_trans (qEq_mul hz (qEq_refl _)) (qZero_mul _)))
+      (qEq_trans (qMul_zero _) (qEq_symm hz))
+
+theorem qSum_ones : ∀ (d : Nat), qEq (qSum d (fun _ => qOne)) (qOfInt (Int.ofNat d))
+  | 0 => rfl
+  | d + 1 => by
+    refine qEq_trans (qEq_add (qSum_ones d) (qEq_refl qOne)) ?_
+    unfold qEq qAdd qOfInt qOne qDenInt qDen
+    change (Int.ofNat d * 1 + 1 * 1) * 1 = Int.ofNat (d + 1) * 1
+    rw [int_mul_one, int_mul_one, int_mul_one, int_mul_one]
+    rfl
+
+theorem qSum_add_split : ∀ (a b : Nat) (f : Nat → RatQ),
+    qEq (qSum (a + b) f) (qAdd (qSum a f) (qSum b (fun k => f (a + k))))
+  | a, 0, f => by
+    rw [Nat.add_zero]
+    exact qEq_symm (qAdd_zero (qSum a f))
+  | a, b + 1, f => by
+    rw [Nat.add_succ]
+    change qEq (qAdd (qSum (a + b) f) (f (a + b)))
+               (qAdd (qSum a f) (qAdd (qSum b (fun k => f (a + k))) (f (a + b))))
+    exact qEq_trans (qEq_add (qSum_add_split a b f) (qEq_refl _))
+      (qAdd_assoc (qSum a f) _ _)
+
+/-! ### Computable Score-Ranking Top-`r` Subspace Selector -/
+
+def idxLen : List Nat → Nat
+  | [] => 0
+  | _ :: xs => idxLen xs + 1
+
+def idxGet : List Nat → Nat → Nat
+  | [], _ => 0
+  | x :: _, 0 => x
+  | _ :: xs, i + 1 => idxGet xs i
+
+def idxAppend : List Nat → List Nat → List Nat
+  | [], ys => ys
+  | x :: xs, ys => x :: idxAppend xs ys
+
+theorem idxAppend_nil : ∀ (xs : List Nat), idxAppend xs [] = xs
+  | [] => rfl
+  | x :: xs => congrArg (List.cons x) (idxAppend_nil xs)
+
+def filterRangeAux (start : Nat) : Nat → (Nat → Bool) → List Nat
+  | 0, _ => []
+  | len + 1, p =>
+    match p start with
+    | true => start :: filterRangeAux (start + 1) len p
+    | false => filterRangeAux (start + 1) len p
+
+theorem filterRangeAux_congr : ∀ (len start : Nat) {p1 p2 : Nat → Bool},
+    (∀ k : Nat, k < len → p1 (start + k) = p2 (start + k)) →
+    filterRangeAux start len p1 = filterRangeAux start len p2
+  | 0, _, _, _, _ => rfl
+  | len + 1, start, p1, p2, h => by
+    unfold filterRangeAux
+    have h0 := h 0 (nat_succ_le_succ (nat_zero_le len))
+    rw [Nat.add_zero] at h0
+    have ih := filterRangeAux_congr len (start + 1) (p1 := p1) (p2 := p2) (fun k hk => by
+      have hk' := h (k + 1) (nat_succ_le_succ hk)
+      have hidx : (start + 1) + k = start + (k + 1) := by rw [Nat.add_assoc, Nat.add_comm 1 k]
+      rw [hidx]
+      exact hk')
+    rw [h0, ih]
+
+theorem filterRangeAux_split : ∀ (len1 len2 start : Nat) (p : Nat → Bool),
+    filterRangeAux start (len1 + len2) p =
+    idxAppend (filterRangeAux start len1 p) (filterRangeAux (start + len1) len2 p)
+  | 0, len2, start, p => by
+    change filterRangeAux start (0 + len2) p = idxAppend [] (filterRangeAux (start + 0) len2 p)
+    rw [Nat.zero_add, Nat.add_zero]
+    rfl
+  | len1 + 1, len2, start, p => by
+    rw [Nat.succ_add]
+    change (match p start with
+            | true => start :: filterRangeAux (start + 1) (len1 + len2) p
+            | false => filterRangeAux (start + 1) (len1 + len2) p) =
+           idxAppend
+             (match p start with
+              | true => start :: filterRangeAux (start + 1) len1 p
+              | false => filterRangeAux (start + 1) len1 p)
+             (filterRangeAux (start + (len1 + 1)) len2 p)
+    have hidx : (start + 1) + len1 = start + (len1 + 1) := by
+      rw [Nat.add_assoc, Nat.add_comm 1 len1]
+    rw [filterRangeAux_split len1 len2 (start + 1) p, hidx]
+    cases p start <;> rfl
+
+theorem filterRangeAux_all_false : ∀ (len start : Nat) (p : Nat → Bool),
+    (∀ k : Nat, k < len → p (start + k) = false) → filterRangeAux start len p = []
+  | 0, _, _, _ => rfl
+  | len + 1, start, p, h => by
+    unfold filterRangeAux
+    have h0 := h 0 (nat_succ_le_succ (nat_zero_le len))
+    rw [Nat.add_zero] at h0
+    rw [h0]
+    apply filterRangeAux_all_false len (start + 1) p
+    intro k hk
+    have hk' := h (k + 1) (nat_succ_le_succ hk)
+    have hidx : (start + 1) + k = start + (k + 1) := by rw [Nat.add_assoc, Nat.add_comm 1 k]
+    rw [hidx]
+    exact hk'
+
+theorem idxLen_filterRangeAux_all_true : ∀ (len start : Nat) (p : Nat → Bool),
+    (∀ k : Nat, k < len → p (start + k) = true) → idxLen (filterRangeAux start len p) = len
+  | 0, _, _, _ => rfl
+  | len + 1, start, p, h => by
+    unfold filterRangeAux
+    have h0 := h 0 (nat_succ_le_succ (nat_zero_le len))
+    rw [Nat.add_zero] at h0
+    rw [h0]
+    unfold idxLen
+    exact congrArg Nat.succ (idxLen_filterRangeAux_all_true len (start + 1) p (fun k hk => by
+      have hk' := h (k + 1) (nat_succ_le_succ hk)
+      have hidx : (start + 1) + k = start + (k + 1) := by rw [Nat.add_assoc, Nat.add_comm 1 k]
+      rw [hidx]; exact hk'))
+
+theorem idxGet_filterRangeAux_all_true : ∀ (len start : Nat) (p : Nat → Bool) (s : Nat),
+    (∀ k : Nat, k < len → p (start + k) = true) → s < len →
+    idxGet (filterRangeAux start len p) s = start + s
+  | 0, _, _, s, _, hs => False.elim (nat_not_succ_le_zero s hs)
+  | len + 1, start, p, 0, h, _ => by
+    unfold filterRangeAux
+    have h0 := h 0 (nat_succ_le_succ (nat_zero_le len))
+    rw [Nat.add_zero] at h0
+    rw [h0, Nat.add_zero]
+    rfl
+  | len + 1, start, p, s + 1, h, hs => by
+    unfold filterRangeAux
+    have h0 := h 0 (nat_succ_le_succ (nat_zero_le len))
+    rw [Nat.add_zero] at h0
+    rw [h0]
+    unfold idxGet
+    have ih := idxGet_filterRangeAux_all_true len (start + 1) p s (fun k hk => by
+      have hk' := h (k + 1) (nat_succ_le_succ hk)
+      have hidx : (start + 1) + k = start + (k + 1) := by rw [Nat.add_assoc, Nat.add_comm 1 k]
+      rw [hidx]; exact hk') (nat_le_of_succ_le_succ hs)
+    rw [ih, Nat.add_assoc, Nat.add_comm 1 s]
+
+/-- Count of channels `j < d` whose score strictly exceeds `val`. -/
+def countStrictlyGreater (d : Nat) (scores : Nat → RatQ) (val : RatQ) : Nat :=
+  countRangeAux 0 d (fun j => qLtBool val (scores j))
+
+/-- Channel `i < d` belongs to the top-`r` score subspace iff fewer than `r` channels beat `i`. -/
+def topRChannelMask (d r : Nat) (scores : Nat → RatQ) (i : Nat) : Bool :=
+  match leBool (i + 1) d with
+  | false => false
+  | true => leBool (countStrictlyGreater d scores (scores i) + 1) r
+
+def topRIndices (d r : Nat) (scores : Nat → RatQ) : List Nat :=
+  filterRangeAux 0 d (topRChannelMask d r scores)
+
+/-- Orthonormal coordinate basis `d x r` extracted directly from `scores : Nat -> RatQ`
+    (canonical correlations for `CCA`/`HBRI`, marginal empirical variances for `varPCA`). -/
+def topRBasis (d r : Nat) (scores : Nat → RatQ) : QMat :=
+  let idxs := topRIndices d r scores
+  fun i s =>
+    match leBool (s + 1) (idxLen idxs) with
+    | false => qZero
+    | true => match Nat.beq i (idxGet idxs s) with | true => qOne | false => qZero
+
+/-- End-to-end Classical rank-`r` `CCA` with top-`r` basis selected directly from `C_{white,CCA}`
+    (activation-only `(ZA, ZB)`, NO `OmegaB`, NO hardcoded basis). -/
+def ccaCanonicalTopR (d r nCal : Nat) (invN : RatQ)
+    (ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt : QMat) : QMat :=
+  let Cw := ccaWhitenedCrossCov d d d d nCal invN qmatEye qmatEye ZA ZB sigAInvSqrt sigBInvSqrt
+  let scores := fun i => Cw i i
+  let idxs := topRIndices d r scores
+  let V_r := topRBasis d r scores
+  let rhoInv := fun s => qInv (Cw (idxGet idxs s) (idxGet idxs s))
+  ccaOperator d d d d r nCal invN qmatEye qmatEye ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv
+
+/-- End-to-end rank-`r` `HBRI` with top-`r` basis selected directly from read-weighted `C_{white,HBRI}`
+    (projects `ZB` through `OmegaB`, NO hardcoded basis). -/
+def hbriCanonicalTopR (d r nCal : Nat) (invN : RatQ)
+    (OmegaB ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt : QMat) : QMat :=
+  let Cw := hbriWhitenedCrossCov d d d d nCal invN OmegaB qmatEye qmatEye ZA ZB sigAInvSqrt sigBInvSqrt
+  let scores := fun i => Cw i i
+  let idxs := topRIndices d r scores
+  let V_r := topRBasis d r scores
+  let rhoInv := fun s => qInv (Cw (idxGet idxs s) (idxGet idxs s))
+  hbriOperator d d d d r nCal invN OmegaB qmatEye qmatEye ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt V_r rhoInv
+
+/-- End-to-end Variance-PCA rank-`r` truncation comparator (`varPCATopR`):
+    pre-truncates donor and observable recipient spaces to the top-`r` empirical variance channels
+    of `activeGramian` before whitening (NO hardcoded basis). -/
+def varPCATopR (d r nCal : Nat) (invN : RatQ)
+    (OmegaB ZA ZB sigBSqrt sigBInvSqrt sigAInvSqrt : QMat) : QMat :=
+  let sigA := activeGramian d d nCal invN qmatEye ZA
+  let sigBObs := activeGramian d d nCal invN qmatEye (qmatMul d d nCal OmegaB ZB)
+  let PA_var := topRBasis d r (fun i => sigA i i)
+  let PB_var := topRBasis d r (fun i => sigBObs i i)
+  let sigBSqrt_var := qmatMul r d r (qmatTranspose PB_var) (qmatMul d d r sigBSqrt PB_var)
+  let sigBInv_var  := qmatMul r d r (qmatTranspose PB_var) (qmatMul d d r sigBInvSqrt PB_var)
+  let sigAInv_var  := qmatMul r d r (qmatTranspose PA_var) (qmatMul d d r sigAInvSqrt PA_var)
+  let Cw_var := hbriWhitenedCrossCov d d r r nCal invN OmegaB PA_var PB_var ZA ZB sigAInv_var sigBInv_var
+  let rhoInv_var := fun s => qInv (Cw_var s s)
+  hbriOperator d d r r r nCal invN OmegaB PB_var PA_var ZA ZB
+    sigBSqrt_var sigBInv_var sigAInv_var qmatEye rhoInv_var
+
+theorem topRIndices_congr {d r : Nat} {s1 s2 : Nat → RatQ}
+    (hs : ∀ i, i < d → qEq (s1 i) (s2 i)) :
+    topRIndices d r s1 = topRIndices d r s2 := by
+  unfold topRIndices
+  apply filterRangeAux_congr d 0
+  intro k hk
+  rw [Nat.zero_add]
+  unfold topRChannelMask
+  rw [leBool_eq_true_of_le (k + 1) d hk]
+  have hcnt : countStrictlyGreater d s1 (s1 k) = countStrictlyGreater d s2 (s2 k) := by
+    unfold countStrictlyGreater
+    apply countRangeAux_congr d 0
+    intro j hj
+    rw [Nat.zero_add]
+    exact qLtBool_congr (hs k hk) (hs j hj)
+  rw [hcnt]
+
+/-- Selection Lemma 1: Whenever block-1 scores strictly exceed block-2 scores (`scores (r+t) < scores s`),
+    `topRIndices (r+r) r scores` selects `0 .. r-1` (`idxLen = r`, `idxGet s = s`) and `topRBasis`
+    equals `firstBlockBasis`! -/
+theorem topRSelection_firstBlock (r : Nat) (scores : Nat → RatQ)
+    (hDom : ∀ s t : Nat, s < r → t < r → qLt (scores (r + t)) (scores s)) :
+    idxLen (topRIndices (r + r) r scores) = r ∧
+    (∀ s, s < r → idxGet (topRIndices (r + r) r scores) s = s) ∧
+    qmatEq (r + r) r (topRBasis (r + r) r scores) firstBlockBasis := by
+  let d := r + r
+  let mask := topRChannelMask d r scores
+  have htrue_lo : ∀ k, k < r → mask (0 + k) = true := by
+    intro k hk
+    rw [Nat.zero_add]
+    have hkd : k < d := Nat.le_trans hk (by
+      have h0 := nat_add_le_add_left r (nat_zero_le r); rw [Nat.add_zero] at h0; exact h0)
+    unfold mask topRChannelMask
+    rw [leBool_eq_true_of_le (k + 1) d hkd]
+    unfold countStrictlyGreater
+    rw [countRangeAux_split r r 0, Nat.zero_add]
+    have hzero_hi : countRangeAux r r (fun j => qLtBool (scores k) (scores j)) = 0 := by
+      apply countRangeAux_eq_zero
+      intro t ht
+      exact qLtBool_eq_false_of_qLe (qLe_of_qLt (hDom k t hk ht))
+    have hlt_lo : countRangeAux 0 r (fun j => qLtBool (scores k) (scores j)) < r := by
+      apply countRangeAux_lt_len_of_false k hk
+      rw [Nat.zero_add]
+      exact qLtBool_eq_false_of_qLe (qLe_refl (scores k))
+    rw [hzero_hi, Nat.add_zero]
+    exact leBool_eq_true_of_le _ r hlt_lo
+  have hfalse_hi : ∀ t, t < r → mask (r + t) = false := by
+    intro t ht
+    have htd : r + t < d := by
+      have h1 := nat_add_le_add_left r ht; rw [Nat.add_succ] at h1; exact h1
+    unfold mask topRChannelMask
+    rw [leBool_eq_true_of_le ((r + t) + 1) d htd]
+    unfold countStrictlyGreater
+    rw [countRangeAux_split r r 0, Nat.zero_add]
+    have hfull_lo : countRangeAux 0 r (fun j => qLtBool (scores (r + t)) (scores j)) = r := by
+      apply countRangeAux_eq_len
+      intro s hs
+      rw [Nat.zero_add]
+      exact qLtBool_eq_true_of_qLt (hDom s t hs ht)
+    rw [hfull_lo]
+    apply leBool_eq_false_of_lt _ r
+    have hge : r ≤ r + countRangeAux r r (fun j => qLtBool (scores (r + t)) (scores j)) := by
+      have h0 := nat_add_le_add_left r (nat_zero_le (countRangeAux r r (fun j => qLtBool (scores (r + t)) (scores j))))
+      rw [Nat.add_zero] at h0; exact h0
+    exact nat_succ_le_succ hge
+  have hsplit : topRIndices d r scores = filterRangeAux 0 r mask := by
+    unfold topRIndices
+    rw [filterRangeAux_split r r 0 mask, Nat.zero_add, filterRangeAux_all_false r r mask hfalse_hi, idxAppend_nil]
+  have hlen : idxLen (topRIndices d r scores) = r := by
+    rw [hsplit]; exact idxLen_filterRangeAux_all_true r 0 mask htrue_lo
+  have hget : ∀ s, s < r → idxGet (topRIndices d r scores) s = s := by
+    intro s hs
+    rw [hsplit, idxGet_filterRangeAux_all_true r 0 mask s htrue_lo hs, Nat.zero_add]
+  refine ⟨hlen, hget, ?_⟩
+  intro i s _ hs
+  unfold topRBasis firstBlockBasis
+  change qEq (match leBool (s + 1) (idxLen (topRIndices d r scores)) with
+              | false => qZero
+              | true => match Nat.beq i (idxGet (topRIndices d r scores) s) with | true => qOne | false => qZero)
+             (match Nat.beq i s with | true => qOne | false => qZero)
+  rw [hlen, leBool_eq_true_of_le (s + 1) r hs, hget s hs]
+  exact qEq_refl _
+
+/-- Selection Lemma 2: Whenever block-2 scores strictly exceed block-1 scores (`scores s < scores (r+t)`),
+    `topRIndices (r+r) r scores` selects `r .. 2r-1` (`idxLen = r`, `idxGet s = r + s`) and `topRBasis`
+    equals `secondBlockBasis r`! -/
+theorem topRSelection_secondBlock (r : Nat) (scores : Nat → RatQ)
+    (hDom : ∀ s t : Nat, s < r → t < r → qLt (scores s) (scores (r + t))) :
+    idxLen (topRIndices (r + r) r scores) = r ∧
+    (∀ s, s < r → idxGet (topRIndices (r + r) r scores) s = r + s) ∧
+    qmatEq (r + r) r (topRBasis (r + r) r scores) (secondBlockBasis r) := by
+  let d := r + r
+  let mask := topRChannelMask d r scores
+  have hfalse_lo : ∀ k, k < r → mask (0 + k) = false := by
+    intro k hk
+    rw [Nat.zero_add]
+    have hkd : k < d := Nat.le_trans hk (by
+      have h0 := nat_add_le_add_left r (nat_zero_le r); rw [Nat.add_zero] at h0; exact h0)
+    unfold mask topRChannelMask
+    rw [leBool_eq_true_of_le (k + 1) d hkd]
+    unfold countStrictlyGreater
+    rw [countRangeAux_split r r 0, Nat.zero_add]
+    have hfull_hi : countRangeAux r r (fun j => qLtBool (scores k) (scores j)) = r := by
+      apply countRangeAux_eq_len
+      intro t ht
+      exact qLtBool_eq_true_of_qLt (hDom k t hk ht)
+    rw [hfull_hi]
+    apply leBool_eq_false_of_lt _ r
+    have hge : r ≤ countRangeAux 0 r (fun j => qLtBool (scores k) (scores j)) + r := by
+      have h0 := nat_add_le_add_right (nat_zero_le (countRangeAux 0 r (fun j => qLtBool (scores k) (scores j)))) r
+      rw [Nat.zero_add] at h0; exact h0
+    exact nat_succ_le_succ hge
+  have htrue_hi : ∀ t, t < r → mask (r + t) = true := by
+    intro t ht
+    have htd : r + t < d := by
+      have h1 := nat_add_le_add_left r ht; rw [Nat.add_succ] at h1; exact h1
+    unfold mask topRChannelMask
+    rw [leBool_eq_true_of_le ((r + t) + 1) d htd]
+    unfold countStrictlyGreater
+    rw [countRangeAux_split r r 0, Nat.zero_add]
+    have hzero_lo : countRangeAux 0 r (fun j => qLtBool (scores (r + t)) (scores j)) = 0 := by
+      apply countRangeAux_eq_zero
+      intro s hs
+      rw [Nat.zero_add]
+      exact qLtBool_eq_false_of_qLe (qLe_of_qLt (hDom s t hs ht))
+    have hlt_hi : countRangeAux r r (fun j => qLtBool (scores (r + t)) (scores j)) < r := by
+      apply countRangeAux_lt_len_of_false t ht
+      exact qLtBool_eq_false_of_qLe (qLe_refl (scores (r + t)))
+    rw [hzero_lo, Nat.zero_add]
+    exact leBool_eq_true_of_le _ r hlt_hi
+  have hsplit : topRIndices d r scores = filterRangeAux r r mask := by
+    unfold topRIndices
+    rw [filterRangeAux_split r r 0 mask, Nat.zero_add, filterRangeAux_all_false r 0 mask hfalse_lo]
+    rfl
+  have hlen : idxLen (topRIndices d r scores) = r := by
+    rw [hsplit]; exact idxLen_filterRangeAux_all_true r r mask htrue_hi
+  have hget : ∀ s, s < r → idxGet (topRIndices d r scores) s = r + s := by
+    intro s hs
+    rw [hsplit, idxGet_filterRangeAux_all_true r r mask s htrue_hi hs]
+  refine ⟨hlen, hget, ?_⟩
+  intro i s _ hs
+  unfold topRBasis secondBlockBasis
+  change qEq (match leBool (s + 1) (idxLen (topRIndices d r scores)) with
+              | false => qZero
+              | true => match Nat.beq i (idxGet (topRIndices d r scores) s) with | true => qOne | false => qZero)
+             (match Nat.beq i (r + s) with | true => qOne | false => qZero)
+  rw [hlen, leBool_eq_true_of_le (s + 1) r hs, hget s hs]
+  exact qEq_refl _
+
+theorem qmatEye_transpose (d : Nat) : qmatEq d d (qmatTranspose qmatEye) qmatEye := by
+  intro i j _ _
+  unfold qmatTranspose qmatEye
+  cases hij : Nat.beq j i with
+  | true => rw [Nat.eq_of_beq_eq_true hij, nat_beq_refl i]; exact qEq_refl _
+  | false =>
+    cases hji : Nat.beq i j with
+    | false => exact qEq_refl _
+    | true => exact False.elim (nat_ne_of_beq_eq_false hij (Eq.symm (Nat.eq_of_beq_eq_true hji)))
+
+theorem diagMat_polar_firstBlock (r : Nat) (rho rhoInv : Nat → RatQ)
+    (hinv : ∀ s, s < r → qEq (qMul (rho s) (rhoInv s)) qOne) :
+    qmatEq (r + r) (r + r)
+      (qmatMul (r + r) r (r + r)
+        (qmatMul (r + r) r r (qmatMul (r + r) (r + r) r (diagMat rho) firstBlockBasis) (diagMat rhoInv))
+        (qmatTranspose firstBlockBasis))
+      (firstBlockProj r) := by
+  let d := r + r
+  have hcv : qmatEq d r (qmatMul d d r (diagMat rho) firstBlockBasis)
+                        (qmatMul d r r firstBlockBasis (diagMat rho)) := by
+    intro i s hi hs
+    unfold qmatMul diagMat firstBlockBasis
+    have hl1 : qEq (qSum d (fun k => qMul (match Nat.beq i k with | true => rho i | false => qZero)
+                                          (match Nat.beq k s with | true => qOne | false => qZero)))
+                   (qSum d (fun k => qMul (match Nat.beq i k with | true => qOne | false => qZero)
+                                          (qMul (rho i) (match Nat.beq k s with | true => qOne | false => qZero)))) :=
+      qSum_congr d (fun k _ => by
+        cases Nat.beq i k with
+        | true => exact qEq_symm (qOne_mul _)
+        | false => exact qEq_trans (qZero_mul _) (qEq_symm (qZero_mul _)))
+    have hr1 : qEq (qSum r (fun k => qMul (match Nat.beq i k with | true => qOne | false => qZero)
+                                          (match Nat.beq k s with | true => rho k | false => qZero)))
+                   (qSum r (fun k => qMul (qMul (match Nat.beq i k with | true => qOne | false => qZero) (rho s))
+                                          (match Nat.beq k s with | true => qOne | false => qZero))) :=
+      qSum_congr r (fun k _ => by
+        cases hks : Nat.beq k s with
+        | true => rw [Nat.eq_of_beq_eq_true hks]; exact qEq_symm (qMul_one _)
+        | false => exact qEq_trans (qMul_zero _) (qEq_symm (qMul_zero _)))
+    refine qEq_trans (qEq_trans hl1 (qSum_delta_right d i _ hi))
+      (qEq_trans ?_ (qEq_symm (qEq_trans hr1 (qSum_delta_left r s _ hs))))
+    cases his : Nat.beq i s with
+    | true => rw [Nat.eq_of_beq_eq_true his]; exact qEq_trans (qMul_one (rho s)) (qEq_symm (qOne_mul (rho s)))
+    | false => exact qEq_trans (qMul_zero (rho i)) (qEq_symm (qZero_mul (rho s)))
+  have h1 := qmatMul_congr hcv (qmatEq_refl r r (diagMat rhoInv))
+  have h2 := qmatEq_symm (qmatMul_assoc d r r r firstBlockBasis (diagMat rho) (diagMat rhoInv))
+  have h3 := qmatMul_congr (qmatEq_refl d r firstBlockBasis)
+               (qmatEq_trans (diagMat_mul_diagMat r rho rhoInv) (diagMat_eq_eye r _ hinv))
+  have h4 := qmatMul_eye_right d r firstBlockBasis
+  have hU := qmatEq_trans h1 (qmatEq_trans h2 (qmatEq_trans h3 h4))
+  exact qmatEq_trans (qmatMul_congr hU (qmatEq_refl r d (qmatTranspose firstBlockBasis)))
+    (firstBlockBasis_proj r)
+
+theorem diagMat_polar_secondBlock (r : Nat) (rho rhoInv : Nat → RatQ)
+    (hinv : ∀ s, s < r → qEq (qMul (rho (r + s)) (rhoInv s)) qOne) :
+    qmatEq (r + r) (r + r)
+      (qmatMul (r + r) r (r + r)
+        (qmatMul (r + r) r r (qmatMul (r + r) (r + r) r (diagMat rho) (secondBlockBasis r)) (diagMat rhoInv))
+        (qmatTranspose (secondBlockBasis r)))
+      (secondBlockProj r) := by
+  let d := r + r
+  let rho2 : Nat → RatQ := fun s => rho (r + s)
+  have hcv : qmatEq d r (qmatMul d d r (diagMat rho) (secondBlockBasis r))
+                        (qmatMul d r r (secondBlockBasis r) (diagMat rho2)) := by
+    intro i s hi hs
+    unfold qmatMul diagMat secondBlockBasis
+    have hl1 : qEq (qSum d (fun k => qMul (match Nat.beq i k with | true => rho i | false => qZero)
+                                          (match Nat.beq k (r + s) with | true => qOne | false => qZero)))
+                   (qSum d (fun k => qMul (match Nat.beq i k with | true => qOne | false => qZero)
+                                          (qMul (rho i) (match Nat.beq k (r + s) with | true => qOne | false => qZero)))) :=
+      qSum_congr d (fun k _ => by
+        cases Nat.beq i k with
+        | true => exact qEq_symm (qOne_mul _)
+        | false => exact qEq_trans (qZero_mul _) (qEq_symm (qZero_mul _)))
+    have hr1 : qEq (qSum r (fun k => qMul (match Nat.beq i (r + k) with | true => qOne | false => qZero)
+                                          (match Nat.beq k s with | true => rho2 k | false => qZero)))
+                   (qSum r (fun k => qMul (qMul (match Nat.beq i (r + k) with | true => qOne | false => qZero) (rho2 s))
+                                          (match Nat.beq k s with | true => qOne | false => qZero))) :=
+      qSum_congr r (fun k _ => by
+        cases hks : Nat.beq k s with
+        | true => rw [Nat.eq_of_beq_eq_true hks]; exact qEq_symm (qMul_one _)
+        | false => exact qEq_trans (qMul_zero _) (qEq_symm (qMul_zero _)))
+    refine qEq_trans (qEq_trans hl1 (qSum_delta_right d i _ hi))
+      (qEq_trans ?_ (qEq_symm (qEq_trans hr1 (qSum_delta_left r s _ hs))))
+    cases his : Nat.beq i (r + s) with
+    | true => rw [Nat.eq_of_beq_eq_true his]; exact qEq_trans (qMul_one (rho (r + s))) (qEq_symm (qOne_mul (rho2 s)))
+    | false => exact qEq_trans (qMul_zero (rho i)) (qEq_symm (qZero_mul (rho2 s)))
+  have h1 := qmatMul_congr hcv (qmatEq_refl r r (diagMat rhoInv))
+  have h2 := qmatEq_symm (qmatMul_assoc d r r r (secondBlockBasis r) (diagMat rho2) (diagMat rhoInv))
+  have h3 := qmatMul_congr (qmatEq_refl d r (secondBlockBasis r))
+               (qmatEq_trans (diagMat_mul_diagMat r rho2 rhoInv) (diagMat_eq_eye r _ hinv))
+  have h4 := qmatMul_eye_right d r (secondBlockBasis r)
+  have hU := qmatEq_trans h1 (qmatEq_trans h2 (qmatEq_trans h3 h4))
+  exact qmatEq_trans (qmatMul_congr hU (qmatEq_refl r d (qmatTranspose (secondBlockBasis r))))
+    (secondBlockBasis_proj r)
+
+theorem secondBlock_sandwich_diag (r : Nat) (f : Nat → RatQ) :
+    qmatEq r r
+      (qmatMul r (r + r) r (qmatTranspose (secondBlockBasis r))
+        (qmatMul (r + r) (r + r) r (diagMat f) (secondBlockBasis r)))
+      (diagMat (fun s => f (r + s))) := by
+  let d := r + r
+  intro s t hs ht
+  have hrs_lt : r + s < d := by
+    have h1 := nat_add_le_add_left r hs; rw [Nat.add_succ] at h1; exact h1
+  have hrt_lt : r + t < d := by
+    have h1 := nat_add_le_add_left r ht; rw [Nat.add_succ] at h1; exact h1
+  unfold qmatMul qmatTranspose secondBlockBasis diagMat
+  have hin : ∀ i, i < d →
+      qEq (qSum d (fun k => qMul (match Nat.beq i k with | true => f i | false => qZero)
+                                 (match Nat.beq k (r + t) with | true => qOne | false => qZero)))
+          (qMul (f i) (match Nat.beq i (r + t) with | true => qOne | false => qZero)) := by
+    intro i hi
+    have h1 : qEq (qSum d (fun k => qMul (match Nat.beq i k with | true => f i | false => qZero)
+                                         (match Nat.beq k (r + t) with | true => qOne | false => qZero)))
+                  (qSum d (fun k => qMul (match Nat.beq i k with | true => qOne | false => qZero)
+                                         (qMul (f i) (match Nat.beq k (r + t) with | true => qOne | false => qZero)))) :=
+      qSum_congr d (fun k _ => by
+        cases Nat.beq i k with
+        | true => exact qEq_symm (qOne_mul _)
+        | false => exact qEq_trans (qZero_mul _) (qEq_symm (qZero_mul _)))
+    exact qEq_trans h1 (qSum_delta_right d i _ hi)
+  have hout1 := qSum_congr d (fun i hi =>
+    qEq_mul (qEq_refl (match Nat.beq i (r + s) with | true => qOne | false => qZero)) (hin i hi))
+  have hsymm_beq : ∀ i, Nat.beq i (r + s) = Nat.beq (r + s) i := by
+    intro i
+    cases h1 : Nat.beq i (r + s) with
+    | true => rw [Nat.eq_of_beq_eq_true h1, nat_beq_refl]
+    | false =>
+      cases h2 : Nat.beq (r + s) i with
+      | false => rfl
+      | true => exact False.elim (nat_ne_of_beq_eq_false h1 (Eq.symm (Nat.eq_of_beq_eq_true h2)))
+  have hout2 : qEq
+      (qSum d (fun i => qMul (match Nat.beq i (r + s) with | true => qOne | false => qZero)
+                             (qMul (f i) (match Nat.beq i (r + t) with | true => qOne | false => qZero))))
+      (qSum d (fun i => qMul (match Nat.beq (r + s) i with | true => qOne | false => qZero)
+                             (qMul (f i) (match Nat.beq i (r + t) with | true => qOne | false => qZero)))) :=
+    qSum_congr d (fun i _ => by rw [hsymm_beq i]; exact qEq_refl _)
+  have hout3 := qSum_delta_right d (r + s)
+                  (fun i => qMul (f i) (match Nat.beq i (r + t) with | true => qOne | false => qZero)) hrs_lt
+  refine qEq_trans hout1 (qEq_trans hout2 (qEq_trans hout3 ?_))
+  cases hst : Nat.beq s t with
+  | true =>
+    rw [Nat.eq_of_beq_eq_true hst, nat_beq_refl (r + t)]
+    exact qMul_one (f (r + t))
+  | false =>
+    have hfalse : Nat.beq (r + s) (r + t) = false := by
+      cases hb : Nat.beq (r + s) (r + t) with
+      | false => rfl
+      | true =>
+        have heq := nat_add_left_cancel r s t (Nat.eq_of_beq_eq_true hb)
+        exact False.elim (nat_ne_of_beq_eq_false hst heq)
+    rw [hfalse]
+    exact qMul_zero (f (r + s))
+
+theorem secondBlockProj_sub_firstBlockProj_frobSq (r : Nat) :
+    qEq (qmatFrobSq (r + r) (r + r) (qmatSub (secondBlockProj r) (firstBlockProj r)))
+        (qOfInt (Int.ofNat (r + r))) := by
+  let d := r + r
+  unfold qmatFrobSq
+  have hrow1 : qEq (qSum d (fun i => qSum d (fun j =>
+                     qMul (qSub (secondBlockProj r i j) (firstBlockProj r i j))
+                          (qSub (secondBlockProj r i j) (firstBlockProj r i j)))))
+                   (qSum d (fun _ => qOne)) := by
+    refine qSum_congr d ?_
+    intro i hi
+    have hhi_b : leBool (i + 1) (r + r) = true := leBool_eq_true_of_le (i + 1) (r + r) hi
+    have hdelta : qEq
+        (qSum d (fun j => qMul (qSub (secondBlockProj r i j) (firstBlockProj r i j))
+                               (qSub (secondBlockProj r i j) (firstBlockProj r i j))))
+        (qSum d (fun j => qMul (match Nat.beq i j with | true => qOne | false => qZero) qOne)) := by
+      refine qSum_congr d ?_; intro j _
+      unfold secondBlockProj firstBlockProj; rw [hhi_b]
+      cases hij : Nat.beq i j with
+      | false => cases leBool (r + 1) (i + 1) <;> cases leBool (i + 1) r <;> rfl
+      | true =>
+        cases h1 : leBool (i + 1) r with
+        | true =>
+          have hir := le_of_leBool_eq_true (i + 1) r h1
+          rw [leBool_eq_false_of_lt (r + 1) (i + 1) (nat_succ_le_succ hir)]; rfl
+        | false =>
+          have hri := lt_of_leBool_eq_false (i + 1) r h1
+          rw [leBool_eq_true_of_le (r + 1) (i + 1) (nat_succ_le_succ (nat_le_of_succ_le_succ hri))]; rfl
+    exact qEq_trans hdelta (qSum_delta_right d i (fun _ => qOne) hi)
+  exact qEq_trans hrow1 (qSum_ones d)
+
+/-- Theorem 1.11 (Parametric `2r`-Channel Correlation vs Variance Separation):
+    For ALL `r >= 1` (`d = 2r`) and ANY coupled calibration data `(ZA, ZB)` under `OmegaB == I_{2r}`
+    with certified balanced whitening `Sigma = diag(sigma^2)`, `C_{white,CCA} = diag(rho)`,
+    strict correlation dominance `rho_{r+t} < rho_s` (`corr(fact) > corr(nuis)`), and strict
+    marginal scale dominance `sigma_s < sigma_{r+t}` (`var(fact) < var(nuis)`):
+    - `hbriCanonicalTopR` and `ccaCanonicalTopR` BOTH select `firstBlockBasis` from `C_{white}`,
+      yielding `T_{HBRI} == T_{CCA} == firstBlockProj r` and `||T_{HBRI} - T_{CCA}||_F^2 = 0`;
+    - `varPCATopR` selects `secondBlockBasis r` from `activeGramian`, yielding
+      `T_{varPCA} == secondBlockProj r` and `||T_{varPCA} - T_{CCA}||_F^2 = 2r > 0`! -/
+theorem T1_parametric_2r_canonical_vs_varpca_separation
+    (r nCal : Nat) (hr : 0 < r) (invN : RatQ)
+    (OmegaB ZA ZB : QMat) (sigma rho : Nat → RatQ)
+    (hFullRead : qmatEq (r + r) (r + r) OmegaB qmatEye)
+    (hsigPos   : ∀ i, i < r + r → qLt qZero (sigma i))
+    (hrhoPos   : ∀ i, i < r + r → qLt qZero (rho i))
+    (hWhitA    : CertifiedWhitening (r + r) (r + r) nCal invN qmatEye ZA
+                   (diagMat sigma) (diagMat (fun i => qInv (sigma i))))
+    (hWhitB    : CertifiedWhitening (r + r) (r + r) nCal invN qmatEye ZB
+                   (diagMat sigma) (diagMat (fun i => qInv (sigma i))))
+    (hCw       : qmatEq (r + r) (r + r)
+                   (ccaWhitenedCrossCov (r + r) (r + r) (r + r) (r + r) nCal invN
+                     qmatEye qmatEye ZA ZB
+                     (diagMat (fun i => qInv (sigma i))) (diagMat (fun i => qInv (sigma i))))
+                   (diagMat rho))
+    (hCorrDom  : ∀ s t, s < r → t < r → qLt (rho (r + t)) (rho s))
+    (hStdDom   : ∀ s t, s < r → t < r → qLt (sigma s) (sigma (r + t))) :
+    let d := r + r
+    let sigSqrt := diagMat sigma
+    let sigInv := diagMat (fun i => qInv (sigma i))
+    let T_hbri := hbriCanonicalTopR d r nCal invN OmegaB ZA ZB sigSqrt sigInv sigInv
+    let T_cca  := ccaCanonicalTopR d r nCal invN ZA ZB sigSqrt sigInv sigInv
+    let T_varPCA := varPCATopR d r nCal invN OmegaB ZA ZB sigSqrt sigInv sigInv
+    qmatEq d d T_hbri T_cca ∧
+    qEq (qmatFrobSq d d (qmatSub T_hbri T_cca)) qZero ∧
+    qEq (qmatFrobSq d d (qmatSub T_varPCA T_cca)) (qOfInt (Int.ofNat (r + r))) ∧
+    qLt qZero (qmatFrobSq d d (qmatSub T_varPCA T_cca)) := by
+  intro d sigSqrt sigInv T_hbri T_cca T_varPCA
+  have hsig_ne : ∀ i, i < d → (sigma i).num ≠ 0 := by
+    intro i hi hz
+    exact qLt_ne_zero (hsigPos i hi) ((qEq_zero_iff (sigma i)).mpr hz)
+  have hrho_ne : ∀ i, i < d → (rho i).num ≠ 0 := by
+    intro i hi hz
+    exact qLt_ne_zero (hrhoPos i hi) ((qEq_zero_iff (rho i)).mpr hz)
+  -- 1. Prove hbriWhitenedCrossCov == ccaWhitenedCrossCov == diagMat rho using hFullRead!
+  let CwCCA := ccaWhitenedCrossCov d d d d nCal invN qmatEye qmatEye ZA ZB sigInv sigInv
+  let CwHBRI := hbriWhitenedCrossCov d d d d nCal invN OmegaB qmatEye qmatEye ZA ZB sigInv sigInv
+  have hOmZB : qmatEq d nCal (qmatMul d d nCal OmegaB ZB) ZB :=
+    qmatEq_trans (qmatMul_congr hFullRead (qmatEq_refl d nCal ZB)) (qmatMul_eye_left d nCal ZB)
+  have hCwH_eq_CCA : qmatEq d d CwHBRI CwCCA := by
+    have h1 : qmatEq d d CwHBRI (whitenedCrossCov d d d d nCal invN qmatEye qmatEye ZA ZB sigInv sigInv) := by
+      unfold CwHBRI hbriWhitenedCrossCov whitenedCrossCov subspaceCoords
+      have hsub := qmatMul_congr (qmatEq_refl d d (qmatTranspose qmatEye)) hOmZB
+      have hwB := qmatMul_congr (qmatEq_refl d d sigInv) hsub
+      exact qmatScale_congr (qEq_refl invN) (qmatMul_congr hwB (qmatEq_refl nCal d _))
+    exact qmatEq_trans h1 (T1_whitenedCrossCov_eq_sandwich d d d d nCal invN qmatEye qmatEye ZA ZB sigInv sigInv).1
+  have hCwH_diag : qmatEq d d CwHBRI (diagMat rho) := qmatEq_trans hCwH_eq_CCA hCw
+  -- 2. Score selection on CwHBRI and CwCCA both match topRIndices d r rho -> firstBlockBasis!
+  have hidx_cca : topRIndices d r (fun i => CwCCA i i) = topRIndices d r rho :=
+    topRIndices_congr (fun i hi => by
+      have h := hCw i i hi hi; unfold diagMat at h; rw [nat_beq_refl i] at h; exact h)
+  have hidx_hbri : topRIndices d r (fun i => CwHBRI i i) = topRIndices d r rho :=
+    topRIndices_congr (fun i hi => by
+      have h := hCwH_diag i i hi hi; unfold diagMat at h; rw [nat_beq_refl i] at h; exact h)
+  have hsel_corr := topRSelection_firstBlock r rho hCorrDom
+  have hV_hbri : qmatEq d r (topRBasis d r (fun i => CwHBRI i i)) firstBlockBasis := by
+    have hb : topRBasis d r (fun i => CwHBRI i i) = topRBasis d r rho := by
+      unfold topRBasis; rw [hidx_hbri]
+    rw [hb]; exact hsel_corr.2.2
+  have hV_cca : qmatEq d r (topRBasis d r (fun i => CwCCA i i)) firstBlockBasis := by
+    have hb : topRBasis d r (fun i => CwCCA i i) = topRBasis d r rho := by
+      unfold topRBasis; rw [hidx_cca]
+    rw [hb]; exact hsel_corr.2.2
+  -- 3. Evaluate T_hbri == firstBlockProj r and T_cca == firstBlockProj r (and T_hbri == T_cca)!
+  let idxsH := topRIndices d r (fun i => CwHBRI i i)
+  let rhoInvH := fun s => qInv (CwHBRI (idxGet idxsH s) (idxGet idxsH s))
+  let idxsC := topRIndices d r (fun i => CwCCA i i)
+  let rhoInvC := fun s => qInv (CwCCA (idxGet idxsC s) (idxGet idxsC s))
+  have hinvH : ∀ s, s < r → qEq (qMul (rho s) (rhoInvH s)) qOne := by
+    intro s hs
+    have hsd : s < d := Nat.le_trans hs (by
+      have h0 := nat_add_le_add_left r (nat_zero_le r); rw [Nat.add_zero] at h0; exact h0)
+    have hgs : idxGet idxsH s = s := by unfold idxsH; rw [hidx_hbri]; exact hsel_corr.2.1 s hs
+    have hc_ss : qEq (CwHBRI s s) (rho s) := by
+      have h := hCwH_diag s s hsd hsd; unfold diagMat at h; rw [nat_beq_refl s] at h; exact h
+    have hrinv : qEq (rhoInvH s) (qInv (rho s)) := by
+      unfold rhoInvH; rw [hgs]; exact qEq_inv (by
+        intro hz; exact hrho_ne s hsd ((qEq_zero_iff (rho s)).mp (qEq_trans (qEq_symm hc_ss) ((qEq_zero_iff _).mpr hz)))) hc_ss
+    exact qEq_trans (qEq_mul (qEq_refl (rho s)) hrinv) (qMul_inv_cancel (hrho_ne s hsd))
+  have hhbri_proj : qmatEq d d T_hbri (firstBlockProj r) := by
+    unfold T_hbri hbriCanonicalTopR hbriOperator hbriCoreGL
+    have hrw1 : qmatEq d d
+        (qmatMul d r d (qmatMul d r r (qmatMul d d r CwHBRI (topRBasis d r (fun i => CwHBRI i i))) (diagMat rhoInvH))
+                       (qmatTranspose (topRBasis d r (fun i => CwHBRI i i))))
+        (firstBlockProj r) := by
+      have hc1 := qmatMul_congr
+                    (qmatMul_congr (qmatMul_congr hCwH_diag hV_hbri) (qmatEq_refl r r (diagMat rhoInvH)))
+                    (qmatTranspose_congr hV_hbri)
+      exact qmatEq_trans hc1 (diagMat_polar_firstBlock r rho rhoInvH hinvH)
+    have hcore : qmatEq d d (hbriCoreGL d d r sigSqrt CwHBRI (topRBasis d r (fun i => CwHBRI i i)) sigInv rhoInvH)
+                            (firstBlockProj r) :=
+      qmatEq_trans (qmatMul_congr (qmatEq_refl d d sigSqrt) (qmatMul_congr hrw1 (qmatEq_refl d d sigInv)))
+        (diag_conjugate_proj d sigma (firstBlockProj r) hsig_ne (by
+          intro i j _ _ hij; unfold firstBlockProj; rw [hij]; cases leBool (i + 1) r <;> exact qEq_refl qZero))
+    have hin := qmatEq_trans (qmatMul_eye_left d d _)
+                  (qmatEq_trans (qmatMul_congr hcore (qmatEye_transpose d)) (qmatMul_eye_right d d (firstBlockProj r)))
+    exact qmatEq_trans (qmatMul_congr hFullRead hin) (qmatMul_eye_left d d (firstBlockProj r))
+  have hcca_eq_hbri : qmatEq d d T_hbri T_cca := by
+    -- Also show T_cca == firstBlockProj r via T1_hbri_eq_cca_omega_eye + congruence on V_r/rhoInv!
+    have heq_op := (T1_hbri_eq_cca_omega_eye d d d d r nCal invN OmegaB ZA ZB qmatEye qmatEye
+                     sigSqrt sigInv sigInv (topRBasis d r (fun i => CwCCA i i)) rhoInvC hFullRead).1
+    have hV_same : topRBasis d r (fun i => CwHBRI i i) = topRBasis d r (fun i => CwCCA i i) := by
+      unfold topRBasis; rw [hidx_hbri, hidx_cca]
+    have hrhoInv_congr : qmatEq r r (diagMat rhoInvH) (diagMat rhoInvC) := by
+      intro s t hs _
+      unfold diagMat
+      cases Nat.beq s t with
+      | false => exact qEq_refl qZero
+      | true =>
+        have hsd : s < d := Nat.le_trans hs (by
+          have h0 := nat_add_le_add_left r (nat_zero_le r); rw [Nat.add_zero] at h0; exact h0)
+        have hgsH : idxGet idxsH s = s := by unfold idxsH; rw [hidx_hbri]; exact hsel_corr.2.1 s hs
+        have hgsC : idxGet idxsC s = s := by unfold idxsC; rw [hidx_cca]; exact hsel_corr.2.1 s hs
+        unfold rhoInvH rhoInvC; rw [hgsH, hgsC]
+        have hcH : qEq (CwHBRI s s) (rho s) := by
+          have h := hCwH_diag s s hsd hsd; unfold diagMat at h; rw [nat_beq_refl s] at h; exact h
+        have hc_ne : (CwHBRI s s).num ≠ 0 := by
+          intro hz; exact hrho_ne s hsd ((qEq_zero_iff (rho s)).mp (qEq_trans (qEq_symm hcH) ((qEq_zero_iff _).mpr hz)))
+        exact qEq_inv hc_ne (hCwH_eq_CCA s s hsd hsd)
+    have hhbri_congr : qmatEq d d T_hbri
+        (hbriOperator d d d d r nCal invN OmegaB qmatEye qmatEye ZA ZB sigSqrt sigInv sigInv
+          (topRBasis d r (fun i => CwCCA i i)) rhoInvC) := by
+      unfold T_hbri hbriCanonicalTopR hbriOperator hbriCoreGL
+      have hVB : qmatEq d r (topRBasis d r (fun i => CwHBRI i i)) (topRBasis d r (fun i => CwCCA i i)) := by
+        rw [hV_same]; exact qmatEq_refl d r _
+      have hrw := qmatMul_congr
+                    (qmatMul_congr (qmatMul_congr (qmatEq_refl d d CwHBRI) hVB) hrhoInv_congr)
+                    (qmatTranspose_congr hVB)
+      have hc := qmatMul_congr (qmatEq_refl d d sigSqrt) (qmatMul_congr hrw (qmatEq_refl d d sigInv))
+      exact qmatMul_congr (qmatEq_refl d d OmegaB)
+        (qmatMul_congr (qmatEq_refl d d qmatEye) (qmatMul_congr hc (qmatEq_refl d d _)))
+    exact qmatEq_trans hhbri_congr heq_op
+  have hcca_proj : qmatEq d d T_cca (firstBlockProj r) :=
+    qmatEq_trans (qmatEq_symm hcca_eq_hbri) hhbri_proj
+  -- 4. Derive empirical variance dominance from hWhitA, hWhitB, and hStdDom, forcing varPCATopR onto secondBlockProj r!
+  let sigA := activeGramian d d nCal invN qmatEye ZA
+  let sigBObs := activeGramian d d nCal invN qmatEye (qmatMul d d nCal OmegaB ZB)
+  let sqSig : Nat → RatQ := fun i => qMul (sigma i) (sigma i)
+  have hsq_dom : ∀ s t, s < r → t < r → qLt (sqSig s) (sqSig (r + t)) := by
+    intro s t hs ht
+    have hsd : s < d := Nat.le_trans hs (by
+      have h0 := nat_add_le_add_left r (nat_zero_le r); rw [Nat.add_zero] at h0; exact h0)
+    exact qLt_sq_of_pos_lt (hsigPos s hsd) (hStdDom s t hs ht)
+  have hsigA_diag : ∀ i, i < d → qEq (sigA i i) (sqSig i) := by
+    intro i hi
+    have h1 := qmatEq_trans (qmatEq_symm hWhitA.sqEqGram) (diagMat_mul_diagMat d sigma sigma) i i hi hi
+    unfold diagMat at h1; rw [nat_beq_refl i] at h1
+    exact h1
+  have hsigB_eq : qmatEq d d sigBObs (activeGramian d d nCal invN qmatEye ZB) := by
+    unfold sigBObs activeGramian subspaceCoords
+    have hsub := qmatMul_congr (qmatEq_refl d d (qmatTranspose qmatEye)) hOmZB
+    exact qmatScale_congr (qEq_refl invN) (qmatMul_congr hsub (qmatTranspose_congr hsub))
+  have hsigBObs_diag : ∀ i, i < d → qEq (sigBObs i i) (sqSig i) := by
+    intro i hi
+    have h1 := qmatEq_trans (qmatEq_symm hWhitB.sqEqGram) (diagMat_mul_diagMat d sigma sigma) i i hi hi
+    unfold diagMat at h1; rw [nat_beq_refl i] at h1
+    exact qEq_trans (hsigB_eq i i hi hi) h1
+  have hsel_var := topRSelection_secondBlock r sqSig hsq_dom
+  have hPA_var : qmatEq d r (topRBasis d r (fun i => sigA i i)) (secondBlockBasis r) := by
+    have hb : topRBasis d r (fun i => sigA i i) = topRBasis d r sqSig := by
+      unfold topRBasis; rw [topRIndices_congr hsigA_diag]
+    rw [hb]; exact hsel_var.2.2
+  have hPB_var : qmatEq d r (topRBasis d r (fun i => sigBObs i i)) (secondBlockBasis r) := by
+    have hb : topRBasis d r (fun i => sigBObs i i) = topRBasis d r sqSig := by
+      unfold topRBasis; rw [topRIndices_congr hsigBObs_diag]
+    rw [hb]; exact hsel_var.2.2
+  -- Show varPCATopR == secondBlockProj r!
+  have hvar_proj : qmatEq d d T_varPCA (secondBlockProj r) := by
+    unfold T_varPCA varPCATopR
+    let PA_v := topRBasis d r (fun i => sigA i i)
+    let PB_v := topRBasis d r (fun i => sigBObs i i)
+    let B2 := secondBlockBasis r
+    let sig2 : Nat → RatQ := fun s => sigma (r + s)
+    let sigInv2 : Nat → RatQ := fun s => qInv (sigma (r + s))
+    let rho2 : Nat → RatQ := fun s => rho (r + s)
+    have hSB_s : qmatEq r r (qmatMul r d r (qmatTranspose PB_v) (qmatMul d d r sigSqrt PB_v)) (diagMat sig2) :=
+      qmatEq_trans
+        (qmatMul_congr (qmatTranspose_congr hPB_var) (qmatMul_congr (qmatEq_refl d d sigSqrt) hPB_var))
+        (secondBlock_sandwich_diag r sigma)
+    have hSB_i : qmatEq r r (qmatMul r d r (qmatTranspose PB_v) (qmatMul d d r sigInv PB_v)) (diagMat sigInv2) :=
+      qmatEq_trans
+        (qmatMul_congr (qmatTranspose_congr hPB_var) (qmatMul_congr (qmatEq_refl d d sigInv) hPB_var))
+        (secondBlock_sandwich_diag r (fun i => qInv (sigma i)))
+    have hSA_i : qmatEq r r (qmatMul r d r (qmatTranspose PA_v) (qmatMul d d r sigInv PA_v)) (diagMat sigInv2) :=
+      qmatEq_trans
+        (qmatMul_congr (qmatTranspose_congr hPA_var) (qmatMul_congr (qmatEq_refl d d sigInv) hPA_var))
+        (secondBlock_sandwich_diag r (fun i => qInv (sigma i)))
+    -- Commute diagMat sigInv2 * B2^T == B2^T * sigInv * I^T so Cw_var == B2^T * CwCCA * B2 == diagMat rho2!
+    have hcomm_B2 : ∀ (Z : QMat),
+        qmatEq r nCal (qmatMul r r nCal (diagMat sigInv2) (subspaceCoords d r nCal B2 Z))
+                      (qmatMul r d nCal (qmatTranspose B2)
+                        (qmatMul d d nCal sigInv (subspaceCoords d d nCal qmatEye Z))) := by
+      intro Z s col hs hcol
+      have hrs_lt : r + s < d := by
+        have h1 := nat_add_le_add_left r hs; rw [Nat.add_succ] at h1; exact h1
+      have hsym_rs : ∀ i, Nat.beq i (r + s) = Nat.beq (r + s) i := by
+        intro i; cases hb : Nat.beq i (r + s) with
+        | true => rw [Nat.eq_of_beq_eq_true hb, nat_beq_refl]
+        | false =>
+          cases hb2 : Nat.beq (r + s) i with
+          | false => rfl
+          | true => exact False.elim (nat_ne_of_beq_eq_false hb (Eq.symm (Nat.eq_of_beq_eq_true hb2)))
+      have hl : qEq (qmatMul r r nCal (diagMat sigInv2) (subspaceCoords d r nCal B2 Z) s col)
+                    (qMul (qInv (sigma (r + s))) (Z (r + s) col)) := by
+        unfold qmatMul diagMat subspaceCoords qmatTranspose B2 secondBlockBasis
+        have h1 : qEq (qSum r (fun k => qMul (match Nat.beq s k with | true => sigInv2 s | false => qZero)
+                                             (qSum d (fun i => qMul (match Nat.beq i (r + k) with | true => qOne | false => qZero) (Z i col)))))
+                      (qSum r (fun k => qMul (match Nat.beq s k with | true => qOne | false => qZero)
+                                             (qMul (sigInv2 s) (qSum d (fun i => qMul (match Nat.beq i (r + k) with | true => qOne | false => qZero) (Z i col)))))) :=
+          qSum_congr r (fun k _ => by
+            cases Nat.beq s k with
+            | true => exact qEq_symm (qOne_mul _)
+            | false => exact qEq_trans (qZero_mul _) (qEq_symm (qZero_mul _)))
+        have h3 : qEq (qSum d (fun i => qMul (match Nat.beq i (r + s) with | true => qOne | false => qZero) (Z i col)))
+                      (Z (r + s) col) :=
+          qEq_trans (qSum_congr d (fun i _ => by rw [hsym_rs i]; exact qEq_refl _))
+            (qSum_delta_right d (r + s) (fun i => Z i col) hrs_lt)
+        exact qEq_trans h1 (qEq_trans (qSum_delta_right r s _ hs) (qEq_mul (qEq_refl _) h3))
+      let W := qmatMul d d nCal sigInv (subspaceCoords d d nCal qmatEye Z)
+      have hr1 : qEq (qmatMul r d nCal (qmatTranspose B2) W s col) (W (r + s) col) := by
+        unfold qmatMul qmatTranspose B2 secondBlockBasis
+        exact qEq_trans (qSum_congr d (fun i _ => by rw [hsym_rs i]; exact qEq_refl _))
+          (qSum_delta_right d (r + s) (fun i => W i col) hrs_lt)
+      have hsubI : qmatEq d nCal (subspaceCoords d d nCal qmatEye Z) Z :=
+        qmatEq_trans (qmatMul_congr (qmatEye_transpose d) (qmatEq_refl d nCal Z))
+          (qmatMul_eye_left d nCal Z)
+      have hr2 : qEq (W (r + s) col) (qMul (qInv (sigma (r + s))) (Z (r + s) col)) := by
+        have hw1 := (qmatMul_congr (qmatEq_refl d d sigInv) hsubI) (r + s) col hrs_lt hcol
+        refine qEq_trans hw1 ?_
+        unfold qmatMul sigInv diagMat
+        have hd1 : qEq (qSum d (fun k => qMul (match Nat.beq (r + s) k with | true => qInv (sigma (r + s)) | false => qZero) (Z k col)))
+                       (qSum d (fun k => qMul (match Nat.beq (r + s) k with | true => qOne | false => qZero)
+                                              (qMul (qInv (sigma (r + s))) (Z k col)))) :=
+          qSum_congr d (fun k _ => by
+            cases Nat.beq (r + s) k with
+            | true => exact qEq_symm (qOne_mul _)
+            | false => exact qEq_trans (qZero_mul _) (qEq_symm (qZero_mul _)))
+        exact qEq_trans hd1 (qSum_delta_right d (r + s) _ hrs_lt)
+      exact qEq_trans hl (qEq_symm (qEq_trans hr1 hr2))
+    let Cw_v := hbriWhitenedCrossCov d d r r nCal invN OmegaB PA_v PB_v ZA ZB
+                  (qmatMul r d r (qmatTranspose PA_v) (qmatMul d d r sigInv PA_v))
+                  (qmatMul r d r (qmatTranspose PB_v) (qmatMul d d r sigInv PB_v))
+    have hCw_v : qmatEq r r Cw_v (diagMat rho2) := by
+      unfold Cw_v hbriWhitenedCrossCov whitenedCrossCov
+      let WA_f := qmatMul d d nCal sigInv (subspaceCoords d d nCal qmatEye ZA)
+      let WB_f := qmatMul d d nCal sigInv (subspaceCoords d d nCal qmatEye ZB)
+      have hwA1 : qmatEq r nCal
+          (qmatMul r r nCal (qmatMul r d r (qmatTranspose PA_v) (qmatMul d d r sigInv PA_v))
+            (subspaceCoords d r nCal PA_v ZA))
+          (qmatMul r d nCal (qmatTranspose B2) WA_f) :=
+        qmatEq_trans (qmatMul_congr hSA_i (qmatMul_congr (qmatTranspose_congr hPA_var) (qmatEq_refl d nCal ZA)))
+          (hcomm_B2 ZA)
+      have hwB1 : qmatEq r nCal
+          (qmatMul r r nCal (qmatMul r d r (qmatTranspose PB_v) (qmatMul d d r sigInv PB_v))
+            (subspaceCoords d r nCal PB_v (qmatMul d d nCal OmegaB ZB)))
+          (qmatMul r d nCal (qmatTranspose B2) WB_f) :=
+        qmatEq_trans (qmatMul_congr hSB_i (qmatMul_congr (qmatTranspose_congr hPB_var) hOmZB))
+          (hcomm_B2 ZB)
+      have htA1 : qmatEq nCal r
+          (qmatTranspose (qmatMul r d nCal (qmatTranspose B2) WA_f))
+          (qmatMul nCal d r (qmatTranspose WA_f) B2) :=
+        qmatEq_trans (qmatTranspose_mul r d nCal (qmatTranspose B2) WA_f)
+          (qmatMul_congr (qmatEq_refl nCal d _) (fun _ _ _ _ => qEq_refl _))
+      have hm1 := qmatScale_congr (qEq_refl invN)
+                    (qmatEq_trans (qmatMul_congr hwB1 (qmatTranspose_congr hwA1))
+                      (qmatMul_congr (qmatEq_refl r nCal _) htA1))
+      have hm2 := qmatScale_congr (qEq_refl invN)
+                    (qmatEq_trans
+                      (qmatEq_symm (qmatMul_assoc r d nCal r (qmatTranspose B2) WB_f (qmatMul nCal d r (qmatTranspose WA_f) B2)))
+                      (qmatMul_congr (qmatEq_refl r d _) (qmatMul_assoc d nCal d r WB_f (qmatTranspose WA_f) B2)))
+      have hm3 := qmatEq_trans
+                    (qmatEq_symm (qmatMul_scale_right r d r invN (qmatTranspose B2)
+                      (qmatMul d d r (qmatMul d nCal d WB_f (qmatTranspose WA_f)) B2)))
+                    (qmatMul_congr (qmatEq_refl r d _)
+                      (qmatEq_symm (qmatMul_scale_left d d r invN (qmatMul d nCal d WB_f (qmatTranspose WA_f)) B2)))
+      have hWfull : qmatEq d d (whitenedCrossCov d d d d nCal invN qmatEye qmatEye ZA ZB sigInv sigInv)
+                               (diagMat rho) :=
+        qmatEq_trans (T1_whitenedCrossCov_eq_sandwich d d d d nCal invN qmatEye qmatEye ZA ZB sigInv sigInv).1 hCw
+      have hm4 := qmatMul_congr (qmatEq_refl r d (qmatTranspose B2))
+                    (qmatMul_congr hWfull (qmatEq_refl d r B2))
+      exact qmatEq_trans hm1 (qmatEq_trans hm2 (qmatEq_trans hm3 (qmatEq_trans hm4 (secondBlock_sandwich_diag r rho))))
+    -- Now Cw_v * I_r * diagMat (qInv Cw_v) * I_r^T == I_r!
+    let rhoInv_v : Nat → RatQ := fun s => qInv (Cw_v s s)
+    have hinv_v : ∀ s, s < r → qEq (qMul (rho2 s) (rhoInv_v s)) qOne := by
+      intro s hs
+      have hrs_lt : r + s < d := by
+        have h1 := nat_add_le_add_left r hs; rw [Nat.add_succ] at h1; exact h1
+      have hcs : qEq (Cw_v s s) (rho2 s) := by
+        have h := hCw_v s s hs hs; unfold diagMat at h; rw [nat_beq_refl s] at h; exact h
+      have hc_ne : (Cw_v s s).num ≠ 0 := by
+        intro hz
+        exact hrho_ne (r + s) hrs_lt ((qEq_zero_iff (rho2 s)).mp (qEq_trans (qEq_symm hcs) ((qEq_zero_iff _).mpr hz)))
+      exact qEq_trans (qEq_mul (qEq_refl (rho2 s)) (qEq_inv hc_ne hcs))
+        (qMul_inv_cancel (hrho_ne (r + s) hrs_lt))
+    have hrw_v : qmatEq r r
+        (qmatMul r r r (qmatMul r r r (qmatMul r r r Cw_v qmatEye) (diagMat rhoInv_v)) (qmatTranspose qmatEye))
+        qmatEye := by
+      have hc1 := qmatEq_trans (qmatMul_eye_right r r Cw_v) hCw_v
+      have hc2 := qmatEq_trans (qmatMul_congr hc1 (qmatEq_refl r r (diagMat rhoInv_v)))
+                    (qmatEq_trans (diagMat_mul_diagMat r rho2 rhoInv_v) (diagMat_eq_eye r _ hinv_v))
+      exact qmatEq_trans (qmatMul_congr hc2 (qmatEye_transpose r)) (qmatMul_eye_left r r qmatEye)
+    have hsig2_ne : ∀ s, s < r → (sig2 s).num ≠ 0 := by
+      intro s hs
+      exact hsig_ne (r + s) (by have h1 := nat_add_le_add_left r hs; rw [Nat.add_succ] at h1; exact h1)
+    have hcore_v : qmatEq r r
+        (hbriCoreGL r r r (qmatMul r d r (qmatTranspose PB_v) (qmatMul d d r sigSqrt PB_v))
+          Cw_v qmatEye (qmatMul r d r (qmatTranspose PA_v) (qmatMul d d r sigInv PA_v)) rhoInv_v)
+        qmatEye :=
+      qmatEq_trans (qmatMul_congr hSB_s (qmatMul_congr hrw_v hSA_i))
+        (diag_conjugate_proj r sig2 qmatEye hsig2_ne (by
+          intro i j _ _ hij; unfold qmatEye; rw [hij]; exact qEq_refl qZero))
+    unfold hbriOperator
+    have hin_v := qmatEq_trans
+                    (qmatMul_congr hPB_var
+                      (qmatEq_trans (qmatMul_congr hcore_v (qmatTranspose_congr hPA_var))
+                        (qmatMul_eye_left r d (qmatTranspose B2))))
+                    (secondBlockBasis_proj r)
+    exact qmatEq_trans (qmatMul_congr hFullRead hin_v) (qmatMul_eye_left d d (secondBlockProj r))
+  -- 5. Assemble final Frobenius norm identities!
+  have hfrob : qEq (qmatFrobSq d d (qmatSub T_varPCA T_cca)) (qOfInt (Int.ofNat d)) :=
+    qEq_trans (qmatFrobSq_congr (qmatSub_congr hvar_proj hcca_proj))
+      (secondBlockProj_sub_firstBlockProj_frobSq r)
+  have hpos : qLt qZero (qmatFrobSq d d (qmatSub T_varPCA T_cca)) := by
+    have h2r_pos : qLt qZero (qOfInt (Int.ofNat d)) := by
+      apply (qLt_zero_iff (qOfInt (Int.ofNat d))).mpr
+      cases r with
+      | zero => exact False.elim (nat_lt_irrefl 0 hr)
+      | succ r' =>
+        change 0 < ((r' + 1) + (r' + 1)) + 0
+        rw [Nat.add_zero, Nat.add_succ]
+        exact nat_succ_le_succ (nat_zero_le _)
+    exact qLt_congr (qEq_refl qZero) (qEq_symm hfrob) h2r_pos
+  exact ⟨hcca_eq_hbri, qmatFrobSq_diff_eq_zero_of_qmatEq hcca_eq_hbri, hfrob, hpos⟩
+
+/-- Theorem 1.12 (Parametric Read-Null Nuisance `Omega_B != I` Separation):
+    Under `Omega_B = firstBlockProj r = diag(I_r, 0_r) != I_{2r}` (`r >= 1`, `d = 2r`), for ANY
+    coupled calibration data `(ZA, ZB)` where nuisance channels `r .. 2r-1` in `ker(Omega_B)` carry
+    strictly higher cross-correlation than factual channels `0 .. r-1` (`0 < rho_s < rho_{r+t}`):
+    1. `Omega_B != I_{2r}` (`¬ qmatEq d d Omega_B qmatEye`).
+    2. `ccaCanonicalTopR` (which has NO `Omega_B`) ranks `rho` and selects `secondBlockBasis r`,
+       collapsing strictly into `ker(Omega_B)` (`Omega_B T_{CCA} == 0`).
+    3. `hbriCanonicalTopR` projects `Z_B` through `Omega_B` first (annihilating nuisance cross-correlations
+       so `C_{white,HBRI} = diag(rho_0..rho_{r-1}, 0..0)`), ranks `0 < rho_s`, selects `firstBlockBasis`,
+       and recovers `Omega_B T_{HBRI} == Omega_B`!
+    4. Explicit operator separation: `¬ qmatEq d d T_{HBRI} T_{CCA}`, `||T_{HBRI} - T_{CCA}||_F^2 = 2r > 0`,
+       and readout-projected separation `||Omega_B T_{HBRI} - Omega_B T_{CCA}||_F^2 = r > 0`! -/
+theorem T1_read_null_nuisance_cca_collapse_vs_hbri_recovery
+    (r nCal : Nat) (hr : 0 < r) (invN : RatQ)
+    (ZA ZB : QMat) (sigma rho : Nat → RatQ)
+    (hsigPos  : ∀ i, i < r + r → qLt qZero (sigma i))
+    (hrhoPos  : ∀ i, i < r + r → qLt qZero (rho i))
+    (hCw      : qmatEq (r + r) (r + r)
+                  (ccaWhitenedCrossCov (r + r) (r + r) (r + r) (r + r) nCal invN
+                    qmatEye qmatEye ZA ZB
+                    (diagMat (fun i => qInv (sigma i))) (diagMat (fun i => qInv (sigma i))))
+                  (diagMat rho))
+    (hNuisDom : ∀ s t, s < r → t < r → qLt (rho s) (rho (r + t))) :
+    let d := r + r
+    let OmegaB := firstBlockProj r
+    let sigSqrt := diagMat sigma
+    let sigInv := diagMat (fun i => qInv (sigma i))
+    let T_hbri := hbriCanonicalTopR d r nCal invN OmegaB ZA ZB sigSqrt sigInv sigInv
+    let T_cca  := ccaCanonicalTopR d r nCal invN ZA ZB sigSqrt sigInv sigInv
+    ¬ qmatEq d d OmegaB qmatEye ∧
+    ¬ qmatEq d d T_hbri T_cca ∧
+    qEq (qmatFrobSq d d (qmatSub T_hbri T_cca)) (qOfInt (Int.ofNat (r + r))) ∧
+    qLt qZero (qmatFrobSq d d (qmatSub T_hbri T_cca)) ∧
+    qmatEq d d (qmatMul d d d OmegaB T_cca) qzeroMat ∧
+    qmatEq d d (qmatMul d d d OmegaB T_hbri) OmegaB ∧
+    qEq (qmatFrobSq d d (qmatSub (qmatMul d d d OmegaB T_hbri) (qmatMul d d d OmegaB T_cca)))
+        (qOfInt (Int.ofNat r)) ∧
+    qLt qZero (qmatFrobSq d d (qmatSub (qmatMul d d d OmegaB T_hbri) (qmatMul d d d OmegaB T_cca))) := by
+  intro d OmegaB sigSqrt sigInv T_hbri T_cca
+  have hsig_ne : ∀ i, i < d → (sigma i).num ≠ 0 := by
+    intro i hi hz
+    exact qLt_ne_zero (hsigPos i hi) ((qEq_zero_iff (sigma i)).mpr hz)
+  have hrho_ne : ∀ i, i < d → (rho i).num ≠ 0 := by
+    intro i hi hz
+    exact qLt_ne_zero (hrhoPos i hi) ((qEq_zero_iff (rho i)).mpr hz)
+  -- 1. Prove OmegaB != I_{2r} at diagonal index r!
+  have hom_ne_eye : ¬ qmatEq d d OmegaB qmatEye := by
+    intro heq
+    have hrd : r < d := by
+      have h1 := nat_add_le_add_left r hr; rw [Nat.add_zero] at h1; exact h1
+    have hrr := heq r r hrd hrd
+    unfold OmegaB firstBlockProj qmatEye at hrr
+    rw [leBool_eq_false_of_lt (r + 1) r (nat_succ_le_succ Nat.le.refl), nat_beq_refl r] at hrr
+    change (0 : Int) * 1 = 1 * 1 at hrr
+    rw [int_mul_one, int_mul_one] at hrr
+    exact Nat.noConfusion (Int.ofNat.inj hrr)
+  -- 2. CCA ignores OmegaB, sees CwCCA == diagMat rho with rho_s < rho_{r+t}, and selects secondBlockBasis r!
+  let CwCCA := ccaWhitenedCrossCov d d d d nCal invN qmatEye qmatEye ZA ZB sigInv sigInv
+  have hidx_cca : topRIndices d r (fun i => CwCCA i i) = topRIndices d r rho :=
+    topRIndices_congr (fun i hi => by
+      have h := hCw i i hi hi; unfold diagMat at h; rw [nat_beq_refl i] at h; exact h)
+  have hsel_cca := topRSelection_secondBlock r rho hNuisDom
+  have hV_cca : qmatEq d r (topRBasis d r (fun i => CwCCA i i)) (secondBlockBasis r) := by
+    have hb : topRBasis d r (fun i => CwCCA i i) = topRBasis d r rho := by
+      unfold topRBasis; rw [hidx_cca]
+    rw [hb]; exact hsel_cca.2.2
+  let idxsC := topRIndices d r (fun i => CwCCA i i)
+  let rhoInvC := fun s => qInv (CwCCA (idxGet idxsC s) (idxGet idxsC s))
+  have hinvC : ∀ s, s < r → qEq (qMul (rho (r + s)) (rhoInvC s)) qOne := by
+    intro s hs
+    have hrs_lt : r + s < d := by
+      have h1 := nat_add_le_add_left r hs; rw [Nat.add_succ] at h1; exact h1
+    have hgs : idxGet idxsC s = r + s := by unfold idxsC; rw [hidx_cca]; exact hsel_cca.2.1 s hs
+    have hc_ss : qEq (CwCCA (r + s) (r + s)) (rho (r + s)) := by
+      have h := hCw (r + s) (r + s) hrs_lt hrs_lt; unfold diagMat at h; rw [nat_beq_refl] at h; exact h
+    have hc_ne : (CwCCA (r + s) (r + s)).num ≠ 0 := by
+      intro hz
+      exact hrho_ne (r + s) hrs_lt ((qEq_zero_iff _).mp (qEq_trans (qEq_symm hc_ss) ((qEq_zero_iff _).mpr hz)))
+    have hrinv : qEq (rhoInvC s) (qInv (rho (r + s))) := by
+      unfold rhoInvC; rw [hgs]; exact qEq_inv hc_ne hc_ss
+    exact qEq_trans (qEq_mul (qEq_refl _) hrinv) (qMul_inv_cancel (hrho_ne (r + s) hrs_lt))
+  have hcca_proj : qmatEq d d T_cca (secondBlockProj r) := by
+    unfold T_cca ccaCanonicalTopR ccaOperator
+    have heq_inner := qmatEq_symm (hbriInner_eq_ccaFactorization d d d d r qmatEye qmatEye
+                        sigSqrt CwCCA CwCCA sigInv (topRBasis d r (fun i => CwCCA i i)) rhoInvC
+                        (qmatEq_refl d d CwCCA))
+    refine qmatEq_trans heq_inner ?_
+    unfold hbriCoreGL
+    have hrw : qmatEq d d
+        (qmatMul d r d (qmatMul d r r (qmatMul d d r CwCCA (topRBasis d r (fun i => CwCCA i i))) (diagMat rhoInvC))
+                       (qmatTranspose (topRBasis d r (fun i => CwCCA i i))))
+        (secondBlockProj r) :=
+      qmatEq_trans
+        (qmatMul_congr (qmatMul_congr (qmatMul_congr hCw hV_cca) (qmatEq_refl r r _)) (qmatTranspose_congr hV_cca))
+        (diagMat_polar_secondBlock r rho rhoInvC hinvC)
+    have hcore := qmatEq_trans
+                    (qmatMul_congr (qmatEq_refl d d sigSqrt) (qmatMul_congr hrw (qmatEq_refl d d sigInv)))
+                    (diag_conjugate_proj d sigma (secondBlockProj r) hsig_ne (by
+                      intro i j _ _ hij; unfold secondBlockProj; rw [hij]
+                      cases leBool (r + 1) (i + 1) <;> cases leBool (i + 1) (r + r) <;> exact qEq_refl qZero))
+    exact qmatEq_trans (qmatMul_eye_left d d _)
+      (qmatEq_trans (qmatMul_congr hcore (qmatEye_transpose d)) (qmatMul_eye_right d d (secondBlockProj r)))
+  -- 3. HBRI applies OmegaB to ZB: CwHBRI == OmegaB * CwCCA == diag(rho_0..rho_{r-1}, 0..0) -> selects firstBlockBasis!
+  let CwHBRI := hbriWhitenedCrossCov d d d d nCal invN OmegaB qmatEye qmatEye ZA ZB sigInv sigInv
+  let rhoObs : Nat → RatQ := fun i => match leBool (i + 1) r with | true => rho i | false => qZero
+  have hCwH_diag : qmatEq d d CwHBRI (diagMat rhoObs) := by
+    have hsand := (T1_whitenedCrossCov_eq_sandwich d d d d nCal invN qmatEye qmatEye
+                    ZA (qmatMul d d nCal OmegaB ZB) sigInv sigInv).1
+    -- Show sigInv * (I^T * (OmegaB * ZB)) == OmegaB * (sigInv * (I^T * ZB))!
+    have hcomm_om : qmatEq d nCal
+        (qmatMul d d nCal sigInv (subspaceCoords d d nCal qmatEye (qmatMul d d nCal OmegaB ZB)))
+        (qmatMul d d nCal OmegaB (qmatMul d d nCal sigInv (subspaceCoords d d nCal qmatEye ZB))) := by
+      have hsub1 : qmatEq d nCal (subspaceCoords d d nCal qmatEye (qmatMul d d nCal OmegaB ZB))
+                                 (qmatMul d d nCal OmegaB ZB) :=
+        qmatEq_trans (qmatMul_congr (qmatEye_transpose d) (qmatEq_refl d nCal _))
+          (qmatMul_eye_left d nCal _)
+      have hsub2 : qmatEq d nCal (subspaceCoords d d nCal qmatEye ZB) ZB :=
+        qmatEq_trans (qmatMul_congr (qmatEye_transpose d) (qmatEq_refl d nCal ZB))
+          (qmatMul_eye_left d nCal ZB)
+      have hdiag_comm : qmatEq d d (qmatMul d d d sigInv OmegaB) (qmatMul d d d OmegaB sigInv) := by
+        intro i j hi hj
+        unfold qmatMul sigInv diagMat OmegaB firstBlockProj
+        have hl : qEq (qSum d (fun k => qMul (match Nat.beq i k with | true => qInv (sigma i) | false => qZero)
+                                             (match leBool (k + 1) r with
+                                              | false => qZero
+                                              | true => match Nat.beq k j with | true => qOne | false => qZero)))
+                      (qMul (qInv (sigma i))
+                            (match leBool (i + 1) r with
+                             | false => qZero
+                             | true => match Nat.beq i j with | true => qOne | false => qZero)) := by
+          have h1 : qEq (qSum d (fun k => qMul (match Nat.beq i k with | true => qInv (sigma i) | false => qZero)
+                                               (match leBool (k + 1) r with
+                                                | false => qZero
+                                                | true => match Nat.beq k j with | true => qOne | false => qZero)))
+                        (qSum d (fun k => qMul (match Nat.beq i k with | true => qOne | false => qZero)
+                                               (qMul (qInv (sigma i))
+                                                 (match leBool (k + 1) r with
+                                                  | false => qZero
+                                                  | true => match Nat.beq k j with | true => qOne | false => qZero)))) :=
+            qSum_congr d (fun k _ => by
+              cases Nat.beq i k with
+              | true => exact qEq_symm (qOne_mul _)
+              | false => exact qEq_trans (qZero_mul _) (qEq_symm (qZero_mul _)))
+          exact qEq_trans h1 (qSum_delta_right d i _ hi)
+        have hr : qEq (qSum d (fun k => qMul (match leBool (i + 1) r with
+                                              | false => qZero
+                                              | true => match Nat.beq i k with | true => qOne | false => qZero)
+                                             (match Nat.beq k j with | true => qInv (sigma k) | false => qZero)))
+                      (qMul (qInv (sigma i))
+                            (match leBool (i + 1) r with
+                             | false => qZero
+                             | true => match Nat.beq i j with | true => qOne | false => qZero)) := by
+          cases leBool (i + 1) r with
+          | false =>
+            exact qEq_trans
+              (qEq_trans (qSum_congr d (g := fun _ => qZero) (fun _ _ => qZero_mul _)) (qSum_zero d))
+              (qEq_symm (qMul_zero _))
+          | true =>
+            refine qEq_trans (qSum_delta_right d i _ hi) ?_
+            cases hij : Nat.beq i j with
+            | true => rw [Nat.eq_of_beq_eq_true hij]; exact qEq_symm (qMul_one _)
+            | false => exact qEq_symm (qMul_zero _)
+        exact qEq_trans hl (qEq_symm hr)
+      exact qmatEq_trans (qmatMul_congr (qmatEq_refl d d sigInv) hsub1)
+        (qmatEq_trans (qmatMul_assoc d d d nCal sigInv OmegaB ZB)
+          (qmatEq_trans (qmatMul_congr hdiag_comm (qmatEq_refl d nCal ZB))
+            (qmatEq_trans (qmatEq_symm (qmatMul_assoc d d d nCal OmegaB sigInv ZB))
+              (qmatMul_congr (qmatEq_refl d d OmegaB)
+                (qmatMul_congr (qmatEq_refl d d sigInv) (qmatEq_symm hsub2))))))
+    unfold CwHBRI hbriWhitenedCrossCov whitenedCrossCov
+    let WA := qmatMul d d nCal sigInv (subspaceCoords d d nCal qmatEye ZA)
+    let WB := qmatMul d d nCal sigInv (subspaceCoords d d nCal qmatEye ZB)
+    have hm1 := qmatScale_congr (qEq_refl invN)
+                  (qmatEq_trans (qmatMul_congr hcomm_om (qmatEq_refl nCal d (qmatTranspose WA)))
+                    (qmatEq_symm (qmatMul_assoc d d nCal d OmegaB WB (qmatTranspose WA))))
+    have hm2 := qmatEq_symm (qmatMul_scale_right d d d invN OmegaB (qmatMul d nCal d WB (qmatTranspose WA)))
+    have hWfull : qmatEq d d (qmatScale invN (qmatMul d nCal d WB (qmatTranspose WA))) (diagMat rho) :=
+      qmatEq_trans (T1_whitenedCrossCov_eq_sandwich d d d d nCal invN qmatEye qmatEye ZA ZB sigInv sigInv).1 hCw
+    have hm3 : qmatEq d d (qmatMul d d d OmegaB (diagMat rho)) (diagMat rhoObs) := by
+      intro i j hi _
+      unfold qmatMul OmegaB firstBlockProj diagMat rhoObs
+      cases h1 : leBool (i + 1) r with
+      | false =>
+        refine qEq_trans (qEq_trans (qSum_congr d (g := fun _ => qZero) (fun _ _ => qZero_mul _)) (qSum_zero d)) ?_
+        cases Nat.beq i j <;> exact qEq_refl qZero
+      | true =>
+        exact qSum_delta_right d i _ hi
+    exact qmatEq_trans hm1 (qmatEq_trans hm2 (qmatEq_trans (qmatMul_congr (qmatEq_refl d d OmegaB) hWfull) hm3))
+  -- Now rhoObs has 0 < rho_s on 0..r-1 and 0 on r..2r-1 -> topRSelection_firstBlock!
+  have hObsDom : ∀ s t, s < r → t < r → qLt (rhoObs (r + t)) (rhoObs s) := by
+    intro s t hs _
+    have hsd : s < d := Nat.le_trans hs (by
+      have h0 := nat_add_le_add_left r (nat_zero_le r); rw [Nat.add_zero] at h0; exact h0)
+    unfold rhoObs
+    rw [leBool_eq_true_of_le (s + 1) r hs]
+    have hfalse : leBool ((r + t) + 1) r = false := by
+      apply leBool_eq_false_of_lt ((r + t) + 1) r
+      have h0 := nat_add_le_add_left r (nat_zero_le t); rw [Nat.add_zero] at h0
+      exact nat_succ_le_succ h0
+    rw [hfalse]
+    exact hrhoPos s hsd
+  have hidx_hbri : topRIndices d r (fun i => CwHBRI i i) = topRIndices d r rhoObs :=
+    topRIndices_congr (fun i hi => by
+      have h := hCwH_diag i i hi hi; unfold diagMat at h; rw [nat_beq_refl i] at h; exact h)
+  have hsel_hbri := topRSelection_firstBlock r rhoObs hObsDom
+  have hV_hbri : qmatEq d r (topRBasis d r (fun i => CwHBRI i i)) firstBlockBasis := by
+    have hb : topRBasis d r (fun i => CwHBRI i i) = topRBasis d r rhoObs := by
+      unfold topRBasis; rw [hidx_hbri]
+    rw [hb]; exact hsel_hbri.2.2
+  let idxsH := topRIndices d r (fun i => CwHBRI i i)
+  let rhoInvH := fun s => qInv (CwHBRI (idxGet idxsH s) (idxGet idxsH s))
+  have hinvH : ∀ s, s < r → qEq (qMul (rhoObs s) (rhoInvH s)) qOne := by
+    intro s hs
+    have hsd : s < d := Nat.le_trans hs (by
+      have h0 := nat_add_le_add_left r (nat_zero_le r); rw [Nat.add_zero] at h0; exact h0)
+    have hgs : idxGet idxsH s = s := by unfold idxsH; rw [hidx_hbri]; exact hsel_hbri.2.1 s hs
+    have hro_eq : rhoObs s = rho s := by unfold rhoObs; rw [leBool_eq_true_of_le (s + 1) r hs]
+    have hc_ss : qEq (CwHBRI s s) (rho s) := by
+      have h := hCwH_diag s s hsd hsd; unfold diagMat at h; rw [nat_beq_refl s, hro_eq] at h; exact h
+    have hc_ne : (CwHBRI s s).num ≠ 0 := by
+      intro hz; exact hrho_ne s hsd ((qEq_zero_iff _).mp (qEq_trans (qEq_symm hc_ss) ((qEq_zero_iff _).mpr hz)))
+    rw [hro_eq]
+    have hrinv : qEq (rhoInvH s) (qInv (rho s)) := by unfold rhoInvH; rw [hgs]; exact qEq_inv hc_ne hc_ss
+    exact qEq_trans (qEq_mul (qEq_refl _) hrinv) (qMul_inv_cancel (hrho_ne s hsd))
+  have hom_idem : qmatEq d d (qmatMul d d d OmegaB (firstBlockProj r)) (firstBlockProj r) := by
+    intro i j hi _
+    unfold qmatMul OmegaB firstBlockProj
+    cases h1 : leBool (i + 1) r with
+    | false => exact qEq_trans (qSum_congr d (g := fun _ => qZero) (fun _ _ => qZero_mul _)) (qSum_zero d)
+    | true =>
+      have hsum := qSum_delta_right d i
+                     (fun s => match leBool (s + 1) r with
+                               | false => qZero
+                               | true => match Nat.beq s j with | true => qOne | false => qZero) hi
+      rw [h1] at hsum; exact hsum
+  have hhbri_proj : qmatEq d d T_hbri (firstBlockProj r) := by
+    unfold T_hbri hbriCanonicalTopR hbriOperator hbriCoreGL
+    have hrw : qmatEq d d
+        (qmatMul d r d (qmatMul d r r (qmatMul d d r CwHBRI (topRBasis d r (fun i => CwHBRI i i))) (diagMat rhoInvH))
+                       (qmatTranspose (topRBasis d r (fun i => CwHBRI i i))))
+        (firstBlockProj r) :=
+      qmatEq_trans
+        (qmatMul_congr (qmatMul_congr (qmatMul_congr hCwH_diag hV_hbri) (qmatEq_refl r r _)) (qmatTranspose_congr hV_hbri))
+        (diagMat_polar_firstBlock r rhoObs rhoInvH hinvH)
+    have hcore := qmatEq_trans
+                    (qmatMul_congr (qmatEq_refl d d sigSqrt) (qmatMul_congr hrw (qmatEq_refl d d sigInv)))
+                    (diag_conjugate_proj d sigma (firstBlockProj r) hsig_ne (by
+                      intro i j _ _ hij; unfold firstBlockProj; rw [hij]; cases leBool (i + 1) r <;> exact qEq_refl qZero))
+    have hin := qmatEq_trans (qmatMul_eye_left d d _)
+                  (qmatEq_trans (qmatMul_congr hcore (qmatEye_transpose d)) (qmatMul_eye_right d d (firstBlockProj r)))
+    exact qmatEq_trans (qmatMul_congr (qmatEq_refl d d OmegaB) hin) hom_idem
+  -- 4. Compute full separation ||T_hbri - T_cca||_F^2 = 2r > 0 and readout separation = r > 0!
+  have hfrob_op : qEq (qmatFrobSq d d (qmatSub T_hbri T_cca)) (qOfInt (Int.ofNat d)) := by
+    have hsym_sub : qEq (qmatFrobSq d d (qmatSub (firstBlockProj r) (secondBlockProj r)))
+                        (qmatFrobSq d d (qmatSub (secondBlockProj r) (firstBlockProj r))) := by
+      unfold qmatFrobSq
+      refine qSum_congr d (fun i _ => qSum_congr d (fun j _ => ?_))
+      unfold qmatSub
+      -- (a - b)^2 = (b - a)^2
+      let a := firstBlockProj r i j
+      let b := secondBlockProj r i j
+      have hneg_sub : qEq (qSub a b) (qNeg (qSub b a)) := by
+        unfold qEq qSub qNeg
+        change (a.num * qDenInt b - b.num * qDenInt a) * qDenInt (qSub b a) =
+               (-(b.num * qDenInt a - a.num * qDenInt b)) * qDenInt (qSub a b)
+        rw [qDenInt_qSub b a, qDenInt_qSub a b, int_mul_comm (qDenInt b) (qDenInt a)]
+        apply congrArg (fun u => u * (qDenInt a * qDenInt b))
+        rw [int_sub_eq_add_neg (b.num * qDenInt a) (a.num * qDenInt b)]
+        rw [int_neg_add, int_neg_neg, int_add_comm, ← int_sub_eq_add_neg]
+      have hsq_neg : ∀ x : RatQ, qEq (qMul (qNeg x) (qNeg x)) (qMul x x) := by
+        intro x; unfold qEq qMul qNeg qDenInt qDen
+        rw [int_neg_mul, int_mul_neg, int_neg_neg]
+      exact qEq_trans (qEq_mul hneg_sub hneg_sub) (hsq_neg (qSub b a))
+    exact qEq_trans (qmatFrobSq_congr (qmatSub_congr hhbri_proj hcca_proj))
+      (qEq_trans hsym_sub (secondBlockProj_sub_firstBlockProj_frobSq r))
+  have hpos_op : qLt qZero (qmatFrobSq d d (qmatSub T_hbri T_cca)) := by
+    have h2r_pos : qLt qZero (qOfInt (Int.ofNat d)) := by
+      apply (qLt_zero_iff (qOfInt (Int.ofNat d))).mpr
+      cases r with
+      | zero => exact False.elim (nat_lt_irrefl 0 hr)
+      | succ r' =>
+        change 0 < ((r' + 1) + (r' + 1)) + 0; rw [Nat.add_zero, Nat.add_succ]
+        exact nat_succ_le_succ (nat_zero_le _)
+    exact qLt_congr (qEq_refl qZero) (qEq_symm hfrob_op) h2r_pos
+  have hom_cca : qmatEq d d (qmatMul d d d OmegaB T_cca) qzeroMat := by
+    refine qmatEq_trans (qmatMul_congr (qmatEq_refl d d OmegaB) hcca_proj) ?_
+    intro i j _ _
+    unfold qmatMul OmegaB firstBlockProj secondBlockProj qzeroMat
+    refine qEq_trans (qSum_congr d (g := fun _ => qZero) ?_) (qSum_zero d)
+    intro s _
+    cases h1 : leBool (i + 1) r with
+    | false => exact qZero_mul _
+    | true =>
+      cases his : Nat.beq i s with
+      | false => exact qZero_mul _
+      | true =>
+        have hsr : s < r := by rw [← Nat.eq_of_beq_eq_true his]; exact le_of_leBool_eq_true (i + 1) r h1
+        rw [leBool_eq_false_of_lt (r + 1) (s + 1) (nat_succ_le_succ hsr)]
+        exact qMul_zero qOne
+  have hom_hbri : qmatEq d d (qmatMul d d d OmegaB T_hbri) OmegaB :=
+    qmatEq_trans (qmatMul_congr (qmatEq_refl d d OmegaB) hhbri_proj) hom_idem
+  have hfrob_read : qEq (qmatFrobSq d d (qmatSub (qmatMul d d d OmegaB T_hbri) (qmatMul d d d OmegaB T_cca)))
+                        (qOfInt (Int.ofNat r)) := by
+    have hdiff : qmatEq d d (qmatSub (qmatMul d d d OmegaB T_hbri) (qmatMul d d d OmegaB T_cca))
+                            (firstBlockProj r) :=
+      fun i j hi hj => qEq_trans (qEq_sub (hom_hbri i j hi hj) (hom_cca i j hi hj)) (qSub_zero _)
+    refine qEq_trans (qmatFrobSq_congr hdiff) ?_
+    unfold qmatFrobSq
+    have hsplit := qSum_add_split r r (fun i => qSum d (fun j => qMul (firstBlockProj r i j) (firstBlockProj r i j)))
+    have hfirst : qEq (qSum r (fun i => qSum d (fun j => qMul (firstBlockProj r i j) (firstBlockProj r i j))))
+                      (qOfInt (Int.ofNat r)) := by
+      refine qEq_trans (qSum_congr r (g := fun _ => qOne) ?_) (qSum_ones r)
+      intro i hi
+      have h1 : leBool (i + 1) r = true := leBool_eq_true_of_le (i + 1) r hi
+      have hid : i < d := Nat.le_trans hi (by
+        have h0 := nat_add_le_add_left r (nat_zero_le r); rw [Nat.add_zero] at h0; exact h0)
+      have hs : qEq (qSum d (fun j => qMul (firstBlockProj r i j) (firstBlockProj r i j)))
+                    (qSum d (fun j => qMul (match Nat.beq i j with | true => qOne | false => qZero) qOne)) := by
+        refine qSum_congr d ?_; intro j _; unfold firstBlockProj; rw [h1]; cases Nat.beq i j <;> rfl
+      exact qEq_trans hs (qSum_delta_right d i (fun _ => qOne) hid)
+    have hsecond : qEq (qSum r (fun k => qSum d (fun j => qMul (firstBlockProj r (r + k) j) (firstBlockProj r (r + k) j))))
+                       qZero := by
+      refine qEq_trans (qSum_congr r (g := fun _ => qZero) ?_) (qSum_zero r)
+      intro k _
+      have hfalse : leBool ((r + k) + 1) r = false := by
+        apply leBool_eq_false_of_lt ((r + k) + 1) r
+        have h0 := nat_add_le_add_left r (nat_zero_le k); rw [Nat.add_zero] at h0; exact nat_succ_le_succ h0
+      refine qEq_trans (qSum_congr d (g := fun _ => qZero) ?_) (qSum_zero d)
+      intro j _; unfold firstBlockProj; rw [hfalse]; exact qMul_zero qZero
+    exact qEq_trans hsplit (qEq_trans (qEq_add hfirst hsecond) (qAdd_zero _))
+  have hpos_read : qLt qZero (qmatFrobSq d d (qmatSub (qmatMul d d d OmegaB T_hbri) (qmatMul d d d OmegaB T_cca))) := by
+    have hr_pos : qLt qZero (qOfInt (Int.ofNat r)) := by
+      apply (qLt_zero_iff (qOfInt (Int.ofNat r))).mpr
+      cases r with
+      | zero => exact False.elim (nat_lt_irrefl 0 hr)
+      | succ r' => change 0 < (r' + 1) + 0; rw [Nat.add_zero]; exact nat_succ_le_succ (nat_zero_le r')
+    exact qLt_congr (qEq_refl qZero) (qEq_symm hfrob_read) hr_pos
+  exact ⟨hom_ne_eye, qmatNe_of_frobSq_pos hpos_op, hfrob_op, hpos_op, hom_cca, hom_hbri, hfrob_read, hpos_read⟩
+
+/-! ## Section 6: Constructive `4 x 16` Sylvester-Hadamard Witnesses (`Omega = I_4` & `Omega != I_4`) -/
+
+/-- Recursive Kronecker Sylvester-Hadamard entry `H_{2^k}[r, c]` in `{-1, +1}`. -/
+def hadamardEntry : Nat → Nat → Nat → RatQ
+  | 0, _, _ => qOne
+  | k + 1, r, c =>
+    let half := 2 ^ k
+    match leBool half r, leBool half c with
+    | false, false => hadamardEntry k r c
+    | false, true  => hadamardEntry k r (c - half)
+    | true,  false => hadamardEntry k (r - half) c
+    | true,  true  => qNeg (hadamardEntry k (r - half) (c - half))
+
+def H16 : QMat := hadamardEntry 4
+
+/-- `4 x 16` donor activation matrix `Z_A` for `Omega = I_4, r = 2`:
+    - Channels `(0, 1)`: factual stds `(1, 2)` with canonical correlations `(1, 15/17)`.
+    - Channels `(2, 3)`: high-variance nuisance stds `(10, 20)` with lower correlations `(4/5, 3/5)`. -/
+def ZA_i4 : QMat := fun i j =>
+  match i with
+  | 0 => qMul (qOfInt 1) (H16 1 j)
+  | 1 => qMul (qOfInt 2) (qAdd (qMul (frac 15 17) (H16 2 j)) (qMul (frac 8 17) (H16 5 j)))
+  | 2 => qMul (qOfInt 10) (qAdd (qMul (frac 4 5) (H16 3 j)) (qMul (frac 3 5) (H16 6 j)))
+  | 3 => qMul (qOfInt 20) (qAdd (qMul (frac 3 5) (H16 4 j)) (qMul (frac 4 5) (H16 7 j)))
+  | _ => qZero
+
+/-- `4 x 16` recipient activation matrix `Z_B` for `Omega = I_4, r = 2`. -/
+def ZB_i4 : QMat := fun i j =>
+  match i with
+  | 0 => qMul (qOfInt 1) (H16 1 j)
+  | 1 => qMul (qOfInt 2) (H16 2 j)
+  | 2 => qMul (qOfInt 10) (H16 3 j)
+  | 3 => qMul (qOfInt 20) (H16 4 j)
+  | _ => qZero
+
+/-- `4 x 16` donor activation matrix `ZA_nuis_i4` for `Omega_B = diag(1, 1, 0, 0) != I_4, r = 2`:
+    - Channels `(0, 1)` in `Im(Omega_B)`: factual correlations `(15/17, 4/5)`.
+    - Channels `(2, 3)` in `ker(Omega_B)`: higher template nuisance correlations `(1, 12/13)`. -/
+def ZA_nuis_i4 : QMat := fun i j =>
+  match i with
+  | 0 => qMul (qOfInt 1) (qAdd (qMul (frac 15 17) (H16 1 j)) (qMul (frac 8 17) (H16 5 j)))
+  | 1 => qMul (qOfInt 2) (qAdd (qMul (frac 4 5) (H16 2 j)) (qMul (frac 3 5) (H16 6 j)))
+  | 2 => qMul (qOfInt 10) (H16 3 j)
+  | 3 => qMul (qOfInt 20) (qAdd (qMul (frac 12 13) (H16 4 j)) (qMul (frac 5 13) (H16 7 j)))
+  | _ => qZero
+
+def sigmaVec_i4 : Nat → RatQ
+  | 0 => qOfInt 1
+  | 1 => qOfInt 2
+  | 2 => qOfInt 10
+  | 3 => qOfInt 20
+  | _ => qOne
+
+def rhoVec_i4 : Nat → RatQ
+  | 0 => qOne
+  | 1 => frac 15 17
+  | 2 => frac 4 5
+  | 3 => frac 3 5
+  | _ => qOne
+
+def rhoVec_nuis_i4 : Nat → RatQ
+  | 0 => frac 15 17
+  | 1 => frac 4 5
+  | 2 => qOne
+  | 3 => frac 12 13
+  | _ => qOne
+
+def Sigma_i4_expected : QMat := matOfLists [
+  [qOfInt 1, qZero, qZero, qZero],
+  [qZero, qOfInt 4, qZero, qZero],
+  [qZero, qZero, qOfInt 100, qZero],
+  [qZero, qZero, qZero, qOfInt 400]
+]
+
+def SigmaSqrt_i4 : QMat := diagMat sigmaVec_i4
+
+def SigmaInvSqrt_i4 : QMat := diagMat (fun i => qInv (sigmaVec_i4 i))
+
+def CWhite_i4_expected : QMat := diagMat rhoVec_i4
+
+def CWhite_nuis_cca_expected : QMat := diagMat rhoVec_nuis_i4
+
+def CWhite_nuis_hbri_expected : QMat := matOfLists [
+  [frac 15 17, qZero, qZero, qZero],
+  [qZero, frac 4 5, qZero, qZero],
+  [qZero, qZero, qZero, qZero],
+  [qZero, qZero, qZero, qZero]
+]
+
+/-- Theorem 1.13 (End-to-End `Omega = I_4, r = 2` Sylvester-Hadamard `H_16` Witness):
+    Computes `T_hbri`, `T_cca`, and `T_varPCA` directly from `(ZA_i4, ZB_i4)` via `hbriCanonicalTopR`,
+    `ccaCanonicalTopR`, and `varPCATopR` with ZERO hardcoded bases, certifies all hypotheses of
+    `T1_parametric_2r_canonical_vs_varpca_separation` (`r = 2`), and derives:
+    1. Exact empirical Gramians `(1/16) Z_A Z_A^T = (1/16) Z_B Z_B^T = diag(1, 4, 100, 400)`.
+    2. Explicit whitened sample Gramians `(1/16) Z_{A,white} Z_{A,white}^T = I_4` and `(1/16) Z_{B,white} Z_{B,white}^T = I_4`.
+    3. Exact whitened cross-covariances `C_{white,HBRI} = C_{white,CCA} = diag(1, 15/17, 4/5, 3/5)`.
+    4. Live score-ranking verification: `topRIndices` on `C_{white}` selects `[0, 1]` (`3/5 < 4/5 < 15/17 < 1`),
+       whereas `topRIndices` on `activeGramian` selects `[2, 3]` (`1 < 4 < 100 < 400`).
+    5. Canonical `HBRI == CCA` equivalence (`||T_{HBRI} - T_{CCA}||_F^2 = 0`) vs `varPCA` divergence (`||T_{varPCA} - T_{CCA}||_F^2 = 4`). -/
+theorem T1_omega_i4_r2_hadamard16_witness :
+    let inv16 := frac 1 16
+    let sigA := activeGramian 4 4 16 inv16 qmatEye ZA_i4
+    let sigB := activeGramian 4 4 16 inv16 qmatEye ZB_i4
+    let zAWhite := qmatMul 4 4 16 SigmaInvSqrt_i4 (subspaceCoords 4 4 16 qmatEye ZA_i4)
+    let zBWhite := qmatMul 4 4 16 SigmaInvSqrt_i4 (subspaceCoords 4 4 16 qmatEye ZB_i4)
+    let cwCCA := ccaWhitenedCrossCov 4 4 4 4 16 inv16 qmatEye qmatEye ZA_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4
+    let cwHBRI := hbriWhitenedCrossCov 4 4 4 4 16 inv16 qmatEye qmatEye qmatEye ZA_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4
+    let T_hbri := hbriCanonicalTopR 4 2 16 inv16 qmatEye ZA_i4 ZB_i4 SigmaSqrt_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4
+    let T_cca := ccaCanonicalTopR 4 2 16 inv16 ZA_i4 ZB_i4 SigmaSqrt_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4
+    let T_varPCA := varPCATopR 4 2 16 inv16 qmatEye ZA_i4 ZB_i4 SigmaSqrt_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4
+    qmatEq 4 4 sigA Sigma_i4_expected ∧
+    qmatEq 4 4 sigB Sigma_i4_expected ∧
+    qmatEq 4 4 (qmatMul 4 4 4 SigmaSqrt_i4 SigmaSqrt_i4) Sigma_i4_expected ∧
+    qmatEq 4 4 (qmatMul 4 4 4 SigmaSqrt_i4 SigmaInvSqrt_i4) qmatEye ∧
+    qmatEq 4 4 (qmatScale inv16 (qmatMul 4 16 4 zAWhite (qmatTranspose zAWhite))) qmatEye ∧
+    qmatEq 4 4 (qmatScale inv16 (qmatMul 4 16 4 zBWhite (qmatTranspose zBWhite))) qmatEye ∧
+    qmatEq 4 4 cwCCA CWhite_i4_expected ∧
+    qmatEq 4 4 cwHBRI CWhite_i4_expected ∧
+    topRIndices 4 2 (fun i => cwCCA i i) = [0, 1] ∧
+    topRIndices 4 2 (fun i => sigA i i) = [2, 3] ∧
+    qLt (frac 3 5) (frac 4 5) ∧
+    qLt (frac 4 5) (frac 15 17) ∧
+    qLt (frac 15 17) qOne ∧
+    qLt (qOfInt 1) (qOfInt 4) ∧
+    qLt (qOfInt 4) (qOfInt 100) ∧
+    qLt (qOfInt 100) (qOfInt 400) ∧
+    qmatEq 4 4 T_hbri T_cca ∧
+    qEq (qmatFrobSq 4 4 (qmatSub T_hbri T_cca)) qZero ∧
+    qEq (qmatFrobSq 4 4 (qmatSub T_varPCA T_cca)) (qOfInt 4) ∧
+    qLt qZero (qmatFrobSq 4 4 (qmatSub T_varPCA T_cca)) := by
+  let inv16 := frac 1 16
+  have hsigPos : ∀ i, i < 4 → qLt qZero (sigmaVec_i4 i) := by
+    intro i hi
+    have hb := allRangeAux_sound 4 0 (fun k => qLtBool qZero (sigmaVec_i4 k)) rfl i hi
+    rw [Nat.zero_add] at hb; exact qLt_of_qLtBool hb
+  have hrhoPos : ∀ i, i < 4 → qLt qZero (rhoVec_i4 i) := by
+    intro i hi
+    have hb := allRangeAux_sound 4 0 (fun k => qLtBool qZero (rhoVec_i4 k)) rfl i hi
+    rw [Nat.zero_add] at hb; exact qLt_of_qLtBool hb
+  have hSigA_eq : qmatEq 4 4 (activeGramian 4 4 16 (frac 1 16) qmatEye ZA_i4) Sigma_i4_expected :=
+    @qmatEq_of_qmatEqBool 4 4 (activeGramian 4 4 16 (frac 1 16) qmatEye ZA_i4) Sigma_i4_expected rfl
+  have hSigB_eq : qmatEq 4 4 (activeGramian 4 4 16 (frac 1 16) qmatEye ZB_i4) Sigma_i4_expected :=
+    @qmatEq_of_qmatEqBool 4 4 (activeGramian 4 4 16 (frac 1 16) qmatEye ZB_i4) Sigma_i4_expected rfl
+  have hSq_eq : qmatEq 4 4 (qmatMul 4 4 4 SigmaSqrt_i4 SigmaSqrt_i4) Sigma_i4_expected :=
+    @qmatEq_of_qmatEqBool 4 4 (qmatMul 4 4 4 SigmaSqrt_i4 SigmaSqrt_i4) Sigma_i4_expected rfl
+  have hMulInv_eq : qmatEq 4 4 (qmatMul 4 4 4 SigmaSqrt_i4 SigmaInvSqrt_i4) qmatEye :=
+    @qmatEq_of_qmatEqBool 4 4 (qmatMul 4 4 4 SigmaSqrt_i4 SigmaInvSqrt_i4) qmatEye rfl
+  have hInvMul_eq : qmatEq 4 4 (qmatMul 4 4 4 SigmaInvSqrt_i4 SigmaSqrt_i4) qmatEye :=
+    @qmatEq_of_qmatEqBool 4 4 (qmatMul 4 4 4 SigmaInvSqrt_i4 SigmaSqrt_i4) qmatEye rfl
+  have hEyeIso : IsLeftIsometry 4 4 qmatEye :=
+    @qmatEq_of_qmatEqBool 4 4 (qmatMul 4 4 4 (qmatTranspose qmatEye) qmatEye) qmatEye rfl
+  have hSqrtSymm : qmatEq 4 4 (qmatTranspose SigmaSqrt_i4) SigmaSqrt_i4 :=
+    @qmatEq_of_qmatEqBool 4 4 (qmatTranspose SigmaSqrt_i4) SigmaSqrt_i4 rfl
+  have hInvSymm : qmatEq 4 4 (qmatTranspose SigmaInvSqrt_i4) SigmaInvSqrt_i4 :=
+    @qmatEq_of_qmatEqBool 4 4 (qmatTranspose SigmaInvSqrt_i4) SigmaInvSqrt_i4 rfl
+  have hWhitA : CertifiedWhitening 4 4 16 (frac 1 16) qmatEye ZA_i4 SigmaSqrt_i4 SigmaInvSqrt_i4 := {
+    basisIso := hEyeIso
+    sqrtSymm := hSqrtSymm
+    invSymm  := hInvSymm
+    sqEqGram := qmatEq_trans hSq_eq (qmatEq_symm hSigA_eq)
+    mulInv   := hMulInv_eq
+    invMul   := hInvMul_eq
+  }
+  have hWhitB : CertifiedWhitening 4 4 16 (frac 1 16) qmatEye ZB_i4 SigmaSqrt_i4 SigmaInvSqrt_i4 := {
+    basisIso := hEyeIso
+    sqrtSymm := hSqrtSymm
+    invSymm  := hInvSymm
+    sqEqGram := qmatEq_trans hSq_eq (qmatEq_symm hSigB_eq)
+    mulInv   := hMulInv_eq
+    invMul   := hInvMul_eq
+  }
+  have hW : qmatEq 4 4
+      (whitenedCrossCov 4 4 4 4 16 (frac 1 16) qmatEye qmatEye ZA_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4)
+      CWhite_i4_expected :=
+    @qmatEq_of_qmatEqBool 4 4
+      (whitenedCrossCov 4 4 4 4 16 (frac 1 16) qmatEye qmatEye ZA_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4)
+      CWhite_i4_expected rfl
+  have hCw : qmatEq 4 4
+      (ccaWhitenedCrossCov 4 4 4 4 16 (frac 1 16) qmatEye qmatEye ZA_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4)
+      CWhite_i4_expected :=
+    qmatEq_trans
+      (qmatEq_symm (T1_whitenedCrossCov_eq_sandwich 4 4 4 4 16 (frac 1 16) qmatEye qmatEye ZA_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4).1)
+      hW
+  have hCwH : qmatEq 4 4
+      (hbriWhitenedCrossCov 4 4 4 4 16 (frac 1 16) qmatEye qmatEye qmatEye ZA_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4)
+      CWhite_i4_expected :=
+    @qmatEq_of_qmatEqBool 4 4
+      (hbriWhitenedCrossCov 4 4 4 4 16 (frac 1 16) qmatEye qmatEye qmatEye ZA_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4)
+      CWhite_i4_expected rfl
+  have hIdxCCA : topRIndices 4 2
+      (fun i => ccaWhitenedCrossCov 4 4 4 4 16 inv16 qmatEye qmatEye ZA_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4 i i) = [0, 1] :=
+    Eq.trans (topRIndices_congr (fun i hi => hCw i i hi hi)) rfl
+  have hIdxVar : topRIndices 4 2 (fun i => activeGramian 4 4 16 inv16 qmatEye ZA_i4 i i) = [2, 3] :=
+    Eq.trans (topRIndices_congr (fun i hi => hSigA_eq i i hi hi)) rfl
+  have hCorrDom : ∀ s t, s < 2 → t < 2 → qLt (rhoVec_i4 (2 + t)) (rhoVec_i4 s) := by
+    intro s t hs ht
+    have hb1 := allRangeAux_sound 2 0
+                  (fun u => allRangeAux 0 2 (fun v => qLtBool (rhoVec_i4 (2 + v)) (rhoVec_i4 u)))
+                  rfl s hs
+    rw [Nat.zero_add] at hb1
+    have hb2 := allRangeAux_sound 2 0 (fun v => qLtBool (rhoVec_i4 (2 + v)) (rhoVec_i4 s)) hb1 t ht
+    rw [Nat.zero_add] at hb2
+    exact qLt_of_qLtBool hb2
+  have hStdDom : ∀ s t, s < 2 → t < 2 → qLt (sigmaVec_i4 s) (sigmaVec_i4 (2 + t)) := by
+    intro s t hs ht
+    have hb1 := allRangeAux_sound 2 0
+                  (fun u => allRangeAux 0 2 (fun v => qLtBool (sigmaVec_i4 u) (sigmaVec_i4 (2 + v))))
+                  rfl s hs
+    rw [Nat.zero_add] at hb1
+    have hb2 := allRangeAux_sound 2 0 (fun v => qLtBool (sigmaVec_i4 s) (sigmaVec_i4 (2 + v))) hb1 t ht
+    rw [Nat.zero_add] at hb2
+    exact qLt_of_qLtBool hb2
+  have hsep := T1_parametric_2r_canonical_vs_varpca_separation 2 16
+                 (nat_succ_le_succ (nat_zero_le 1)) inv16 qmatEye ZA_i4 ZB_i4
+                 sigmaVec_i4 rhoVec_i4 (qmatEq_refl 4 4 qmatEye)
+                 hsigPos hrhoPos hWhitA hWhitB hCw hCorrDom hStdDom
+  exact ⟨
+    hSigA_eq,
+    hSigB_eq,
+    hSq_eq,
+    hMulInv_eq,
+    T1_certifiedWhitening_unit_gramian 4 4 16 inv16 qmatEye ZA_i4 SigmaSqrt_i4 SigmaInvSqrt_i4 hWhitA,
+    T1_certifiedWhitening_unit_gramian 4 4 16 inv16 qmatEye ZB_i4 SigmaSqrt_i4 SigmaInvSqrt_i4 hWhitB,
+    hCw,
+    hCwH,
+    hIdxCCA,
+    hIdxVar,
+    qLt_of_qLtBool rfl,
+    qLt_of_qLtBool rfl,
+    qLt_of_qLtBool rfl,
+    qLt_of_qLtBool rfl,
+    qLt_of_qLtBool rfl,
+    qLt_of_qLtBool rfl,
+    hsep.1,
+    hsep.2.1,
+    hsep.2.2.1,
+    hsep.2.2.2
+  ⟩
+
+/-- Theorem 1.14 (End-to-End `Omega_B != I_4, r = 2` Sylvester-Hadamard `H_16` Separation Witness):
+    Under partial read observability `Omega_B = firstBlockProj 2 = diag(1, 1, 0, 0) != I_4` on `(ZA_nuis_i4, ZB_i4)`:
+    - `ccaCanonicalTopR` sees `diag(15/17, 4/5, 1, 12/13)`, selects `[2, 3]` (`4/5 < 15/17 < 12/13 < 1`),
+      and collapses into `ker(Omega_B)` (`Omega_B T_{CCA} == 0`).
+    - `hbriCanonicalTopR` projects through `Omega_B`, sees `diag(15/17, 4/5, 0, 0)`, selects `[0, 1]`,
+      and recovers `Omega_B T_{HBRI} == Omega_B`, with `||T_{HBRI} - T_{CCA}||_F^2 = 4 > 0` (`T_{HBRI} != T_{CCA}`)! -/
+theorem T1_omega_rank2_r2_hadamard16_separation_witness :
+    let inv16 := frac 1 16
+    let OmegaB := firstBlockProj 2
+    let cwCCA := ccaWhitenedCrossCov 4 4 4 4 16 inv16 qmatEye qmatEye ZA_nuis_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4
+    let cwHBRI := hbriWhitenedCrossCov 4 4 4 4 16 inv16 OmegaB qmatEye qmatEye ZA_nuis_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4
+    let T_hbri := hbriCanonicalTopR 4 2 16 inv16 OmegaB ZA_nuis_i4 ZB_i4 SigmaSqrt_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4
+    let T_cca := ccaCanonicalTopR 4 2 16 inv16 ZA_nuis_i4 ZB_i4 SigmaSqrt_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4
+    qEq (qmatFrobSq 4 4 (qmatSub OmegaB qmatEye)) (qOfInt 2) ∧
+    ¬ qmatEq 4 4 OmegaB qmatEye ∧
+    qmatEq 4 4 cwCCA CWhite_nuis_cca_expected ∧
+    qmatEq 4 4 cwHBRI CWhite_nuis_hbri_expected ∧
+    topRIndices 4 2 (fun i => cwCCA i i) = [2, 3] ∧
+    topRIndices 4 2 (fun i => cwHBRI i i) = [0, 1] ∧
+    qEq (qmatFrobSq 4 4 (qmatSub T_hbri T_cca)) (qOfInt 4) ∧
+    qLt qZero (qmatFrobSq 4 4 (qmatSub T_hbri T_cca)) ∧
+    ¬ qmatEq 4 4 T_hbri T_cca ∧
+    qmatEq 4 4 (qmatMul 4 4 4 OmegaB T_cca) qzeroMat ∧
+    qmatEq 4 4 (qmatMul 4 4 4 OmegaB T_hbri) OmegaB ∧
+    qEq (qmatFrobSq 4 4 (qmatSub (qmatMul 4 4 4 OmegaB T_hbri) (qmatMul 4 4 4 OmegaB T_cca))) (qOfInt 2) := by
+  let inv16 := frac 1 16
+  let OmegaB := firstBlockProj 2
+  have hsigPos : ∀ i, i < 4 → qLt qZero (sigmaVec_i4 i) := by
+    intro i hi
+    have hb := allRangeAux_sound 4 0 (fun k => qLtBool qZero (sigmaVec_i4 k)) rfl i hi
+    rw [Nat.zero_add] at hb; exact qLt_of_qLtBool hb
+  have hrhoPos : ∀ i, i < 4 → qLt qZero (rhoVec_nuis_i4 i) := by
+    intro i hi
+    have hb := allRangeAux_sound 4 0 (fun k => qLtBool qZero (rhoVec_nuis_i4 k)) rfl i hi
+    rw [Nat.zero_add] at hb; exact qLt_of_qLtBool hb
+  have hW : qmatEq 4 4
+      (whitenedCrossCov 4 4 4 4 16 (frac 1 16) qmatEye qmatEye ZA_nuis_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4)
+      CWhite_nuis_cca_expected :=
+    @qmatEq_of_qmatEqBool 4 4
+      (whitenedCrossCov 4 4 4 4 16 (frac 1 16) qmatEye qmatEye ZA_nuis_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4)
+      CWhite_nuis_cca_expected rfl
+  have hCw : qmatEq 4 4
+      (ccaWhitenedCrossCov 4 4 4 4 16 (frac 1 16) qmatEye qmatEye ZA_nuis_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4)
+      CWhite_nuis_cca_expected :=
+    qmatEq_trans
+      (qmatEq_symm (T1_whitenedCrossCov_eq_sandwich 4 4 4 4 16 (frac 1 16) qmatEye qmatEye ZA_nuis_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4).1)
+      hW
+  have hCwH : qmatEq 4 4
+      (hbriWhitenedCrossCov 4 4 4 4 16 (frac 1 16) (firstBlockProj 2) qmatEye qmatEye ZA_nuis_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4)
+      CWhite_nuis_hbri_expected :=
+    @qmatEq_of_qmatEqBool 4 4
+      (hbriWhitenedCrossCov 4 4 4 4 16 (frac 1 16) (firstBlockProj 2) qmatEye qmatEye ZA_nuis_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4)
+      CWhite_nuis_hbri_expected rfl
+  have hIdxCCA : topRIndices 4 2
+      (fun i => ccaWhitenedCrossCov 4 4 4 4 16 inv16 qmatEye qmatEye ZA_nuis_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4 i i) = [2, 3] :=
+    Eq.trans (topRIndices_congr (fun i hi => hCw i i hi hi)) rfl
+  have hIdxHBRI : topRIndices 4 2
+      (fun i => hbriWhitenedCrossCov 4 4 4 4 16 inv16 OmegaB qmatEye qmatEye ZA_nuis_i4 ZB_i4 SigmaInvSqrt_i4 SigmaInvSqrt_i4 i i) = [0, 1] :=
+    Eq.trans (topRIndices_congr (fun i hi => hCwH i i hi hi)) rfl
+  have hNuisDom : ∀ s t, s < 2 → t < 2 → qLt (rhoVec_nuis_i4 s) (rhoVec_nuis_i4 (2 + t)) := by
+    intro s t hs ht
+    have hb1 := allRangeAux_sound 2 0
+                  (fun u => allRangeAux 0 2 (fun v => qLtBool (rhoVec_nuis_i4 u) (rhoVec_nuis_i4 (2 + v))))
+                  rfl s hs
+    rw [Nat.zero_add] at hb1
+    have hb2 := allRangeAux_sound 2 0 (fun v => qLtBool (rhoVec_nuis_i4 s) (rhoVec_nuis_i4 (2 + v))) hb1 t ht
+    rw [Nat.zero_add] at hb2
+    exact qLt_of_qLtBool hb2
+  have hsep := T1_read_null_nuisance_cca_collapse_vs_hbri_recovery 2 16
+                 (nat_succ_le_succ (nat_zero_le 1)) inv16 ZA_nuis_i4 ZB_i4
+                 sigmaVec_i4 rhoVec_nuis_i4 hsigPos hrhoPos hCw hNuisDom
+  exact ⟨
+    by apply qEq_of_qEqBool; exact rfl,
+    hsep.1,
+    hCw,
+    hCwH,
+    hIdxCCA,
+    hIdxHBRI,
+    hsep.2.2.1,
+    hsep.2.2.2.1,
+    hsep.2.1,
+    hsep.2.2.2.2.1,
+    hsep.2.2.2.2.2.1,
+    hsep.2.2.2.2.2.2.1
+  ⟩
+
+end BalancedWhiteningAlignment
+
+namespace CSRSparseEditSoundness
+
+open HBRICore
+
+/-! ## Section 1: Constructive `[]`-Axiom List & Slice Primitives -/
+
+def lenList : List α → Nat
+  | [] => 0
+  | _ :: xs => lenList xs + 1
+
+def natGet : List Nat → Nat → Nat
+  | [], _ => 0
+  | x :: _, 0 => x
+  | _ :: xs, i + 1 => natGet xs i
+
+def appendList : List α → List α → List α
+  | [], ys => ys
+  | x :: xs, ys => x :: appendList xs ys
+
+def dropList : Nat → List α → List α
+  | 0, xs => xs
+  | _ + 1, [] => []
+  | k + 1, _ :: xs => dropList k xs
+
+def takeList : Nat → List α → List α
+  | 0, _ => []
+  | _ + 1, [] => []
+  | k + 1, x :: xs => x :: takeList k xs
+
+/-- Contiguous slice `xs[start : stop]` (`takeList (stop - start) (dropList start xs)`). -/
+def sliceList (xs : List α) (start stop : Nat) : List α :=
+  takeList (stop - start) (dropList start xs)
+
+def concatMapList (f : α → List β) : List α → List β
+  | [] => []
+  | x :: xs => appendList (f x) (concatMapList f xs)
+
+def memListNat (target : Nat) : List Nat → Prop
+  | [] => False
+  | x :: xs => x = target ∨ memListNat target xs
+
+def memListNatBool (target : Nat) : List Nat → Bool
+  | [] => false
+  | x :: xs =>
+    match Nat.beq x target with
+    | true => true
+    | false => memListNatBool target xs
+
+theorem memListNat_iff_memListNatBool (target : Nat) :
+    ∀ (xs : List Nat), memListNat target xs ↔ memListNatBool target xs = true
+  | [] =>
+    ⟨fun h => False.elim h, fun h => Bool.noConfusion h⟩
+  | x :: xs => by
+    unfold memListNat memListNatBool
+    cases hbeq : Nat.beq x target with
+    | true =>
+      exact ⟨fun _ => rfl, fun _ => Or.inl (Nat.eq_of_beq_eq_true hbeq)⟩
+    | false =>
+      have ih := memListNat_iff_memListNatBool target xs
+      constructor
+      · intro hor
+        cases hor with
+        | inl heq => exact False.elim (nat_ne_of_beq_eq_false hbeq heq)
+        | inr hmem => exact ih.mp hmem
+      · intro hb
+        exact Or.inr (ih.mpr hb)
+
+def countListNat (target : Nat) : List Nat → Nat
+  | [] => 0
+  | x :: xs =>
+    (match Nat.beq target x with | true => 1 | false => 0) + countListNat target xs
+
+def sumListQ : List Nat → QVec → RatQ
+  | [], _ => qZero
+  | idx :: rest, x => qAdd (x idx) (sumListQ rest x)
+
+def gatherVecList (emb : Nat → QVec) : List Nat → QVec
+  | [] => qzeroVec
+  | idx :: rest => qvecAdd (emb idx) (gatherVecList emb rest)
+
+theorem appendList_nil : ∀ (xs : List α), appendList xs [] = xs
+  | [] => rfl
+  | x :: xs => congrArg (List.cons x) (appendList_nil xs)
+
+theorem appendList_assoc : ∀ (xs ys zs : List α),
+    appendList (appendList xs ys) zs = appendList xs (appendList ys zs)
+  | [], _, _ => rfl
+  | x :: xs, ys, zs => congrArg (List.cons x) (appendList_assoc xs ys zs)
+
+theorem lenList_append : ∀ (xs ys : List α),
+    lenList (appendList xs ys) = lenList xs + lenList ys
+  | [], ys => Eq.symm (Nat.zero_add (lenList ys))
+  | _ :: xs, ys => by
+    change lenList (appendList xs ys) + 1 = (lenList xs + 1) + lenList ys
+    rw [lenList_append xs ys, Nat.succ_add]
+
+theorem dropList_append_exact : ∀ (xs ys : List α),
+    dropList (lenList xs) (appendList xs ys) = ys
+  | [], ys => rfl
+  | _ :: xs, ys => by exact dropList_append_exact xs ys
+
+theorem takeList_append_exact : ∀ (xs ys : List α),
+    takeList (lenList xs) (appendList xs ys) = xs
+  | [], _ => rfl
+  | x :: xs, _ => congrArg (List.cons x) (takeList_append_exact xs _)
+
+theorem nat_add_sub_self_left : ∀ (a b : Nat), (a + b) - a = b
+  | 0, b => by rw [Nat.zero_add]; rfl
+  | a + 1, b => by
+    rw [Nat.succ_add]
+    change ((a + b) + 1) - (a + 1) = b
+    rw [nat_succ_sub_succ]
+    exact nat_add_sub_self_left a b
+
+theorem sliceList_sandwich (pre mid suf : List α) :
+    sliceList (appendList pre (appendList mid suf)) (lenList pre) (lenList pre + lenList mid) = mid := by
+  unfold sliceList
+  rw [nat_add_sub_self_left (lenList pre) (lenList mid)]
+  rw [dropList_append_exact pre (appendList mid suf)]
+  exact takeList_append_exact mid suf
+
+theorem natGet_append_left : ∀ (xs ys : List Nat) (i : Nat),
+    i < lenList xs → natGet (appendList xs ys) i = natGet xs i
+  | [], _, i, hi => False.elim (nat_not_succ_le_zero i hi)
+  | _ :: _, _, 0, _ => rfl
+  | _ :: xs, ys, i + 1, hi =>
+    natGet_append_left xs ys i (nat_le_of_succ_le_succ hi)
+
+theorem natGet_append_at_len : ∀ (xs : List Nat) (y : Nat) (ys : List Nat),
+    natGet (appendList xs (y :: ys)) (lenList xs) = y
+  | [], _, _ => rfl
+  | _ :: xs, y, ys => natGet_append_at_len xs y ys
+
+theorem sumListQ_append : ∀ (xs ys : List Nat) (f : QVec),
+    qEq (sumListQ (appendList xs ys) f) (qAdd (sumListQ xs f) (sumListQ ys f))
+  | [], ys, f => qEq_symm (qZero_add (sumListQ ys f))
+  | x :: xs, ys, f =>
+    qEq_trans (qEq_add (qEq_refl (f x)) (sumListQ_append xs ys f))
+      (qEq_symm (qAdd_assoc (f x) (sumListQ xs f) (sumListQ ys f)))
+
+theorem sumListQ_congr : ∀ (xs : List Nat) {f g : QVec},
+    (∀ idx, memListNat idx xs → qEq (f idx) (g idx)) →
+    qEq (sumListQ xs f) (sumListQ xs g)
+  | [], _, _, _ => rfl
+  | x :: xs, _, _, h =>
+    qEq_add (h x (Or.inl rfl)) (sumListQ_congr xs (fun idx hm => h idx (Or.inr hm)))
+
+theorem mem_appendList_iff : ∀ (target : Nat) (xs ys : List Nat),
+    memListNat target (appendList xs ys) ↔ (memListNat target xs ∨ memListNat target ys)
+  | _, [], _ => ⟨fun h => Or.inr h, fun h => match h with | Or.inl f => False.elim f | Or.inr hy => hy⟩
+  | target, x :: xs, ys => by
+    constructor
+    · intro h
+      cases h with
+      | inl hx => exact Or.inl (Or.inl hx)
+      | inr hrest =>
+        cases (mem_appendList_iff target xs ys).mp hrest with
+        | inl hxs => exact Or.inl (Or.inr hxs)
+        | inr hys => exact Or.inr hys
+    · intro h
+      cases h with
+      | inl hl =>
+        cases hl with
+        | inl hx => exact Or.inl hx
+        | inr hxs => exact Or.inr ((mem_appendList_iff target xs ys).mpr (Or.inl hxs))
+      | inr hy => exact Or.inr ((mem_appendList_iff target xs ys).mpr (Or.inr hy))
+
+theorem mem_takeList : ∀ (k target : Nat) (xs : List Nat),
+    memListNat target (takeList k xs) → memListNat target xs
+  | 0, _, _, h => False.elim h
+  | _ + 1, _, [], h => False.elim h
+  | k + 1, target, _ :: xs, h =>
+    match h with
+    | Or.inl hx => Or.inl hx
+    | Or.inr hr => Or.inr (mem_takeList k target xs hr)
+
+theorem mem_dropList : ∀ (k target : Nat) (xs : List Nat),
+    memListNat target (dropList k xs) → memListNat target xs
+  | 0, _, _, h => h
+  | _ + 1, _, [], h => False.elim h
+  | k + 1, target, _ :: xs, h => Or.inr (mem_dropList k target xs h)
+
+theorem mem_sliceList (target start stop : Nat) (xs : List Nat)
+    (h : memListNat target (sliceList xs start stop)) : memListNat target xs :=
+  mem_dropList start target xs (mem_takeList (stop - start) target (dropList start xs) h)
+
+/-! ## Section 2: Parametric CSR Relation, Dense Adjacency & 2-Hop SpMM Soundness -/
+
+/-- Compressed Sparse Row (`CSR`) relation table (`indptr` row offsets, `indices` column IDs). -/
+structure CSRRel where
+  indptr : List Nat
+  indices : List Nat
+
+/-- Structural invariants of a `numNodes`-vertex `CSRRel`. -/
+structure ValidCSR (numNodes : Nat) (rel : CSRRel) : Prop where
+  indptr_len : lenList rel.indptr = numNodes + 1
+  indptr_zero : natGet rel.indptr 0 = 0
+  indptr_mono : ∀ u : Nat, u < numNodes → natGet rel.indptr u ≤ natGet rel.indptr (u + 1)
+  nnz_match : natGet rel.indptr numNodes = lenList rel.indices
+  in_bounds : ∀ dst : Nat, memListNat dst rel.indices → dst < numNodes
+
+/-- 1-hop row target slice `indices[indptr[u] : indptr[u + 1]]`. -/
+def csrRowSlice (rel : CSRRel) (u : Nat) : List Nat :=
+  sliceList rel.indices (natGet rel.indptr u) (natGet rel.indptr (u + 1))
+
+/-- Parametric CSR sparse matrix-vector action `(A_{rel} x)_u = sum_{dst in row(u)} x_{dst}`. -/
+def csrMatVec (rel : CSRRel) (x : QVec) : QVec :=
+  fun u => sumListQ (csrRowSlice rel u) x
+
+/-- Parametric CSR vector-valued entity embedding gather `sum_{dst in row(u)} emb(dst)`. -/
+def csrGatherVec (rel : CSRRel) (emb : Nat → QVec) (u : Nat) : QVec :=
+  gatherVecList emb (csrRowSlice rel u)
+
+/-- Dense adjacency matrix induced by `rel`: entry `(u, v)` counts edges `u -> v` in `csrRowSlice rel u`. -/
+def csrDenseAdj (rel : CSRRel) : QMat :=
+  fun u v => qOfInt (Int.ofNat (countListNat v (csrRowSlice rel u)))
+
+/-- Gustavson row-wise 2-hop sparse composition `C_s = concat_{mid in rel1(s)} rel2(mid)`. -/
+def csrCompose2Hop (rel1 rel2 : CSRRel) (s : Nat) : List Nat :=
+  concatMapList (csrRowSlice rel2) (csrRowSlice rel1 s)
+
+theorem sumListQ_eq_count_sum : ∀ (targets : List Nat) (numNodes : Nat) (x : QVec),
+    (∀ dst, memListNat dst targets → dst < numNodes) →
+    qEq (sumListQ targets x)
+        (qSum numNodes (fun v => qMul (qOfInt (Int.ofNat (countListNat v targets))) (x v)))
+  | [], numNodes, x, _ => by
+    refine qEq_symm (qEq_trans (qSum_congr numNodes (g := fun _ => qZero) ?_) (qSum_zero numNodes))
+    intro v _
+    exact qZero_mul (x v)
+  | w :: ws, numNodes, x, hmem => by
+    change qEq (qAdd (x w) (sumListQ ws x)) _
+    have hw : w < numNodes := hmem w (Or.inl rfl)
+    have ih := sumListQ_eq_count_sum ws numNodes x (fun dst hd => hmem dst (Or.inr hd))
+    -- Decompose qOfInt (Int.ofNat ((w == v) + count ws v)) == (w == v) + qOfInt (Int.ofNat (count ws v))
+    have hsplit_term : ∀ v, v < numNodes →
+        qEq (qMul (qOfInt (Int.ofNat (countListNat v (w :: ws)))) (x v))
+            (qAdd (qMul (match Nat.beq w v with | true => qOne | false => qZero) (x v))
+                  (qMul (qOfInt (Int.ofNat (countListNat v ws))) (x v))) := by
+      intro v _
+      change qEq (qMul (qOfInt (Int.ofNat ((match Nat.beq v w with | true => 1 | false => 0) + countListNat v ws))) (x v))
+                 (qAdd (qMul (match Nat.beq w v with | true => qOne | false => qZero) (x v))
+                       (qMul (qOfInt (Int.ofNat (countListNat v ws))) (x v)))
+      have hsymm : Nat.beq v w = Nat.beq w v := by
+        cases hvw : Nat.beq v w with
+        | true => rw [Nat.eq_of_beq_eq_true hvw, nat_beq_refl w]
+        | false =>
+          cases hwv : Nat.beq w v with
+          | false => rfl
+          | true => exact False.elim (nat_ne_of_beq_eq_false hvw (Eq.symm (Nat.eq_of_beq_eq_true hwv)))
+      rw [hsymm]
+      have hnat_q : qEq (qOfInt (Int.ofNat ((match Nat.beq w v with | true => 1 | false => 0) + countListNat v ws)))
+                        (qAdd (match Nat.beq w v with | true => qOne | false => qZero)
+                              (qOfInt (Int.ofNat (countListNat v ws)))) := by
+        cases Nat.beq w v with
+        | true =>
+          unfold qEq qAdd qOfInt qOne qDenInt qDen
+          change Int.ofNat (1 + countListNat v ws) * 1 = (1 * 1 + Int.ofNat (countListNat v ws) * 1) * 1
+          rw [int_mul_one, int_mul_one, int_mul_one, int_mul_one]
+          rfl
+        | false =>
+          unfold qEq qAdd qOfInt qZero qDenInt qDen
+          change Int.ofNat (0 + countListNat v ws) * 1 = (0 * 1 + Int.ofNat (countListNat v ws) * 1) * 1
+          rw [Nat.zero_add, int_zero_mul, int_mul_one, int_zero_add, int_mul_one]
+      exact qEq_trans (qEq_mul hnat_q (qEq_refl (x v))) (qAdd_mul _ _ (x v))
+    have hsum1 := qSum_congr numNodes hsplit_term
+    have hsum2 := qSum_add numNodes
+                    (fun v => qMul (match Nat.beq w v with | true => qOne | false => qZero) (x v))
+                    (fun v => qMul (qOfInt (Int.ofNat (countListNat v ws))) (x v))
+    have hdelta := qSum_delta_right numNodes w x hw
+    exact qEq_trans (qEq_add (qEq_symm hdelta) ih)
+      (qEq_symm (qEq_trans hsum1 hsum2))
+
+/-- Theorem 2.1 (1-Hop CSR == Dense Adjacency Multiplication Soundness):
+    For any valid `CSRRel` over `numNodes` and any vector `x`, sparse `csrMatVec` equals
+    dense adjacency multiplication `qmv numNodes (csrDenseAdj rel) x`. -/
+theorem T2_csrMatVec_eq_denseMatVec (numNodes : Nat) (rel : CSRRel) (x : QVec)
+    (hvalid : ValidCSR numNodes rel) :
+    qvecEq numNodes (csrMatVec rel x) (qmv numNodes (csrDenseAdj rel) x) := by
+  intro u _
+  unfold csrMatVec qmv qvecDot csrDenseAdj
+  apply sumListQ_eq_count_sum (csrRowSlice rel u) numNodes x
+  intro dst hdst
+  exact hvalid.in_bounds dst (mem_sliceList dst _ _ rel.indices hdst)
+
+theorem sumListQ_concatMap : ∀ (mids : List Nat) (f : Nat → List Nat) (x : QVec),
+    qEq (sumListQ (concatMapList f mids) x)
+        (sumListQ mids (fun mid => sumListQ (f mid) x))
+  | [], _, _ => rfl
+  | mid :: rest, f, x =>
+    qEq_trans (sumListQ_append (f mid) (concatMapList f rest) x)
+      (qEq_add (qEq_refl _) (sumListQ_concatMap rest f x))
+
+/-- Theorem 2.2 (2-Hop Gustavson CSR Composition Soundness):
+    For any two CSR relations `rel1`, `rel2` and any vector `x`:
+    1. Evaluating `x` over `csrCompose2Hop rel1 rel2 s` equals iterated sparse `csrMatVec rel1 (csrMatVec rel2 x) s`.
+    2. When `rel1`, `rel2` satisfy `ValidCSR numNodes`, `csrCompose2Hop` agrees identically with the
+       dense matrix product `(A_{rel1} A_{rel2} x)_s` for all `s < numNodes`. -/
+theorem T2_csrCompose2Hop_soundness (numNodes : Nat) (rel1 rel2 : CSRRel) (x : QVec)
+    (hv1 : ValidCSR numNodes rel1) (hv2 : ValidCSR numNodes rel2) :
+    (∀ s : Nat, qEq (sumListQ (csrCompose2Hop rel1 rel2 s) x)
+                    (csrMatVec rel1 (csrMatVec rel2 x) s)) ∧
+    qvecEq numNodes
+      (fun s => sumListQ (csrCompose2Hop rel1 rel2 s) x)
+      (qmv numNodes (qmatMul numNodes numNodes numNodes (csrDenseAdj rel1) (csrDenseAdj rel2)) x) := by
+  constructor
+  · intro s
+    exact sumListQ_concatMap (csrRowSlice rel1 s) (csrRowSlice rel2) x
+  · intro s hs
+    have h1 : qEq (sumListQ (csrCompose2Hop rel1 rel2 s) x) (csrMatVec rel1 (csrMatVec rel2 x) s) :=
+      sumListQ_concatMap (csrRowSlice rel1 s) (csrRowSlice rel2) x
+    have h2 : qEq (csrMatVec rel1 (csrMatVec rel2 x) s)
+                  (csrMatVec rel1 (qmv numNodes (csrDenseAdj rel2) x) s) := by
+      unfold csrMatVec
+      apply sumListQ_congr (csrRowSlice rel1 s)
+      intro mid hmid
+      have hmid_lt : mid < numNodes := hv1.in_bounds mid (mem_sliceList mid _ _ rel1.indices hmid)
+      exact T2_csrMatVec_eq_denseMatVec numNodes rel2 x hv2 mid hmid_lt
+    have h3 := T2_csrMatVec_eq_denseMatVec numNodes rel1 (qmv numNodes (csrDenseAdj rel2) x) hv1 s hs
+    have h4 := qmv_mul numNodes numNodes numNodes (csrDenseAdj rel1) (csrDenseAdj rel2) x s hs
+    exact qEq_trans h1 (qEq_trans h2 (qEq_trans h3 h4))
+
+/-! ## Section 3: Parametric COW Sparse-Edit Operator & Universal Zero-Spillover -/
+
+/-- Linear-depth structural builders for CSR `indices` and `indptr` over `0 .. n - 1`. -/
+def buildCSRIndices : Nat → (Nat → List Nat) → List Nat
+  | 0, _ => []
+  | n + 1, rowFn => appendList (buildCSRIndices n rowFn) (rowFn n)
+
+def buildCSRIndptr : Nat → (Nat → List Nat) → List Nat
+  | 0, _ => [0]
+  | n + 1, rowFn => appendList (buildCSRIndptr n rowFn) [lenList (buildCSRIndices (n + 1) rowFn)]
+
+abbrev buildCSRPrefix (n : Nat) (rowFn : Nat → List Nat) : List Nat × List Nat :=
+  (buildCSRIndptr n rowFn, buildCSRIndices n rowFn)
+
+def buildCSRFromRows (numNodes : Nat) (rowFn : Nat → List Nat) : CSRRel :=
+  ⟨buildCSRIndptr numNodes rowFn, buildCSRIndices numNodes rowFn⟩
+
+/-- Multi-relation CSR graph indexed by relation ID `r : Nat`. -/
+abbrev CSRGraph := Nat → CSRRel
+
+/-- Rebuild a single relation `rel` replacing ONLY row `uEdit` by `newTargets`. -/
+def csrRebuildRel (numNodes : Nat) (rel : CSRRel) (uEdit : Nat) (newTargets : List Nat) : CSRRel :=
+  buildCSRFromRows numNodes (fun u =>
+    match Nat.beq u uEdit with
+    | true => newTargets
+    | false => csrRowSlice rel u)
+
+/-- Immutable COW graph update: rebuilds ONLY `rEdit`, sharing all untouched relations `r != rEdit` verbatim! -/
+def csrGraphEdit (numNodes : Nat) (G : CSRGraph) (rEdit uEdit : Nat) (newTargets : List Nat) : CSRGraph :=
+  fun r =>
+    match Nat.beq r rEdit with
+    | true => csrRebuildRel numNodes (G rEdit) uEdit newTargets
+    | false => G r
+
+theorem buildCSRPrefix_indptr_len : ∀ (n : Nat) (rowFn : Nat → List Nat),
+    lenList (buildCSRPrefix n rowFn).1 = n + 1
+  | 0, _ => rfl
+  | n + 1, rowFn => by
+    change lenList (appendList (buildCSRPrefix n rowFn).1 [_]) = (n + 1) + 1
+    rw [lenList_append, buildCSRPrefix_indptr_len n rowFn]
+    rfl
+
+theorem buildCSRPrefix_natGet_end : ∀ (n : Nat) (rowFn : Nat → List Nat),
+    natGet (buildCSRPrefix n rowFn).1 n = lenList (buildCSRPrefix n rowFn).2
+  | 0, _ => rfl
+  | n + 1, rowFn => by
+    change natGet (appendList (buildCSRPrefix n rowFn).1 [lenList (buildCSRPrefix (n + 1) rowFn).2]) (n + 1) =
+           lenList (buildCSRPrefix (n + 1) rowFn).2
+    have hlen := buildCSRPrefix_indptr_len n rowFn
+    rw [← hlen]
+    exact natGet_append_at_len (buildCSRPrefix n rowFn).1 _ []
+
+theorem buildCSRPrefix_natGet_zero : ∀ (n : Nat) (rowFn : Nat → List Nat),
+    natGet (buildCSRPrefix n rowFn).1 0 = 0
+  | 0, _ => rfl
+  | n + 1, rowFn => by
+    change natGet (appendList (buildCSRPrefix n rowFn).1 [_]) 0 = 0
+    have hpos : 0 < lenList (buildCSRPrefix n rowFn).1 := by
+      rw [buildCSRPrefix_indptr_len]
+      exact nat_succ_le_succ (nat_zero_le n)
+    rw [natGet_append_left _ _ 0 hpos]
+    exact buildCSRPrefix_natGet_zero n rowFn
+
+/-- Prefix-suffix decomposition of `buildCSRPrefix`: for every `u < n`,
+    `(buildCSRPrefix n rowFn).2` decomposes as `(buildCSRPrefix u rowFn).2 ++ rowFn u ++ suf`
+    with exact `indptr[u]` and `indptr[u + 1]` offsets! -/
+theorem buildCSRPrefix_decomp : ∀ (n u : Nat) (rowFn : Nat → List Nat),
+    u < n →
+    natGet (buildCSRPrefix n rowFn).1 u = lenList (buildCSRPrefix u rowFn).2 ∧
+    natGet (buildCSRPrefix n rowFn).1 (u + 1) = lenList (buildCSRPrefix u rowFn).2 + lenList (rowFn u) ∧
+    ∃ suf : List Nat,
+      (buildCSRPrefix n rowFn).2 = appendList (buildCSRPrefix u rowFn).2 (appendList (rowFn u) suf)
+  | 0, u, _, hu => False.elim (nat_not_succ_le_zero u hu)
+  | n + 1, u, rowFn, hu => by
+    cases h_eq_or_lt : Nat.beq u n with
+    | true =>
+      have hun : u = n := Nat.eq_of_beq_eq_true h_eq_or_lt
+      rw [hun]
+      have hlen_ptr := buildCSRPrefix_indptr_len n rowFn
+      have hlt_ptr : n < lenList (buildCSRPrefix n rowFn).1 := by
+        rw [hlen_ptr]; exact Nat.le.refl
+      have hp_u : natGet (buildCSRPrefix (n + 1) rowFn).1 n = lenList (buildCSRPrefix n rowFn).2 := by
+        change natGet (appendList (buildCSRPrefix n rowFn).1 [_]) n = _
+        rw [natGet_append_left _ _ n hlt_ptr]
+        exact buildCSRPrefix_natGet_end n rowFn
+      have hp_u1 : natGet (buildCSRPrefix (n + 1) rowFn).1 (n + 1) =
+                   lenList (buildCSRPrefix n rowFn).2 + lenList (rowFn n) := by
+        rw [buildCSRPrefix_natGet_end (n + 1) rowFn]
+        change lenList (appendList (buildCSRPrefix n rowFn).2 (rowFn n)) = _
+        exact lenList_append _ _
+      refine ⟨hp_u, hp_u1, ⟨[], ?_⟩⟩
+      change appendList (buildCSRPrefix n rowFn).2 (rowFn n) =
+             appendList (buildCSRPrefix n rowFn).2 (appendList (rowFn n) [])
+      rw [appendList_nil]
+    | false =>
+      have hne : u ≠ n := fun heq => nat_ne_of_beq_eq_false h_eq_or_lt heq
+      have hlt : u < n := nat_lt_of_lt_succ_of_ne hu hne
+      have ih := buildCSRPrefix_decomp n u rowFn hlt
+      have hlen_ptr := buildCSRPrefix_indptr_len n rowFn
+      have hu_ptr : u < lenList (buildCSRPrefix n rowFn).1 := by
+        rw [hlen_ptr]; exact Nat.le.step hlt
+      have hu1_ptr : u + 1 < lenList (buildCSRPrefix n rowFn).1 := by
+        rw [hlen_ptr]; exact nat_succ_le_succ hlt
+      have hp_u : natGet (buildCSRPrefix (n + 1) rowFn).1 u = lenList (buildCSRPrefix u rowFn).2 := by
+        change natGet (appendList (buildCSRPrefix n rowFn).1 [_]) u = _
+        rw [natGet_append_left _ _ u hu_ptr]
+        exact ih.1
+      have hp_u1 : natGet (buildCSRPrefix (n + 1) rowFn).1 (u + 1) =
+                   lenList (buildCSRPrefix u rowFn).2 + lenList (rowFn u) := by
+        change natGet (appendList (buildCSRPrefix n rowFn).1 [_]) (u + 1) = _
+        rw [natGet_append_left _ _ (u + 1) hu1_ptr]
+        exact ih.2.1
+      cases ih.2.2 with
+      | intro suf hsuf =>
+        refine ⟨hp_u, hp_u1, ⟨appendList suf (rowFn n), ?_⟩⟩
+        change appendList (buildCSRPrefix n rowFn).2 (rowFn n) = _
+        rw [hsuf, appendList_assoc, appendList_assoc]
+
+/-- Exact readback lemma: for EVERY `u < numNodes`, `csrRowSlice (buildCSRFromRows numNodes rowFn) u = rowFn u`! -/
+theorem csrRowSlice_buildCSRFromRows (numNodes u : Nat) (rowFn : Nat → List Nat)
+    (hu : u < numNodes) :
+    csrRowSlice (buildCSRFromRows numNodes rowFn) u = rowFn u := by
+  change sliceList (buildCSRIndices numNodes rowFn)
+           (natGet (buildCSRIndptr numNodes rowFn) u)
+           (natGet (buildCSRIndptr numNodes rowFn) (u + 1)) = rowFn u
+  have hd := buildCSRPrefix_decomp numNodes u rowFn hu
+  cases hd.2.2 with
+  | intro suf hsuf =>
+    have hd1 : natGet (buildCSRIndptr numNodes rowFn) u = lenList (buildCSRIndices u rowFn) := hd.1
+    have hd2 : natGet (buildCSRIndptr numNodes rowFn) (u + 1) =
+               lenList (buildCSRIndices u rowFn) + lenList (rowFn u) := hd.2.1
+    have hsuf' : buildCSRIndices numNodes rowFn =
+                 appendList (buildCSRIndices u rowFn) (appendList (rowFn u) suf) := hsuf
+    rw [hd1, hd2, hsuf']
+    exact sliceList_sandwich (buildCSRIndices u rowFn) (rowFn u) suf
+
+theorem buildCSRPrefix_in_bounds : ∀ (n : Nat) (rowFn : Nat → List Nat) (bound : Nat),
+    (∀ u, u < n → ∀ dst, memListNat dst (rowFn u) → dst < bound) →
+    ∀ dst, memListNat dst (buildCSRPrefix n rowFn).2 → dst < bound
+  | 0, _, _, _, _, h => False.elim h
+  | n + 1, rowFn, bound, hrows, dst, hmem => by
+    change memListNat dst (appendList (buildCSRPrefix n rowFn).2 (rowFn n)) at hmem
+    cases (mem_appendList_iff dst (buildCSRPrefix n rowFn).2 (rowFn n)).mp hmem with
+    | inl hprev =>
+      exact buildCSRPrefix_in_bounds n rowFn bound
+        (fun u hu d hd => hrows u (Nat.le.step hu) d hd) dst hprev
+    | inr hcur =>
+      exact hrows n Nat.le.refl dst hcur
+
+/-- Theorem 2.3 (COW Sparse-Edit Preserves `ValidCSR`):
+    Updating row `uEdit` in relation `rEdit` with in-bounds `newTargets` preserves `ValidCSR numNodes`
+    across every relation `r` of `G` while sharing untouched relations `r != rEdit` identically (`=`). -/
+theorem T2_csrGraphEdit_preserves_valid
+    (numNodes rEdit uEdit : Nat) (G : CSRGraph) (newTargets : List Nat)
+    (hvalid : ∀ r, ValidCSR numNodes (G r))
+    (hnew : ∀ dst, memListNat dst newTargets → dst < numNodes) :
+    (∀ r, r ≠ rEdit → csrGraphEdit numNodes G rEdit uEdit newTargets r = G r) ∧
+    (∀ r, ValidCSR numNodes (csrGraphEdit numNodes G rEdit uEdit newTargets r)) := by
+  constructor
+  · intro r hne
+    unfold csrGraphEdit
+    cases hbeq : Nat.beq r rEdit with
+    | false => rfl
+    | true => exact False.elim (hne (Nat.eq_of_beq_eq_true hbeq))
+  · intro r
+    unfold csrGraphEdit
+    cases Nat.beq r rEdit with
+    | false => exact hvalid r
+    | true =>
+      unfold csrRebuildRel buildCSRFromRows
+      let rowFn := fun u => match Nat.beq u uEdit with | true => newTargets | false => csrRowSlice (G rEdit) u
+      refine ⟨
+        buildCSRPrefix_indptr_len numNodes rowFn,
+        buildCSRPrefix_natGet_zero numNodes rowFn,
+        ?_,
+        buildCSRPrefix_natGet_end numNodes rowFn,
+        ?_
+      ⟩
+      · intro u hu
+        change natGet (buildCSRIndptr numNodes rowFn) u ≤ natGet (buildCSRIndptr numNodes rowFn) (u + 1)
+        have hd := buildCSRPrefix_decomp numNodes u rowFn hu
+        have hd1 : natGet (buildCSRIndptr numNodes rowFn) u = lenList (buildCSRIndices u rowFn) := hd.1
+        have hd2 : natGet (buildCSRIndptr numNodes rowFn) (u + 1) =
+                   lenList (buildCSRIndices u rowFn) + lenList (rowFn u) := hd.2.1
+        rw [hd1, hd2]
+        have h0 := nat_add_le_add_left (lenList (buildCSRIndices u rowFn)) (nat_zero_le (lenList (rowFn u)))
+        rw [Nat.add_zero] at h0
+        exact h0
+      · apply buildCSRPrefix_in_bounds numNodes rowFn numNodes
+        intro u _ dst hdst
+        unfold rowFn at hdst
+        cases hbeq : Nat.beq u uEdit with
+        | true =>
+          rw [hbeq] at hdst
+          exact hnew dst hdst
+        | false =>
+          rw [hbeq] at hdst
+          exact (hvalid rEdit).in_bounds dst (mem_sliceList dst _ _ (G rEdit).indices hdst)
+
+/-- Theorem 2.4 (Strict Edited-Target Update — 1-Hop & Affected 2-Hop):
+    Editing `(uEdit, rEdit)` (`uEdit < numNodes`) sets `csrRowSlice (G' rEdit) uEdit = newTargets`
+    identically. When replacing `[vOld]` with `[vNew]` where `¬ qEq (x vNew) (x vOld)`, both the
+    1-hop readout at `(uEdit, rEdit)` and every 2-hop query `(s, r1, rEdit)` with `s < numNodes`,
+    `(r1 != rEdit \/ s != uEdit)`, and `csrRowSlice (G r1) s = [uEdit]` strictly update from
+    `x vOld` to `x vNew`! -/
+theorem T2_csrGraphEdit_target_update
+    (numNodes rEdit uEdit vOld vNew s r1 : Nat) (G : CSRGraph) (newTargets : List Nat) (x : QVec)
+    (hu : uEdit < numNodes) :
+    let G' := csrGraphEdit numNodes G rEdit uEdit newTargets
+    csrRowSlice (G' rEdit) uEdit = newTargets ∧
+    (csrRowSlice (G rEdit) uEdit = [vOld] → ¬ qEq (x vNew) (x vOld) →
+      let G1 := csrGraphEdit numNodes G rEdit uEdit [vNew]
+      qEq (csrMatVec (G1 rEdit) x uEdit) (x vNew) ∧
+      ¬ qEq (csrMatVec (G1 rEdit) x uEdit) (csrMatVec (G rEdit) x uEdit) ∧
+      (s < numNodes → (r1 ≠ rEdit ∨ s ≠ uEdit) → csrRowSlice (G r1) s = [uEdit] →
+        csrCompose2Hop (G1 r1) (G1 rEdit) s = [vNew] ∧
+        ¬ qEq (sumListQ (csrCompose2Hop (G1 r1) (G1 rEdit) s) x)
+              (sumListQ (csrCompose2Hop (G r1) (G rEdit) s) x))) := by
+  intro G'
+  have hrow_edit : ∀ nt : List Nat,
+      csrRowSlice (csrGraphEdit numNodes G rEdit uEdit nt rEdit) uEdit = nt := by
+    intro nt
+    unfold csrGraphEdit
+    rw [nat_beq_refl rEdit]
+    unfold csrRebuildRel
+    rw [csrRowSlice_buildCSRFromRows numNodes uEdit _ hu, nat_beq_refl uEdit]
+  refine ⟨hrow_edit newTargets, ?_⟩
+  intro hold hneq
+  let G1 := csrGraphEdit numNodes G rEdit uEdit [vNew]
+  have h1_new : qEq (csrMatVec (G1 rEdit) x uEdit) (x vNew) := by
+    unfold csrMatVec G1
+    rw [hrow_edit [vNew]]
+    exact qAdd_zero (x vNew)
+  have h1_old : qEq (csrMatVec (G rEdit) x uEdit) (x vOld) := by
+    unfold csrMatVec
+    rw [hold]
+    exact qAdd_zero (x vOld)
+  have h1_diff : ¬ qEq (csrMatVec (G1 rEdit) x uEdit) (csrMatVec (G rEdit) x uEdit) := by
+    intro heq
+    exact hneq (qEq_trans (qEq_symm h1_new) (qEq_trans heq h1_old))
+  refine ⟨h1_new, h1_diff, ?_⟩
+  intro hs hdisj hs_slice
+  -- Show csrRowSlice (G1 r1) s = [uEdit]
+  have hs_unchanged : csrRowSlice (G1 r1) s = csrRowSlice (G r1) s := by
+    unfold G1 csrGraphEdit
+    cases hbeq_r : Nat.beq r1 rEdit with
+    | false => rfl
+    | true =>
+      have hr_eq := Nat.eq_of_beq_eq_true hbeq_r
+      cases hdisj with
+      | inl hr_ne => exact False.elim (hr_ne hr_eq)
+      | inr hs_ne =>
+        unfold csrRebuildRel
+        rw [csrRowSlice_buildCSRFromRows numNodes s _ hs]
+        cases hbeq_s : Nat.beq s uEdit with
+        | true => exact False.elim (hs_ne (Nat.eq_of_beq_eq_true hbeq_s))
+        | false => rw [hr_eq]
+  have hcomp_new : csrCompose2Hop (G1 r1) (G1 rEdit) s = [vNew] := by
+    unfold csrCompose2Hop
+    rw [hs_unchanged, hs_slice]
+    change appendList (csrRowSlice (G1 rEdit) uEdit) [] = [vNew]
+    rw [hrow_edit [vNew]]
+    rfl
+  have hcomp_old : csrCompose2Hop (G r1) (G rEdit) s = [vOld] := by
+    unfold csrCompose2Hop
+    rw [hs_slice]
+    change appendList (csrRowSlice (G rEdit) uEdit) [] = [vOld]
+    rw [hold]
+    rfl
+  refine ⟨hcomp_new, ?_⟩
+  intro heq2
+  rw [hcomp_new, hcomp_old] at heq2
+  have hn2 : qEq (x vNew) (x vOld) :=
+    qEq_trans (qEq_symm (qAdd_zero (x vNew))) (qEq_trans heq2 (qAdd_zero (x vOld)))
+  exact hneq hn2
+
+/-- Theorem 2.5 (Universal 1-Hop CSR Sparse-Edit Zero-Spillover Non-Interference):
+    Editing `(uEdit, rEdit)` leaves `csrRowSlice`, `csrMatVec`, `csrGatherVec`, and ANY
+    downstream `HBRI` + frozen-MLP readout `decode : QVec -> QVec` **bit-exact invariant (`=`)**
+    for EVERY query `(u', r')` with `u' < numNodes` and `(r' != rEdit \/ u' != uEdit)`! -/
+theorem T2_csrGraphEdit_1hop_zero_spillover
+    (numNodes dVal rEdit uEdit u' r' : Nat)
+    (G : CSRGraph) (newTargets : List Nat)
+    (x : QVec) (emb : Nat → QVec) (decode : QVec → QVec)
+    (hu' : u' < numNodes)
+    (hne : r' ≠ rEdit ∨ u' ≠ uEdit) :
+    let G' := csrGraphEdit numNodes G rEdit uEdit newTargets
+    csrRowSlice (G' r') u' = csrRowSlice (G r') u' ∧
+    csrMatVec (G' r') x u' = csrMatVec (G r') x u' ∧
+    csrGatherVec (G' r') emb u' = csrGatherVec (G r') emb u' ∧
+    decode (csrGatherVec (G' r') emb u') = decode (csrGatherVec (G r') emb u') ∧
+    qEq (qvecNormSq dVal (qvecSub (decode (csrGatherVec (G' r') emb u'))
+                                  (decode (csrGatherVec (G r') emb u')))) qZero := by
+  intro G'
+  have hslice : csrRowSlice (G' r') u' = csrRowSlice (G r') u' := by
+    unfold G' csrGraphEdit
+    cases hbeq_r : Nat.beq r' rEdit with
+    | false => rfl
+    | true =>
+      have hr_eq := Nat.eq_of_beq_eq_true hbeq_r
+      cases hne with
+      | inl hr_ne => exact False.elim (hr_ne hr_eq)
+      | inr hu_ne =>
+        unfold csrRebuildRel
+        rw [csrRowSlice_buildCSRFromRows numNodes u' _ hu']
+        cases hbeq_u : Nat.beq u' uEdit with
+        | true => exact False.elim (hu_ne (Nat.eq_of_beq_eq_true hbeq_u))
+        | false => rw [hr_eq]
+  have hmv : csrMatVec (G' r') x u' = csrMatVec (G r') x u' := by
+    unfold csrMatVec; rw [hslice]
+  have hg : csrGatherVec (G' r') emb u' = csrGatherVec (G r') emb u' := by
+    unfold csrGatherVec; rw [hslice]
+  have hd : decode (csrGatherVec (G' r') emb u') = decode (csrGatherVec (G r') emb u') :=
+    congrArg decode hg
+  have hzero : qEq (qvecNormSq dVal (qvecSub (decode (csrGatherVec (G' r') emb u'))
+                                             (decode (csrGatherVec (G r') emb u')))) qZero := by
+    rw [hd]
+    apply qvecNormSq_eq_zero_of_qvecEq_zero
+    intro i _
+    exact qSub_self _
+  exact ⟨hslice, hmv, hg, hd, hzero⟩
+
+theorem concatMapList_congr : ∀ (xs : List Nat) (f g : Nat → List Nat),
+    (∀ x, memListNat x xs → f x = g x) →
+    concatMapList f xs = concatMapList g xs
+  | [], _, _, _ => rfl
+  | x :: xs, f, g, h => by
+    change appendList (f x) (concatMapList f xs) = appendList (g x) (concatMapList g xs)
+    rw [h x (Or.inl rfl), concatMapList_congr xs f g (fun y hy => h y (Or.inr hy))]
+
+/-- Theorem 2.6 (Universal 2-Hop CSR Sparse-Edit Zero-Spillover Non-Interference):
+    For EVERY 2-hop query `(s, r1, r2)` with `s < numNodes` on a valid `CSRGraph` `G`:
+    Whenever `(r1 != rEdit \/ s != uEdit)` (hop-1 is unedited) AND
+    `(r2 != rEdit \/ ¬ memListNat uEdit (csrRowSlice (G r1) s))` (intermediate support avoids `(uEdit, rEdit)`),
+    the 2-hop composition `csrCompose2Hop (G' r1) (G' r2) s` is **bit-exact identical (`=`)** to
+    `csrCompose2Hop (G r1) (G r2) s` (`0` spillover)! -/
+theorem T2_csrGraphEdit_2hop_zero_spillover
+    (numNodes dVal rEdit uEdit s r1 r2 : Nat)
+    (G : CSRGraph) (newTargets : List Nat)
+    (emb : Nat → QVec) (decode : QVec → QVec)
+    (hv1 : ValidCSR numNodes (G r1))
+    (hs : s < numNodes)
+    (hop1_safe : r1 ≠ rEdit ∨ s ≠ uEdit)
+    (hop2_safe : r2 ≠ rEdit ∨ ¬ memListNat uEdit (csrRowSlice (G r1) s)) :
+    let G' := csrGraphEdit numNodes G rEdit uEdit newTargets
+    csrCompose2Hop (G' r1) (G' r2) s = csrCompose2Hop (G r1) (G r2) s ∧
+    decode (gatherVecList emb (csrCompose2Hop (G' r1) (G' r2) s)) =
+      decode (gatherVecList emb (csrCompose2Hop (G r1) (G r2) s)) ∧
+    qEq (qvecNormSq dVal (qvecSub (decode (gatherVecList emb (csrCompose2Hop (G' r1) (G' r2) s)))
+                                  (decode (gatherVecList emb (csrCompose2Hop (G r1) (G r2) s))))) qZero := by
+  intro G'
+  have hs1 := (T2_csrGraphEdit_1hop_zero_spillover numNodes dVal rEdit uEdit s r1
+                 G newTargets qzeroVec emb decode hs hop1_safe).1
+  have hcomp : csrCompose2Hop (G' r1) (G' r2) s = csrCompose2Hop (G r1) (G r2) s := by
+    unfold csrCompose2Hop
+    rw [hs1]
+    apply concatMapList_congr (csrRowSlice (G r1) s) (csrRowSlice (G' r2)) (csrRowSlice (G r2))
+    intro mid hmid
+    have hmid_lt : mid < numNodes := hv1.in_bounds mid (mem_sliceList mid _ _ (G r1).indices hmid)
+    have hmid_safe : r2 ≠ rEdit ∨ mid ≠ uEdit := by
+      cases hop2_safe with
+      | inl hr2 => exact Or.inl hr2
+      | inr hnot =>
+        refine Or.inr ?_
+        intro heq
+        rw [heq] at hmid
+        exact hnot hmid
+    exact (T2_csrGraphEdit_1hop_zero_spillover numNodes dVal rEdit uEdit mid r2
+             G newTargets qzeroVec emb decode hmid_lt hmid_safe).1
+  have hd : decode (gatherVecList emb (csrCompose2Hop (G' r1) (G' r2) s)) =
+            decode (gatherVecList emb (csrCompose2Hop (G r1) (G r2) s)) := by
+    rw [hcomp]
+  have hzero : qEq (qvecNormSq dVal (qvecSub (decode (gatherVecList emb (csrCompose2Hop (G' r1) (G' r2) s)))
+                                             (decode (gatherVecList emb (csrCompose2Hop (G r1) (G r2) s))))) qZero := by
+    rw [hd]
+    apply qvecNormSq_eq_zero_of_qvecEq_zero
+    intro i _
+    exact qSub_self _
+  exact ⟨hcomp, hd, hzero⟩
+
+/-! ## Section 4: Contrast Obstruction — Dense Rank-1 / Ridge Update Inevitable Spillover -/
+
+/-- Closed-form rank-1 / ridge readout patch `DeltaB = denomInv * delta * phiE^T`
+    where `delta = vNew - B phiE` and `denom = ||phiE||^2 + lambda`. -/
+def denseRank1RidgePatch (phiE delta : QVec) (denomInv : RatQ) : QMat :=
+  fun i j => qMul denomInv (qMul (delta i) (phiE j))
+
+theorem densePatch_mv (dVal m : Nat) (phiE delta phiU : QVec) (denomInv : RatQ) :
+    qvecEq dVal
+      (qmv m (denseRank1RidgePatch phiE delta denomInv) phiU)
+      (qvecScale (qMul denomInv (qvecDot m phiE phiU)) delta) := by
+  intro i _
+  unfold qmv qvecDot denseRank1RidgePatch qvecScale
+  have h1 : qEq (qSum m (fun k => qMul (qMul denomInv (qMul (delta i) (phiE k))) (phiU k)))
+                (qSum m (fun k => qMul (qMul denomInv (delta i)) (qMul (phiE k) (phiU k)))) := by
+    refine qSum_congr m ?_
+    intro k _
+    exact qEq_trans (qEq_mul (qEq_symm (qMul_assoc denomInv (delta i) (phiE k))) (qEq_refl (phiU k)))
+      (qMul_assoc (qMul denomInv (delta i)) (phiE k) (phiU k))
+  have h2 := qEq_symm (qSum_mul_left m (qMul denomInv (delta i)) (fun k => qMul (phiE k) (phiU k)))
+  have h3 : qEq (qMul (qMul denomInv (delta i)) (qSum m (fun k => qMul (phiE k) (phiU k))))
+                (qMul (qMul denomInv (qSum m (fun k => qMul (phiE k) (phiU k)))) (delta i)) := by
+    exact qEq_trans (qMul_assoc denomInv (delta i) _)
+      (qEq_trans (qEq_mul (qEq_refl denomInv) (qMul_comm (delta i) _))
+        (qEq_symm (qMul_assoc denomInv _ (delta i))))
+  exact qEq_trans h1 (qEq_trans h2 h3)
+
+theorem qvecNormSq_scale (d : Nat) (c : RatQ) (v : QVec) :
+    qEq (qvecNormSq d (qvecScale c v)) (qMul (qMul c c) (qvecNormSq d v)) := by
+  unfold qvecNormSq qvecDot qvecScale
+  have h1 : qEq (qSum d (fun k => qMul (qMul c (v k)) (qMul c (v k))))
+                (qSum d (fun k => qMul (qMul c c) (qMul (v k) (v k)))) := by
+    refine qSum_congr d ?_
+    intro k _
+    -- (c * v_k) * (c * v_k) = (c * c) * (v_k * v_k)
+    exact qEq_trans (qMul_assoc c (v k) (qMul c (v k)))
+      (qEq_trans (qEq_mul (qEq_refl c)
+        (qEq_trans (qEq_symm (qMul_assoc (v k) c (v k)))
+          (qEq_trans (qEq_mul (qMul_comm (v k) c) (qEq_refl (v k)))
+            (qMul_assoc c (v k) (v k)))))
+        (qEq_symm (qMul_assoc c c (qMul (v k) (v k)))))
+  exact qEq_trans h1 (qEq_symm (qSum_mul_left d (qMul c c) (fun k => qMul (v k) (v k))))
+
+theorem qAdd_sub_cancel_left (a b : RatQ) : qEq (qSub (qAdd a b) a) b := by
+  -- (a + b) - a = (b + a) + (-a) = b + (a - a) = b + 0 = b
+  exact qEq_trans (qSub_eq_add_neg (qAdd a b) a)
+    (qEq_trans (qEq_add (qAdd_comm a b) (qEq_refl (qNeg a)))
+      (qEq_trans (qAdd_assoc b a (qNeg a))
+        (qEq_trans (qEq_add (qEq_refl b) (qEq_trans (qEq_symm (qSub_eq_add_neg a a)) (qSub_self a)))
+          (qAdd_zero b))))
+
+theorem qAdd_sub_cancel_of_sub (a b : RatQ) : qEq (qAdd a (qSub b a)) b := by
+  exact qEq_trans (qAdd_comm a (qSub b a))
+    (qEq_trans (qEq_add (qSub_eq_add_neg b a) (qEq_refl a))
+      (qEq_trans (qAdd_assoc b (qNeg a) a)
+        (qEq_trans (qEq_add (qEq_refl b)
+          (qEq_trans (qAdd_comm (qNeg a) a)
+            (qEq_trans (qEq_symm (qSub_eq_add_neg a a)) (qSub_self a))))
+          (qAdd_zero b))))
+
+/-- Theorem 2.7 (Exact Minimum-Norm Target Interpolation at `lambda = 0`):
+    For any `B` (`dVal x m`), edited feature `phiE` with `||phiE||^2 > 0`, and new target `vNew`,
+    the minimum-Frobenius-norm rank-1 update `B' = B + (vNew - B phiE) phiE^T / ||phiE||^2`
+    interpolates the edited target identically: `B' phiE = vNew`. -/
+theorem T2_dense_min_norm_exact_target
+    (dVal m : Nat) (B : QMat) (phiE vNew : QVec)
+    (hnorm_pos : qLt qZero (qvecNormSq m phiE)) :
+    let delta := qvecSub vNew (qmv m B phiE)
+    let denom := qvecNormSq m phiE
+    let DeltaB := denseRank1RidgePatch phiE delta (qInv denom)
+    let B' := qmatAdd B DeltaB
+    qvecEq dVal (qmv m B' phiE) vNew := by
+  intro delta denom DeltaB B'
+  have hden_ne : denom.num ≠ 0 := by
+    intro hz
+    exact qLt_ne_zero hnorm_pos ((qEq_zero_iff denom).mpr hz)
+  have hmv_add : qvecEq dVal (qmv m B' phiE) (qvecAdd (qmv m B phiE) (qmv m DeltaB phiE)) := by
+    intro i _
+    unfold qmv qvecDot B' qmatAdd qvecAdd
+    exact qEq_trans (qSum_congr m (fun k _ => qAdd_mul (B i k) (DeltaB i k) (phiE k)))
+      (qSum_add m _ _)
+  have hpatch := densePatch_mv dVal m phiE delta phiE (qInv denom)
+  have halpha1 : qEq (qMul (qInv denom) denom) qOne := qInv_mul_cancel hden_ne
+  have hscale1 : qvecEq dVal (qvecScale (qMul (qInv denom) denom) delta) delta :=
+    fun i _ => qEq_trans (qEq_mul halpha1 (qEq_refl (delta i))) (qOne_mul (delta i))
+  intro i hi
+  exact qEq_trans (hmv_add i hi)
+    (qEq_trans (qEq_add (qEq_refl _) (qEq_trans (hpatch i hi) (hscale1 i hi)))
+      (qAdd_sub_cancel_of_sub (qmv m B phiE i) (vNew i)))
+
+/-- Theorem 2.8 (Parametric Dense Rank-1 / Ridge Spillover Obstruction):
+    For ANY feature dim `m`, output dim `dVal`, ridge `lambda >= 0`, edited feature `phiE`
+    (`||phiE||^2 > 0`), target residual `delta = vNew - B phiE` (`||delta||^2 > 0`), and ANY
+    untouched key feature `phiU`:
+    1. Post-edit logit drift equals `((phiE . phiU) / (||phiE||^2 + lambda))^2 ||delta||^2`.
+    2. Whenever `phiU` is non-orthogonal to `phiE` (`¬ qEq (qvecDot m phiE phiU) qZero`),
+       the untouched key incurs **strictly positive collateral logit drift (`> 0`)**! -/
+theorem T2_dense_rank1_ridge_spillover_obstruction
+    (dVal m : Nat) (B : QMat) (phiE vNew phiU : QVec) (lam : RatQ)
+    (hphi_pos : qLt qZero (qvecNormSq m phiE))
+    (hlam_nonneg : qLe qZero lam)
+    (hdelta_pos : qLt qZero (qvecNormSq dVal (qvecSub vNew (qmv m B phiE))))
+    (hnonorth : ¬ qEq (qvecDot m phiE phiU) qZero) :
+    let delta := qvecSub vNew (qmv m B phiE)
+    let denom := qAdd (qvecNormSq m phiE) lam
+    let alpha := qMul (qInv denom) (qvecDot m phiE phiU)
+    let DeltaB := denseRank1RidgePatch phiE delta (qInv denom)
+    let B' := qmatAdd B DeltaB
+    let drift := qvecSub (qmv m B' phiU) (qmv m B phiU)
+    qEq (qvecNormSq dVal drift) (qMul (qMul alpha alpha) (qvecNormSq dVal delta)) ∧
+    qLt qZero (qvecNormSq dVal drift) := by
+  intro delta denom alpha DeltaB B' drift
+  have hden_pos : qLt qZero denom := qLt_add_of_pos_of_nonneg hphi_pos hlam_nonneg
+  have hden_ne : denom.num ≠ 0 := by
+    intro hz
+    exact qLt_ne_zero hden_pos ((qEq_zero_iff denom).mpr hz)
+  -- Show drift == DeltaB phiU == alpha * delta
+  have hdrift_eq : qvecEq dVal drift (qvecScale alpha delta) := by
+    have hmv_add : qvecEq dVal (qmv m B' phiU) (qvecAdd (qmv m B phiU) (qmv m DeltaB phiU)) := by
+      intro i _
+      unfold qmv qvecDot B' qmatAdd qvecAdd
+      exact qEq_trans (qSum_congr m (fun k _ => qAdd_mul (B i k) (DeltaB i k) (phiU k)))
+        (qSum_add m _ _)
+    intro i hi
+    have h1 : qEq (drift i) (qmv m DeltaB phiU i) :=
+      qEq_trans (qEq_sub (hmv_add i hi) (qEq_refl _))
+        (qAdd_sub_cancel_left (qmv m B phiU i) (qmv m DeltaB phiU i))
+    exact qEq_trans h1 (densePatch_mv dVal m phiE delta phiU (qInv denom) i hi)
+  have hnorm_eq : qEq (qvecNormSq dVal drift) (qMul (qMul alpha alpha) (qvecNormSq dVal delta)) :=
+    qEq_trans (qvecDot_congr hdrift_eq hdrift_eq) (qvecNormSq_scale dVal alpha delta)
+  -- Show alpha != 0 because denom * alpha == phiE . phiU != 0!
+  have halpha_ne : ¬ qEq alpha qZero := by
+    intro ha0
+    have hmul0 : qEq (qMul denom alpha) qZero :=
+      qEq_trans (qEq_mul (qEq_refl denom) ha0) (qMul_zero denom)
+    have hmul_dot : qEq (qMul denom alpha) (qvecDot m phiE phiU) :=
+      qEq_trans (qEq_symm (qMul_assoc denom (qInv denom) (qvecDot m phiE phiU)))
+        (qEq_trans (qEq_mul (qMul_inv_cancel hden_ne) (qEq_refl _))
+          (qOne_mul (qvecDot m phiE phiU)))
+    exact hnonorth (qEq_trans (qEq_symm hmul_dot) hmul0)
+  have ha2_pos : qLt qZero (qMul alpha alpha) := qSq_pos_of_ne_zero halpha_ne
+  have hprod_pos : qLt qZero (qMul (qMul alpha alpha) (qvecNormSq dVal delta)) :=
+    qLt_mul_pos ha2_pos hdelta_pos
+  exact ⟨hnorm_eq, qLt_congr (qEq_refl qZero) (qEq_symm hnorm_eq) hprod_pos⟩
+
+/-- Theorem 2.9 (Spanning-Keys Zero-Collateral Impossibility):
+    Whenever untouched keys `{u_0, ..., u_{m-1}}` separate nonzero vectors in `Q^m`
+    (e.g. any basis / spanning family: `(∀ k < m, phiE . u_k = 0) -> phiE = 0`), NO rank-1/ridge
+    edit with `||phiE||^2 > 0` and `||delta||^2 > 0` can leave all `m` untouched keys unperturbed! -/
+theorem T2_dense_basis_inevitable_spillover
+    (dVal m : Nat) (B : QMat) (phiE vNew : QVec) (u : Nat → QVec) (lam : RatQ)
+    (hspan : (∀ k, k < m → qEq (qvecDot m phiE (u k)) qZero) → qvecEq m phiE qzeroVec)
+    (hphi_pos : qLt qZero (qvecNormSq m phiE))
+    (hlam_nonneg : qLe qZero lam)
+    (hdelta_pos : qLt qZero (qvecNormSq dVal (qvecSub vNew (qmv m B phiE)))) :
+    let delta := qvecSub vNew (qmv m B phiE)
+    let denom := qAdd (qvecNormSq m phiE) lam
+    let DeltaB := denseRank1RidgePatch phiE delta (qInv denom)
+    let B' := qmatAdd B DeltaB
+    ¬ (∀ k, k < m → qEq (qvecNormSq dVal (qvecSub (qmv m B' (u k)) (qmv m B (u k)))) qZero) := by
+  intro delta denom DeltaB B' hall_zero
+  -- Show that for every k < m, phiE . (u k) == 0, otherwise T2_dense_rank1_ridge_spillover_obstruction gives > 0!
+  have hall_orth : ∀ k, k < m → qEq (qvecDot m phiE (u k)) qZero := by
+    intro k hk
+    let dotk := qvecDot m phiE (u k)
+    cases hz_bool : intEqBool dotk.num 0 with
+    | true => exact (qEq_zero_iff dotk).mpr (int_eq_of_intEqBool hz_bool)
+    | false =>
+      have hne : ¬ qEq dotk qZero := by
+        intro hq0
+        exact int_ne_of_intEqBool_false hz_bool ((qEq_zero_iff dotk).mp hq0)
+      have hpos := (T2_dense_rank1_ridge_spillover_obstruction dVal m B phiE vNew (u k) lam
+                      hphi_pos hlam_nonneg hdelta_pos hne).2
+      exact False.elim (qLt_ne_zero hpos (hall_zero k hk))
+  have hphi_zero := hspan hall_orth
+  have hnorm_zero := qvecNormSq_eq_zero_of_qvecEq_zero m phiE hphi_zero
+  exact qLt_ne_zero hphi_pos hnorm_zero
+
+/-! ## Section 5: Concrete 24-Entity Sphere `V24` (`x^2 + y^2 + z^2 = 49`) Separation Witness -/
+
+/-- All 24 distinct non-antipodal integer vectors on `x^2 + y^2 + z^2 = 49` with unique `+6`
+    coordinate and signed `3`, `2` coordinates (`0..2` edited, `3..23` = 21 untouched entities). -/
+def v24Table : List (List RatQ) := [
+  [qOfInt 6, qOfInt 3, qOfInt 2],    [qOfInt 6, qOfInt 3, qOfInt (-2)],
+  [qOfInt 6, qOfInt (-3), qOfInt 2], [qOfInt 6, qOfInt (-3), qOfInt (-2)],
+  [qOfInt 6, qOfInt 2, qOfInt 3],    [qOfInt 6, qOfInt 2, qOfInt (-3)],
+  [qOfInt 6, qOfInt (-2), qOfInt 3], [qOfInt 6, qOfInt (-2), qOfInt (-3)],
+  [qOfInt 3, qOfInt 6, qOfInt 2],    [qOfInt 3, qOfInt 6, qOfInt (-2)],
+  [qOfInt (-3), qOfInt 6, qOfInt 2], [qOfInt (-3), qOfInt 6, qOfInt (-2)],
+  [qOfInt 2, qOfInt 6, qOfInt 3],    [qOfInt 2, qOfInt 6, qOfInt (-3)],
+  [qOfInt (-2), qOfInt 6, qOfInt 3], [qOfInt (-2), qOfInt 6, qOfInt (-3)],
+  [qOfInt 3, qOfInt 2, qOfInt 6],    [qOfInt 3, qOfInt (-2), qOfInt 6],
+  [qOfInt (-3), qOfInt 2, qOfInt 6], [qOfInt (-3), qOfInt (-2), qOfInt 6],
+  [qOfInt 2, qOfInt 3, qOfInt 6],    [qOfInt 2, qOfInt (-3), qOfInt 6],
+  [qOfInt (-2), qOfInt 3, qOfInt 6], [qOfInt (-2), qOfInt (-3), qOfInt 6]
+]
+
+def v24Vec (u : Nat) : QVec := matOfLists v24Table u
+
+/-- Initial 24-node CSR relation `R0` (`indptr = [0..24]`, `indices = [0..23]`). -/
+def v24InitR0 : CSRRel :=
+  ⟨[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
+   [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]⟩
+
+def v24EmptyRel : CSRRel :=
+  ⟨[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], []⟩
+
+/-- Initial 24-node CSR graph mapping each entity `u in 0..23` on `R0` and `R1` to `[u]`. -/
+def v24InitGraph : CSRGraph := fun r =>
+  match r with
+  | 0 => v24InitR0
+  | 1 => v24InitR0
+  | _ => v24EmptyRel
+
+/-- Batch COW update of relation `rEdit` in a single `O(N)` pass (`editOpt u = some newTargets` or `none`),
+    sharing all untouched relations `r != rEdit` verbatim. Note `csrGraphEdit` is the 1-entity special case! -/
+def csrGraphBatchEdit (numNodes : Nat) (G : CSRGraph) (rEdit : Nat)
+    (editOpt : Nat → Option (List Nat)) : CSRGraph :=
+  fun r =>
+    match Nat.beq r rEdit with
+    | true =>
+      buildCSRFromRows numNodes (fun u =>
+        match editOpt u with
+        | some targets => targets
+        | none => csrRowSlice (G rEdit) u)
+    | false => G r
+
+/-- 3-entity single-pass CSR COW edit updating `org_0 -> [23]`, `org_1 -> [21]`, `org_2 -> [20]` on `R0`,
+    plus single-entity `csrGraphEdit` witness on `org_0 -> [23]`. -/
+def v24EditedGraph1 : CSRGraph := csrGraphEdit 24 v24InitGraph 0 0 [23]
+
+def v24EditedGraph3 : CSRGraph :=
+  csrGraphBatchEdit 24 v24InitGraph 0 (fun u =>
+    match u with
+    | 0 => some [23]
+    | 1 => some [21]
+    | 2 => some [20]
+    | _ => none)
+
+/-- Quadratic gated-MLP positive-cone feature `phi(k) = (k_0^2, k_1^2, k_2^2)` (`A = I_3, G = I_3`). -/
+def quadGatedPhi (k : QVec) : QVec := fun i => qMul (k i) (k i)
+
+theorem v24_sphere_norm_witness (u : Nat) (hu : u < 24) :
+    qEq (qvecNormSq 3 (v24Vec u)) (qOfInt 49) := by
+  let pSphere : Nat → Bool := fun r => qEqBool (qvecNormSq 3 (v24Vec r)) (qOfInt 49)
+  have htrue : allRangeAux 0 24 pSphere = true := rfl
+  have hb := allRangeAux_sound 24 0 pSphere htrue u hu
+  rw [Nat.zero_add] at hb
+  exact qEq_of_qEqBool hb
+
+theorem v24_csr_zero_spillover_witness :
+    csrRowSlice (v24EditedGraph1 0) 0 = [23] ∧
+    csrRowSlice (v24EditedGraph3 0) 0 = [23] ∧
+    csrRowSlice (v24EditedGraph3 0) 1 = [21] ∧
+    csrRowSlice (v24EditedGraph3 0) 2 = [20] ∧
+    (∀ k : Nat, k < 21 → csrGatherVec (v24EditedGraph3 0) v24Vec (k + 3) =
+                         csrGatherVec (v24InitGraph 0) v24Vec (k + 3)) ∧
+    v24EditedGraph3 1 = v24InitGraph 1 := by
+  refine ⟨rfl, rfl, rfl, rfl, ?_, rfl⟩
+  intro k hk
+  have hk24 : k + 3 < 24 := nat_add_le_add_right hk 3
+  have hslice := csrRowSlice_buildCSRFromRows 24 (k + 3)
+    (fun u => match (match u with | 0 => some [23] | 1 => some [21] | 2 => some [20] | _ => none) with
+              | some targets => targets
+              | none => csrRowSlice (v24InitGraph 0) u) hk24
+  unfold csrGatherVec v24EditedGraph3 csrGraphBatchEdit
+  change gatherVecList v24Vec (csrRowSlice (buildCSRFromRows 24 _) (k + 3)) = _
+  rw [hslice]
+  rfl
+
+def delta1Witness : QVec := vecOfList [qOne, qZero, qZero]
+def phi0Witness : QVec := quadGatedPhi (v24Vec 0)
+def patchLinWitness : QMat := denseRank1RidgePatch (v24Vec 0) delta1Witness (frac 1 49)
+def patchQuadWitness : QMat := denseRank1RidgePatch phi0Witness delta1Witness (frac 1 1393)
+
+theorem v24_dense_linear_spillover_count :
+    countRangeAux 3 21 (fun u => qLtBool qZero (qvecNormSq 3 (qmv 3 patchLinWitness (v24Vec u)))) = 19 :=
+  rfl
+
+theorem v24_dense_quad_all21_spillover_witness (k : Nat) (hk : k < 21) :
+    qLt qZero (qvecNormSq 3 (qmv 3 patchQuadWitness (quadGatedPhi (v24Vec (3 + k))))) := by
+  let pQuad : Nat → Bool := fun u =>
+    qLtBool qZero (qvecNormSq 3 (qmv 3 patchQuadWitness (quadGatedPhi (v24Vec u))))
+  have htrue : allRangeAux 3 21 pQuad = true := rfl
+  have hb := allRangeAux_sound 21 3 pQuad htrue k hk
+  apply qLt_of_qLtBool
+  exact hb
+
+/-- Theorem 2.10 (Concrete 24-Entity Sphere `V24` Separation Witness — `0/21` CSR vs Dense Spillover):
+    Simultaneously certifies on the 24 non-antipodal sphere entities `x^2 + y^2 + z^2 = 49`:
+    1. Every `u < 24` lies strictly on the sphere `||v24Vec u||^2 = 49`.
+    2. Under both single-entity `csrGraphEdit` (`org_0 -> [23]`) and 3-entity single-pass COW edit
+       (`0 -> [23], 1 -> [21], 2 -> [20]`), all edited entities update cleanly while **every**
+       untouched entity `3 <= u < 24` (`21/21`, `0/21` flips/drift) has bit-exact unchanged
+       `csrGatherVec`, and untouched relation `R1` is bit-exact preserved.
+    3. Under dense minimum-norm readout patching (`DeltaB`), edited target `u = 0` interpolates
+       `delta1Witness` identically (`patchLin * v_0 == delta_1`, `patchQuad * phi_0 == delta_1`), while
+       **19 of 21** untouched linear sphere keys and **21 of 21** untouched quadratic gated-MLP keys
+       (`phi(k) = k odot k`) incur strictly positive (`> 0`) collateral logit drift! -/
+theorem T2_csr_0_of_21_vs_dense_spillover_witness :
+    (∀ u : Nat, u < 24 → qEq (qvecNormSq 3 (v24Vec u)) (qOfInt 49)) ∧
+    csrRowSlice (v24EditedGraph1 0) 0 = [23] ∧
+    csrRowSlice (v24EditedGraph3 0) 0 = [23] ∧
+    csrRowSlice (v24EditedGraph3 0) 1 = [21] ∧
+    csrRowSlice (v24EditedGraph3 0) 2 = [20] ∧
+    (∀ k : Nat, k < 21 → csrGatherVec (v24EditedGraph3 0) v24Vec (k + 3) =
+                         csrGatherVec (v24InitGraph 0) v24Vec (k + 3)) ∧
+    v24EditedGraph3 1 = v24InitGraph 1 ∧
+    qvecEq 3 (qmv 3 patchLinWitness (v24Vec 0)) delta1Witness ∧
+    qvecEq 3 (qmv 3 patchQuadWitness phi0Witness) delta1Witness ∧
+    countRangeAux 3 21 (fun u => qLtBool qZero (qvecNormSq 3 (qmv 3 patchLinWitness (v24Vec u)))) = 19 ∧
+    (∀ k : Nat, k < 21 → qLt qZero (qvecNormSq 3 (qmv 3 patchQuadWitness (quadGatedPhi (v24Vec (3 + k)))))) := by
+  have hcsr := v24_csr_zero_spillover_witness
+  exact ⟨v24_sphere_norm_witness, hcsr.1, hcsr.2.1, hcsr.2.2.1, hcsr.2.2.2.1, hcsr.2.2.2.2.1,
+         hcsr.2.2.2.2.2, qvecEq_of_qvecEqBool rfl, qvecEq_of_qvecEqBool rfl,
+         v24_dense_linear_spillover_count, v24_dense_quad_all21_spillover_witness⟩
+
+end CSRSparseEditSoundness
+
+namespace BottleneckHolonomyObstruction
+
+open HBRICore
+
+/-! ## Section 1: Parametric Hub Cycle Transport & General Exact Subspace Recovery -/
+
+/-- Hub-factored linear transport `X -> H -> Y`: `T_{Y<-H} T_{H<-X}`. -/
+def hubPairMap (dY dHub dX : Nat) (T_yh T_hx : QMat) : QMat :=
+  qmatMul dY dHub dX T_yh T_hx
+
+/-- Ambient round-trip operator on `B` through hub `H`: `T_{B<-H} T_{H<-B}`. -/
+def hubRoundTrip (dB dHub : Nat) (T_bh T_hb : QMat) : QMat :=
+  qmatMul dB dHub dB T_bh T_hb
+
+/-- Closed-loop cycle operator around `A -> H -> B -> H -> A`:
+    `L_{A->B->A} = (T_{A<-H} T_{H<-B}) (T_{B<-H} T_{H<-A})`. -/
+def hubCycleABA (dA dB dHub : Nat) (T_ah T_hb T_bh T_ha : QMat) : QMat :=
+  qmatMul dA dB dA (hubPairMap dA dHub dB T_ah T_hb) (hubPairMap dB dHub dA T_bh T_ha)
+
+/-- Holonomy defect vector `(L z - z)` and squared Euclidean holonomy `||L z - z||_2^2`. -/
+def holonomyVec (d : Nat) (L : QMat) (z : QVec) : QVec :=
+  qvecSub (qmv d L z) z
+
+def holonomySq (d : Nat) (L : QMat) (z : QVec) : RatQ :=
+  qvecNormSq d (holonomyVec d L z)
+
+/-- Single intermediate space `M` along an arbitrary multi-hop hub cycle. -/
+structure HubLeg where
+  dim : Nat
+  fromHub : QMat
+  toHub : QMat
+
+/-- Hub-coordinate transport through an arbitrary finite list of intermediate spaces `legs`. -/
+def hubChainTransport (dHub : Nat) : List HubLeg → QVec → QVec
+  | [], h => h
+  | leg :: rest, h => hubChainTransport dHub rest (qmv leg.dim leg.toHub (qmv dHub leg.fromHub h))
+
+/-- Closed-loop transport `A -> H -> m_1 -> H -> ... -> m_k -> H -> A` of arbitrary cycle length. -/
+def hubArbitraryCycleVec (dA dHub : Nat) (T_ah T_ha : QMat) (legs : List HubLeg) (z : QVec) : QVec :=
+  qmv dHub T_ah (hubChainTransport dHub legs (qmv dA T_ha z))
+
+def memHubLegs (target : HubLeg) : List HubLeg → Prop
+  | [] => False
+  | x :: xs => x = target ∨ memHubLegs target xs
+
+theorem holonomySq_eq_zero_of_fixed (d : Nat) (L : QMat) (z : QVec)
+    (hfix : qvecEq d (qmv d L z) z) :
+    qEq (holonomySq d L z) qZero := by
+  apply qvecNormSq_eq_zero_of_qvecEq_zero
+  intro i hi
+  unfold holonomyVec qvecSub
+  exact qEq_trans (qEq_sub (hfix i hi) (qEq_refl (z i))) (qSub_self (z i))
+
+/-- Theorem 3.1a (Conditional Round-Trip Subspace Recovery):
+    Conditional on exact round-trip recovery `T_{B<-H} (T_{H<-B} z) = z` at `z`, the composite
+    matrix `hubRoundTrip dB dHub T_bh T_hb` fixes `z` with `holonomySq = 0`. -/
+theorem T3_roundtrip_subspace_zero_holonomy (dB dHub : Nat) (T_bh T_hb : QMat) (z : QVec)
+    (hsub : qvecEq dB (qmv dHub T_bh (qmv dB T_hb z)) z) :
+    qvecEq dB (qmv dB (hubRoundTrip dB dHub T_bh T_hb) z) z ∧
+    qEq (holonomySq dB (hubRoundTrip dB dHub T_bh T_hb) z) qZero := by
+  have hfix : qvecEq dB (qmv dB (hubRoundTrip dB dHub T_bh T_hb) z) z :=
+    qvecEq_trans (qvecEq_symm (qmv_mul dB dHub dB T_bh T_hb z)) hsub
+  exact ⟨hfix, holonomySq_eq_zero_of_fixed dB (hubRoundTrip dB dHub T_bh T_hb) z hfix⟩
+
+/-- Theorem 3.1b (Constructive Isometric-Subspace Round-Trip Zero-Holonomy Theorem):
+    Whenever `P_B` (`dB x r`) and `R_H` (`dHub x r`) are left-isometries (`P_B^T P_B = I_r`,
+    `R_H^T R_H = I_r`), the factored hub maps `T_{H<-B} = R_H P_B^T` and `T_{B<-H} = P_B R_H^T`
+    recover EVERY vector `z = P_B c` in `Im(P_B)` with `holonomySq = 0` (even when `r < dB`). -/
+theorem T3_isometric_subspace_roundtrip_zero_holonomy
+    (dB dHub r : Nat) (PB RH : QMat) (c : QVec)
+    (hPB : IsLeftIsometry dB r PB) (hRH : IsLeftIsometry dHub r RH) :
+    let T_hb := qmatMul dHub r dB RH (qmatTranspose PB)
+    let T_bh := qmatMul dB r dHub PB (qmatTranspose RH)
+    let z := qmv r PB c
+    qvecEq dB (qmv dB (hubRoundTrip dB dHub T_bh T_hb) z) z ∧
+    qEq (holonomySq dB (hubRoundTrip dB dHub T_bh T_hb) z) qZero := by
+  intro T_hb T_bh z
+  have h1 : qvecEq r (qmv dB (qmatTranspose PB) z) c :=
+    qvecEq_trans (qmv_mul r dB r (qmatTranspose PB) PB c)
+      (qvecEq_trans (qmv_congr hPB (qvecEq_refl r c)) (qmv_eye r c))
+  have h2 : qvecEq dHub (qmv dB T_hb z) (qmv r RH c) :=
+    qvecEq_trans (qvecEq_symm (qmv_mul dHub r dB RH (qmatTranspose PB) z))
+      (qmv_congr (qmatEq_refl dHub r RH) h1)
+  have h3 : qvecEq r (qmv dHub (qmatTranspose RH) (qmv r RH c)) c :=
+    qvecEq_trans (qmv_mul r dHub r (qmatTranspose RH) RH c)
+      (qvecEq_trans (qmv_congr hRH (qvecEq_refl r c)) (qmv_eye r c))
+  have hsub : qvecEq dB (qmv dHub T_bh (qmv dB T_hb z)) z :=
+    qvecEq_trans (qmv_congr (qmatEq_refl dB dHub T_bh) h2)
+      (qvecEq_trans (qvecEq_symm (qmv_mul dB r dHub PB (qmatTranspose RH) (qmv r RH c)))
+        (qmv_congr (qmatEq_refl dB r PB) h3))
+  exact T3_roundtrip_subspace_zero_holonomy dB dHub T_bh T_hb z hsub
+
+/-- Theorem 3.2 (General `A -> H -> B -> H -> A` Bottleneck Cycle Zero-Holonomy Law):
+    Even when `d_B < d_A` and `T_{B<-H} T_{H<-B} != I_{d_B}` on ambient `B`, whenever `B`
+    preserves hub coordinates `h = T_{H<-A} z` (`T_{H<-B} (T_{B<-H} h) = h`) and `A` recovers `z`
+    (`T_{A<-H} h = z`), the closed cycle `L_{A->B->A}` satisfies `L z = z` and `holonomySq = 0`. -/
+theorem T3_cycle_ABA_faithful_zero_holonomy
+    (dA dB dHub : Nat) (T_ah T_hb T_bh T_ha : QMat) (z : QVec)
+    (hB_hub : qvecEq dHub (qmv dB T_hb (qmv dHub T_bh (qmv dA T_ha z))) (qmv dA T_ha z))
+    (hA_rec : qvecEq dA (qmv dHub T_ah (qmv dA T_ha z)) z) :
+    qvecEq dA (qmv dA (hubCycleABA dA dB dHub T_ah T_hb T_bh T_ha) z) z ∧
+    qEq (holonomySq dA (hubCycleABA dA dB dHub T_ah T_hb T_bh T_ha) z) qZero := by
+  let P_ab := hubPairMap dA dHub dB T_ah T_hb
+  let P_ba := hubPairMap dB dHub dA T_bh T_ha
+  have hstep1 := qvecEq_symm (qmv_mul dA dB dA P_ab P_ba z)
+  have hstep2 : qvecEq dB (qmv dA P_ba z) (qmv dHub T_bh (qmv dA T_ha z)) :=
+    qvecEq_symm (qmv_mul dB dHub dA T_bh T_ha z)
+  have hstep3 := qmv_congr (qmatEq_refl dA dB P_ab) hstep2
+  have hstep4 := qvecEq_symm (qmv_mul dA dHub dB T_ah T_hb (qmv dHub T_bh (qmv dA T_ha z)))
+  have hstep5 := qmv_congr (qmatEq_refl dA dHub T_ah) hB_hub
+  have hfix : qvecEq dA (qmv dA (hubCycleABA dA dB dHub T_ah T_hb T_bh T_ha) z) z :=
+    qvecEq_trans hstep1 (qvecEq_trans hstep3 (qvecEq_trans hstep4 (qvecEq_trans hstep5 hA_rec)))
+  exact ⟨hfix, holonomySq_eq_zero_of_fixed dA _ z hfix⟩
+
+theorem hubChainTransport_preserves : ∀ (dHub : Nat) (legs : List HubLeg) (h h0 : QVec),
+    (∀ leg, memHubLegs leg legs →
+      qvecEq dHub (qmv leg.dim leg.toHub (qmv dHub leg.fromHub h0)) h0) →
+    qvecEq dHub h h0 →
+    qvecEq dHub (hubChainTransport dHub legs h) h0
+  | _, [], _, _, _, hh0 => hh0
+  | dHub, leg :: rest, h, h0, hall, hh0 => by
+    unfold hubChainTransport
+    have hcong : qvecEq dHub (qmv leg.dim leg.toHub (qmv dHub leg.fromHub h))
+                             (qmv leg.dim leg.toHub (qmv dHub leg.fromHub h0)) :=
+      qmv_congr (qmatEq_refl dHub leg.dim leg.toHub)
+        (qmv_congr (qmatEq_refl leg.dim dHub leg.fromHub) hh0)
+    have hnext : qvecEq dHub (qmv leg.dim leg.toHub (qmv dHub leg.fromHub h)) h0 :=
+      qvecEq_trans hcong (hall leg (Or.inl rfl))
+    exact hubChainTransport_preserves dHub rest _ h0 (fun l hl => hall l (Or.inr hl)) hnext
+
+/-- Theorem 3.3 (General Arbitrary-Length Hub Cycle Zero-Holonomy Cocycle Theorem):
+    For ANY finite chain `legs` of intermediate spaces around hub `H`, conditional on each intermediate
+    leg preserving the transported hub coordinate `h = T_{H<-A} z` (`T_{H<-M} (T_{M<-H} h) = h`) and
+    `T_{A<-H} h = z`, closed-loop transport around the entire cycle fixes `z` with exact `0` holonomy! -/
+theorem T3_arbitrary_cycle_zero_holonomy
+    (dA dHub : Nat) (T_ah T_ha : QMat) (legs : List HubLeg) (z : QVec)
+    (hlegs : ∀ leg, memHubLegs leg legs →
+      qvecEq dHub (qmv leg.dim leg.toHub (qmv dHub leg.fromHub (qmv dA T_ha z))) (qmv dA T_ha z))
+    (hA_rec : qvecEq dA (qmv dHub T_ah (qmv dA T_ha z)) z) :
+    qvecEq dA (hubArbitraryCycleVec dA dHub T_ah T_ha legs z) z ∧
+    qEq (qvecNormSq dA (qvecSub (hubArbitraryCycleVec dA dHub T_ah T_ha legs z) z)) qZero := by
+  unfold hubArbitraryCycleVec
+  have hchain := hubChainTransport_preserves dHub legs (qmv dA T_ha z) (qmv dA T_ha z)
+                   hlegs (qvecEq_refl dHub (qmv dA T_ha z))
+  have hfix := qvecEq_trans (qmv_congr (qmatEq_refl dA dHub T_ah) hchain) hA_rec
+  have hzero : qEq (qvecNormSq dA (qvecSub (qmv dHub T_ah (hubChainTransport dHub legs (qmv dA T_ha z))) z)) qZero := by
+    apply qvecNormSq_eq_zero_of_qvecEq_zero
+    intro i hi
+    exact qEq_trans (qEq_sub (hfix i hi) (qEq_refl (z i))) (qSub_self (z i))
+  exact ⟨hfix, hzero⟩
+
+/-! ## Section 2: Constructive Fraction-Free Gaussian Elimination (`forall d_hub < d_true`) -/
+
+def iSum : Nat → (Nat → Int) → Int
+  | 0, _ => 0
+  | n + 1, f => iSum n f + f n
+
+def idotRow (n : Nat) (row v : Nat → Int) : Int :=
+  iSum n (fun j => row j * v j)
+
+theorem iSum_congr : ∀ (n : Nat) {f g : Nat → Int},
+    (∀ j, j < n → f j = g j) → iSum n f = iSum n g
+  | 0, _, _, _ => rfl
+  | n + 1, _, _, h => by
+    change iSum n _ + _ = iSum n _ + _
+    rw [iSum_congr n (fun j hj => h j (Nat.le.step hj)), h n Nat.le.refl]
+
+theorem iSum_zero : ∀ (n : Nat), iSum n (fun _ => 0) = 0
+  | 0 => rfl
+  | n + 1 => by
+    change iSum n (fun _ => 0) + 0 = 0
+    rw [iSum_zero n, int_add_zero]
+
+theorem iSum_sub : ∀ (n : Nat) (f g : Nat → Int),
+    iSum n (fun j => f j - g j) = iSum n f - iSum n g
+  | 0, _, _ => rfl
+  | n + 1, f, g => by
+    change iSum n (fun j => f j - g j) + (f n - g n) = (iSum n f + f n) - (iSum n g + g n)
+    rw [iSum_sub n f g]
+    -- (A - B) + (a - b) = (A + a) - (B + b)
+    let A := iSum n f; let B := iSum n g; let a := f n; let b := g n
+    change (A + (-B)) + (a + (-b)) = (A + a) + (-(B + b))
+    rw [int_neg_add B b]
+    rw [int_add_assoc A (-B) (a + (-b)), ← int_add_assoc (-B) a (-b), int_add_comm (-B) a]
+    rw [int_add_assoc a (-B) (-b), ← int_add_assoc A a (-B + (-b))]
+
+theorem iSum_mul_left : ∀ (n : Nat) (c : Int) (f : Nat → Int),
+    c * iSum n f = iSum n (fun j => c * f j)
+  | 0, c, _ => int_mul_zero c
+  | n + 1, c, f => by
+    change c * (iSum n f + f n) = iSum n (fun j => c * f j) + c * f n
+    rw [int_mul_add, iSum_mul_left n c f]
+
+/-- Column-deletion index map `0 .. n'-1 -> {0 .. n'} \ {p}`. -/
+def skipIdx (p j : Nat) : Nat :=
+  match leBool p j with
+  | false => j
+  | true => j + 1
+
+theorem skipIdx_lt (p n' j : Nat) (hj : j < n') : skipIdx p j < n' + 1 := by
+  unfold skipIdx
+  cases leBool p j with
+  | false => exact Nat.le.step hj
+  | true => exact nat_succ_le_succ hj
+
+theorem skipIdx_ne_pivot (p j : Nat) : Nat.beq (skipIdx p j) p = false := by
+  unfold skipIdx
+  cases h : leBool p j with
+  | false =>
+    have hlt : j < p := lt_of_leBool_eq_false p j h
+    cases hbeq : Nat.beq j p with
+    | false => rfl
+    | true =>
+      rw [Nat.eq_of_beq_eq_true hbeq] at hlt
+      exact False.elim (nat_lt_irrefl p hlt)
+  | true =>
+    have hle : p ≤ j := le_of_leBool_eq_true p j h
+    have hlt : p < j + 1 := nat_succ_le_succ hle
+    cases hbeq : Nat.beq (j + 1) p with
+    | false => rfl
+    | true =>
+      rw [Nat.eq_of_beq_eq_true hbeq] at hlt
+      exact False.elim (nat_lt_irrefl p hlt)
+
+theorem iSum_extract_at : ∀ (n' p : Nat) (g : Nat → Int),
+    p < n' + 1 → iSum (n' + 1) g = iSum n' (fun j => g (skipIdx p j)) + g p
+  | 0, p, g, hp => by
+    cases p with
+    | zero => rfl
+    | succ p' => exact False.elim (nat_not_succ_le_zero p' (nat_le_of_succ_le_succ hp))
+  | k + 1, p, g, hp => by
+    cases hbeq : Nat.beq p (k + 1) with
+    | true =>
+      have heq := Nat.eq_of_beq_eq_true hbeq
+      rw [heq]
+      change iSum (k + 1) g + g (k + 1) = iSum (k + 1) (fun j => g (skipIdx (k + 1) j)) + g (k + 1)
+      apply congrArg (fun u => u + g (k + 1))
+      apply iSum_congr (k + 1)
+      intro j hj
+      unfold skipIdx
+      rw [leBool_eq_false_of_lt (k + 1) j hj]
+    | false =>
+      have hne : p ≠ k + 1 := fun heq => nat_ne_of_beq_eq_false hbeq heq
+      have hlt : p < k + 1 := nat_lt_of_lt_succ_of_ne hp hne
+      have ih := iSum_extract_at k p g hlt
+      have hskip_k : skipIdx p k = k + 1 := by
+        unfold skipIdx
+        rw [leBool_eq_true_of_le p k (nat_le_of_succ_le_succ hlt)]
+      change iSum (k + 1) g + g (k + 1) = (iSum k (fun j => g (skipIdx p j)) + g (skipIdx p k)) + g p
+      rw [ih, hskip_k]
+      rw [int_add_assoc (iSum k _) (g p) (g (k + 1)), int_add_comm (g p) (g (k + 1)), ← int_add_assoc]
+
+/-- Constructive pivot search on `0 .. n - 1` for a column `p < n` with `row p != 0`. -/
+def findNonzeroCol : Nat → (Nat → Int) → Option Nat
+  | 0, _ => none
+  | n + 1, row =>
+    match intEqBool (row n) 0 with
+    | false => some n
+    | true => findNonzeroCol n row
+
+theorem findNonzeroCol_none : ∀ (n : Nat) (row : Nat → Int),
+    findNonzeroCol n row = none → ∀ j, j < n → row j = 0
+  | 0, _, _, j, hj => False.elim (nat_not_succ_le_zero j hj)
+  | n + 1, row, h, j, hj => by
+    unfold findNonzeroCol at h
+    cases hb : intEqBool (row n) 0 with
+    | false =>
+      rw [hb] at h
+      nomatch h
+    | true =>
+      rw [hb] at h
+      cases nat_eq_or_lt_of_lt_succ hj with
+      | inl heq => rw [heq]; exact int_eq_of_intEqBool hb
+      | inr hj' => exact findNonzeroCol_none n row h j hj'
+
+theorem findNonzeroCol_some : ∀ (n p : Nat) (row : Nat → Int),
+    findNonzeroCol n row = some p → p < n ∧ row p ≠ 0
+  | 0, _, _, h => nomatch h
+  | n + 1, p, row, h => by
+    unfold findNonzeroCol at h
+    cases hb : intEqBool (row n) 0 with
+    | false =>
+      rw [hb] at h
+      have hp_eq : n = p := Option.some.inj h
+      rw [← hp_eq]
+      exact ⟨Nat.le.refl, fun hz => int_ne_of_intEqBool_false hb hz⟩
+    | true =>
+      rw [hb] at h
+      have ih := findNonzeroCol_some n p row h
+      exact ⟨Nat.le.step ih.1, ih.2⟩
+
+/-- Lift `(n')`-vector `w` back to `(n' + 1)`-vector annihilating `row0` at pivot `p` (`row0 p = a`). -/
+def liftKernelVec (n' p : Nat) (a : Int) (row0 w : Nat → Int) (k : Nat) : Int :=
+  match Nat.beq k p with
+  | true => -(iSum n' (fun j => row0 (skipIdx p j) * w j))
+  | false =>
+    match leBool p k with
+    | false => a * w k
+    | true => a * w (k - 1)
+
+theorem liftKernelVec_at_pivot (n' p : Nat) (a : Int) (row0 w : Nat → Int) :
+    liftKernelVec n' p a row0 w p = -(iSum n' (fun j => row0 (skipIdx p j) * w j)) := by
+  unfold liftKernelVec
+  rw [nat_beq_refl p]
+
+theorem liftKernelVec_at_skip (n' p j : Nat) (a : Int) (row0 w : Nat → Int) :
+    liftKernelVec n' p a row0 w (skipIdx p j) = a * w j := by
+  unfold liftKernelVec
+  rw [skipIdx_ne_pivot p j]
+  unfold skipIdx
+  cases h : leBool p j with
+  | false =>
+    rw [h]
+  | true =>
+    have hle : p ≤ j := le_of_leBool_eq_true p j h
+    have hle1 : p ≤ j + 1 := Nat.le.step hle
+    rw [leBool_eq_true_of_le p (j + 1) hle1]
+    change a * w ((j + 1) - 1) = a * w j
+    rw [nat_succ_sub_succ j 0]
+    rfl
+
+/-- Constructive fraction-free Gaussian elimination kernel solver over `Int`:
+    pure structural recursion on `m` (`[]` axioms, zero `WellFounded`). -/
+def findIntKernel : Nat → Nat → (Nat → Nat → Int) → (Nat → Int)
+  | 0 => fun _ _ k => match k with | 0 => 1 | _ => 0
+  | m + 1 => fun n A =>
+    match n with
+    | 0 => fun _ => 0
+    | n' + 1 =>
+      match findNonzeroCol (n' + 1) (A 0) with
+      | none =>
+        let w := findIntKernel m n' (fun i j => A (i + 1) j)
+        fun k => match leBool n' k with | false => w k | true => 0
+      | some p =>
+        let a := A 0 p
+        let B : Nat → Nat → Int :=
+          fun i j => a * A (i + 1) (skipIdx p j) - A (i + 1) p * A 0 (skipIdx p j)
+        let w := findIntKernel m n' B
+        liftKernelVec n' p a (A 0) w
+
+/-- Theorem 3.4 (Constructive Fundamental Underdetermined Kernel Theorem over `Int`):
+    For ALL natural numbers `m < n` and EVERY `m x n` integer matrix `A`, `findIntKernel m n A`
+    constructively computes a vector `v` with at least one nonzero entry in `0 .. n - 1`
+    and `idotRow n (A i) v = 0` for all `i < m`. -/
+theorem T3_exists_nonzero_int_kernel : ∀ (m : Nat),
+    ∀ (n : Nat) (A : Nat → Nat → Int),
+    m < n →
+    (∃ j, j < n ∧ findIntKernel m n A j ≠ 0) ∧
+    (∀ i, i < m → idotRow n (A i) (findIntKernel m n A) = 0)
+  | 0 => fun n _ hmn => by
+    refine ⟨⟨0, hmn, fun h => nomatch h⟩, ?_⟩
+    intro i hi
+    exact False.elim (nat_not_succ_le_zero i hi)
+  | m + 1 => fun n A hmn => by
+    cases n with
+    | zero => exact False.elim (nat_not_succ_le_zero (m + 1) hmn)
+    | succ n' =>
+      have hmn' : m < n' := nat_le_of_succ_le_succ hmn
+      have hdef : findIntKernel (m + 1) (n' + 1) A =
+          (match findNonzeroCol (n' + 1) (A 0) with
+           | none =>
+             let w := findIntKernel m n' (fun i j => A (i + 1) j)
+             fun k => match leBool n' k with | false => w k | true => 0
+           | some p =>
+             let a := A 0 p
+             let B : Nat → Nat → Int :=
+               fun i j => a * A (i + 1) (skipIdx p j) - A (i + 1) p * A 0 (skipIdx p j)
+             let w := findIntKernel m n' B
+             liftKernelVec n' p a (A 0) w) := rfl
+      rw [hdef]
+      cases hpiv : findNonzeroCol (n' + 1) (A 0) with
+      | none =>
+        have hrow0 := findNonzeroCol_none (n' + 1) (A 0) hpiv
+        let B0 : Nat → Nat → Int := fun i j => A (i + 1) j
+        have ih := T3_exists_nonzero_int_kernel m n' B0 hmn'
+        let w := findIntKernel m n' B0
+        let v : Nat → Int := fun k => match leBool n' k with | false => w k | true => 0
+        constructor
+        · cases ih.1 with
+          | intro j0 hj0 =>
+            refine ⟨j0, Nat.le.step hj0.1, ?_⟩
+            change v j0 ≠ 0
+            unfold v
+            rw [leBool_eq_false_of_lt n' j0 hj0.1]
+            exact hj0.2
+        · intro i hi
+          change idotRow (n' + 1) (A i) v = 0
+          cases i with
+          | zero =>
+            unfold idotRow
+            refine Eq.trans (iSum_congr (n' + 1) (g := fun _ => 0) ?_) (iSum_zero (n' + 1))
+            intro j hj
+            rw [hrow0 j hj, int_zero_mul]
+          | succ i' =>
+            have hi' : i' < m := nat_le_of_succ_le_succ hi
+            unfold idotRow
+            change iSum n' (fun j => A (i' + 1) j * v j) + A (i' + 1) n' * v n' = 0
+            have hv_n : v n' = 0 := by
+              unfold v; rw [leBool_eq_true_of_le n' n' Nat.le.refl]
+            have hpre : iSum n' (fun j => A (i' + 1) j * v j) = idotRow n' (B0 i') w := by
+              apply iSum_congr n'
+              intro j hj
+              unfold v B0
+              rw [leBool_eq_false_of_lt n' j hj]
+            rw [hv_n, int_mul_zero, int_add_zero, hpre]
+            exact ih.2 i' hi'
+      | some p =>
+        have hp_spec := findNonzeroCol_some (n' + 1) p (A 0) hpiv
+        let a := A 0 p
+        let B : Nat → Nat → Int :=
+          fun i j => a * A (i + 1) (skipIdx p j) - A (i + 1) p * A 0 (skipIdx p j)
+        have ih := T3_exists_nonzero_int_kernel m n' B hmn'
+        let w := findIntKernel m n' B
+        let v := liftKernelVec n' p a (A 0) w
+        constructor
+        · cases ih.1 with
+          | intro j0 hj0 =>
+            refine ⟨skipIdx p j0, skipIdx_lt p n' j0 hj0.1, ?_⟩
+            change liftKernelVec n' p a (A 0) w (skipIdx p j0) ≠ 0
+            rw [liftKernelVec_at_skip n' p j0 a (A 0) w]
+            exact int_mul_ne_zero hp_spec.2 hj0.2
+        · intro i hi
+          change idotRow (n' + 1) (A i) v = 0
+          unfold idotRow
+          rw [iSum_extract_at n' p (fun k => A i k * v k) hp_spec.1]
+          have h_at_skip : iSum n' (fun j => A i (skipIdx p j) * v (skipIdx p j)) =
+                           iSum n' (fun j => A i (skipIdx p j) * (a * w j)) :=
+            iSum_congr n' (fun j _ => by
+              unfold v
+              rw [liftKernelVec_at_skip n' p j a (A 0) w])
+          unfold v at h_at_skip ⊢
+          rw [h_at_skip, liftKernelVec_at_pivot n' p a (A 0) w]
+          let S0 := iSum n' (fun j => A 0 (skipIdx p j) * w j)
+          cases i with
+          | zero =>
+            have hpull : iSum n' (fun j => A 0 (skipIdx p j) * (a * w j)) = a * S0 := by
+              rw [iSum_mul_left n' a (fun j => A 0 (skipIdx p j) * w j)]
+              apply iSum_congr n'
+              intro j _
+              rw [← int_mul_assoc (A 0 (skipIdx p j)) a (w j),
+                  int_mul_comm (A 0 (skipIdx p j)) a, int_mul_assoc]
+            change iSum n' (fun j => A 0 (skipIdx p j) * (a * w j)) + a * (-S0) = 0
+            rw [hpull, int_mul_neg a S0, int_add_right_neg (a * S0)]
+          | succ i' =>
+            have hi' : i' < m := nat_le_of_succ_le_succ hi
+            have hterm1 : iSum n' (fun j => A (i' + 1) (skipIdx p j) * (a * w j)) =
+                          iSum n' (fun j => (a * A (i' + 1) (skipIdx p j)) * w j) := by
+              apply iSum_congr n'
+              intro j _
+              rw [← int_mul_assoc, int_mul_comm (A (i' + 1) (skipIdx p j)) a]
+            have hterm2 : A (i' + 1) p * (-S0) =
+                          -(iSum n' (fun j => (A (i' + 1) p * A 0 (skipIdx p j)) * w j)) := by
+              rw [int_mul_neg]
+              apply congrArg Int.neg
+              rw [iSum_mul_left n' (A (i' + 1) p) (fun j => A 0 (skipIdx p j) * w j)]
+              apply iSum_congr n'
+              intro j _
+              rw [int_mul_assoc]
+            change iSum n' (fun j => A (i' + 1) (skipIdx p j) * (a * w j)) + A (i' + 1) p * (-S0) = 0
+            rw [hterm1, hterm2, ← int_sub_eq_add_neg, ← iSum_sub]
+            have hsub_mul : iSum n' (fun j => (a * A (i' + 1) (skipIdx p j)) * w j -
+                                              (A (i' + 1) p * A 0 (skipIdx p j)) * w j) =
+                            idotRow n' (B i') w :=
+              iSum_congr n' (fun j _ => Eq.symm (int_sub_mul _ _ (w j)))
+            rw [hsub_mul]
+            exact ih.2 i' hi'
+
+/-! ### Lifting `T3_exists_nonzero_int_kernel` to Arbitrary Rational Matrices (`RatQ`) -/
+
+def prodRange : Nat → (Nat → Nat) → Nat
+  | 0, _ => 1
+  | n + 1, f => prodRange n f * f n
+
+def prodExcept (n : Nat) (f : Nat → Nat) (j : Nat) : Nat :=
+  prodRange n (fun s => match Nat.beq s j with | true => 1 | false => f s)
+
+theorem prodRange_pos : ∀ (n : Nat) (f : Nat → Nat),
+    (∀ s, s < n → 0 < f s) → 0 < prodRange n f
+  | 0, _, _ => Nat.le.refl
+  | n + 1, f, hf => by
+    change 0 < prodRange n f * f n
+    have h1 := prodRange_pos n f (fun s hs => hf s (Nat.le.step hs))
+    have h2 := hf n Nat.le.refl
+    have hm := nat_mul_lt_mul_of_pos_right h1 h2
+    rw [Nat.zero_mul] at hm
+    exact hm
+
+theorem prodRange_congr : ∀ (n : Nat) {f g : Nat → Nat},
+    (∀ s, s < n → f s = g s) → prodRange n f = prodRange n g
+  | 0, _, _, _ => rfl
+  | n + 1, _, _, h => by
+    change prodRange n _ * _ = prodRange n _ * _
+    rw [prodRange_congr n (fun s hs => h s (Nat.le.step hs)), h n Nat.le.refl]
+
+theorem prodRange_eq_mul_prodExcept : ∀ (n j : Nat) (f : Nat → Nat),
+    j < n → prodRange n f = f j * prodExcept n f j
+  | 0, j, _, hj => False.elim (nat_not_succ_le_zero j hj)
+  | n + 1, j, f, hj => by
+    cases hbeq : Nat.beq n j with
+    | true =>
+      have hnj := Nat.eq_of_beq_eq_true hbeq
+      rw [← hnj]
+      unfold prodExcept
+      change prodRange n f * f n =
+             f n * (prodRange n (fun s => match Nat.beq s n with | true => 1 | false => f s) *
+                    (match Nat.beq n n with | true => 1 | false => f n))
+      rw [nat_beq_refl n, Nat.mul_one, Nat.mul_comm (prodRange n f) (f n)]
+      apply congrArg (fun u => f n * u)
+      apply prodRange_congr n
+      intro s hs
+      cases hsn : Nat.beq s n with
+      | false => rfl
+      | true =>
+        rw [Nat.eq_of_beq_eq_true hsn] at hs
+        exact False.elim (nat_lt_irrefl n hs)
+    | false =>
+      have hne : j ≠ n := fun heq => nat_ne_of_beq_eq_false hbeq (Eq.symm heq)
+      have hlt : j < n := nat_lt_of_lt_succ_of_ne hj hne
+      have ih := prodRange_eq_mul_prodExcept n j f hlt
+      unfold prodExcept at ih ⊢
+      change prodRange n f * f n =
+             f j * (prodRange n (fun s => match Nat.beq s j with | true => 1 | false => f s) *
+                    (match Nat.beq n j with | true => 1 | false => f n))
+      rw [hbeq, ih, nat_mul_assoc]
+
+/-- Clear denominators of a `dHub x dTrue` rational matrix row-by-row into an exact `Int` matrix. -/
+def clearRowToInt (dTrue : Nat) (T_hb : QMat) : Nat → Nat → Int :=
+  fun i j => (T_hb i j).num * Int.ofNat (prodExcept dTrue (fun s => qDen (T_hb i s)) j)
+
+/-- Computable rational kernel witness for any `dHub x dTrue` rational matrix (`dHub < dTrue`). -/
+def findRatKernel (dHub dTrue : Nat) (T_hb : QMat) : QVec :=
+  let vInt := findIntKernel dHub dTrue (clearRowToInt dTrue T_hb)
+  fun j => qOfInt (vInt j)
+
+theorem qSum_ofInt : ∀ (n : Nat) (f : Nat → Int),
+    qEq (qSum n (fun j => qOfInt (f j))) (qOfInt (iSum n f))
+  | 0, _ => rfl
+  | n + 1, f => by
+    refine qEq_trans (qEq_add (qSum_ofInt n f) (qEq_refl (qOfInt (f n)))) ?_
+    unfold qEq qAdd qOfInt qDenInt qDen
+    change (iSum n f * 1 + f n * 1) * 1 = (iSum n f + f n) * 1
+    rw [int_mul_one, int_mul_one, int_mul_one, int_mul_one]
+
+/-- Theorem 3.5 (Constructive Underdetermined Rational Kernel Theorem — `forall d_hub < d_true`):
+    For ALL `dHub < dTrue` and EVERY `dHub x dTrue` rational matrix `T_hb`, `findRatKernel`
+    constructively produces `v : QVec` with `||v||_2^2 > 0` and `T_hb v = 0` (`qvecEq`). -/
+theorem T3_exists_nonzero_rat_kernel (dHub dTrue : Nat) (T_hb : QMat)
+    (hlt : dHub < dTrue) :
+    let v := findRatKernel dHub dTrue T_hb
+    qLt qZero (qvecNormSq dTrue v) ∧
+    qvecEq dHub (qmv dTrue T_hb v) qzeroVec := by
+  let Aint := clearRowToInt dTrue T_hb
+  let vInt := findIntKernel dHub dTrue Aint
+  let v : QVec := findRatKernel dHub dTrue T_hb
+  have hint := T3_exists_nonzero_int_kernel dHub dTrue Aint hlt
+  constructor
+  · cases hint.1 with
+    | intro j0 hj0 =>
+      apply qvecNormSq_pos_of_entry_ne_zero dTrue j0 v hj0.1
+      intro hq0
+      exact hj0.2 ((qEq_zero_iff (v j0)).mp hq0)
+  · intro i hi
+    -- Let Di = prodRange dTrue (fun s => qDen (T_hb i s)) > 0
+    let Di := prodRange dTrue (fun s => qDen (T_hb i s))
+    have hDi_pos : 0 < Di := prodRange_pos dTrue _ (fun s _ => nat_succ_le_succ (nat_zero_le _))
+    let qDi := qOfInt (Int.ofNat Di)
+    have hDi_ne : qDi.num ≠ 0 := by
+      intro hz
+      have hn : Di = 0 := Int.ofNat.inj hz
+      rw [hn] at hDi_pos
+      exact nat_lt_irrefl 0 hDi_pos
+    -- Show qDi * (qmv dTrue T_hb v i) == qOfInt (idotRow dTrue (Aint i) vInt) == qZero!
+    have hscaled : qEq (qMul qDi (qmv dTrue T_hb v i)) (qOfInt (idotRow dTrue (Aint i) vInt)) := by
+      unfold qmv qvecDot
+      have h1 := qSum_mul_left dTrue qDi (fun j => qMul (T_hb i j) (v j))
+      have h2 : qEq (qSum dTrue (fun j => qMul qDi (qMul (T_hb i j) (v j))))
+                    (qSum dTrue (fun j => qOfInt (Aint i j * vInt j))) := by
+        refine qSum_congr dTrue ?_
+        intro j hj
+        -- Show qMul qDi (qMul (T_hb i j) (qOfInt (vInt j))) == qOfInt (Aint i j * vInt j)
+        unfold qEq qMul qDi qOfInt Aint clearRowToInt qDenInt qDen
+        change (Int.ofNat Di * ((T_hb i j).num * vInt j)) * 1 =
+               (((T_hb i j).num * Int.ofNat (prodExcept dTrue (fun s => (T_hb i s).denPred + 1) j)) * vInt j) *
+               Int.ofNat (mulDenPred 0 (mulDenPred (T_hb i j).denPred 0) + 1)
+        have hden_rhs : mulDenPred 0 (mulDenPred (T_hb i j).denPred 0) + 1 = qDen (T_hb i j) := by
+          rw [qDen_mulDenPred, qDen_mulDenPred, Nat.one_mul, Nat.mul_one]
+          rfl
+        rw [hden_rhs, int_mul_one]
+        have hDi_split : Di = qDen (T_hb i j) * prodExcept dTrue (fun s => qDen (T_hb i s)) j :=
+          prodRange_eq_mul_prodExcept dTrue j (fun s => qDen (T_hb i s)) hj
+        rw [hDi_split, int_ofNat_mul]
+        -- Rearrange (d * P) * (n * v) = ((n * P) * v) * d
+        let d := Int.ofNat (qDen (T_hb i j))
+        let P := Int.ofNat (prodExcept dTrue (fun s => qDen (T_hb i s)) j)
+        let n := (T_hb i j).num
+        let wj := vInt j
+        change (d * P) * (n * wj) = ((n * P) * wj) * d
+        rw [int_mul_comm ((n * P) * wj) d, int_mul_assoc d P (n * wj), ← int_mul_assoc P n wj, int_mul_comm P n]
+      exact qEq_trans h1 (qEq_trans h2 (qSum_ofInt dTrue (fun j => Aint i j * vInt j)))
+    have hker0 : idotRow dTrue (Aint i) vInt = 0 := hint.2 i hi
+    have hscaled0 : qEq (qMul qDi (qmv dTrue T_hb v i)) qZero := by
+      rw [hker0] at hscaled
+      exact hscaled
+    -- Multiply on the left by qInv qDi!
+    have hcancel1 : qEq (qmv dTrue T_hb v i) (qMul (qInv qDi) (qMul qDi (qmv dTrue T_hb v i))) :=
+      qEq_symm (qEq_trans (qEq_symm (qMul_assoc (qInv qDi) qDi _))
+        (qEq_trans (qEq_mul (qInv_mul_cancel hDi_ne) (qEq_refl _)) (qOne_mul _)))
+    exact qEq_trans hcancel1 (qEq_trans (qEq_mul (qEq_refl (qInv qDi)) hscaled0) (qMul_zero (qInv qDi)))
+
+/-- Theorem 3.6 (General Rank-Deficiency / Bottleneck Obstruction Theorem):
+    Whenever a hub map factors through a strictly smaller dimension (`dHub < dTrue`), for EVERY
+    encoder `T_hb` (`dHub x dTrue`) and EVERY return map `T_bh` (`dTrue x dHub`), there ALWAYS
+    constructively exists a nonzero factual vector `v in ker(T_hb)` (`||v||_2^2 > 0`) whose
+    round-trip reconstruction error equals `||v||_2^2` and is **strictly positive (`holonomySq > 0`)**! -/
+theorem T3_bottleneck_rank_deficiency_obstruction
+    (dHub dTrue : Nat) (T_hb T_bh : QMat) (hlt : dHub < dTrue) :
+    ∃ v : QVec,
+      qLt qZero (qvecNormSq dTrue v) ∧
+      qvecEq dHub (qmv dTrue T_hb v) qzeroVec ∧
+      qEq (holonomySq dTrue (hubRoundTrip dTrue dHub T_bh T_hb) v) (qvecNormSq dTrue v) ∧
+      qLt qZero (holonomySq dTrue (hubRoundTrip dTrue dHub T_bh T_hb) v) := by
+  let v := findRatKernel dHub dTrue T_hb
+  have hker := T3_exists_nonzero_rat_kernel dHub dTrue T_hb hlt
+  refine ⟨v, hker.1, hker.2, ?_, ?_⟩
+  · -- Show holonomySq (T_bh o T_hb) v == ||0 - v||^2 == ||v||^2
+    have hrt0 : qvecEq dTrue (qmv dTrue (hubRoundTrip dTrue dHub T_bh T_hb) v) qzeroVec :=
+      qvecEq_trans (qvecEq_symm (qmv_mul dTrue dHub dTrue T_bh T_hb v))
+        (qvecEq_trans (qmv_congr (qmatEq_refl dTrue dHub T_bh) hker.2)
+          (qmv_zero_vec dTrue dHub T_bh))
+    have hhol_eq : qEq (holonomySq dTrue (hubRoundTrip dTrue dHub T_bh T_hb) v) (qvecNormSq dTrue v) := by
+      unfold holonomySq qvecNormSq qvecDot holonomyVec
+      refine qSum_congr dTrue ?_
+      intro k hk
+      -- (0 - v_k)^2 == v_k^2
+      have h0sub : qEq (qSub (qmv dTrue (hubRoundTrip dTrue dHub T_bh T_hb) v k) (v k)) (qNeg (v k)) :=
+        qEq_trans (qEq_sub (hrt0 k hk) (qEq_refl (v k)))
+          (qEq_trans (qSub_eq_add_neg qZero (v k)) (qZero_add (qNeg (v k))))
+      have hneg_sq : qEq (qMul (qNeg (v k)) (qNeg (v k))) (qMul (v k) (v k)) := by
+        unfold qEq qMul qNeg qDenInt qDen
+        change ((- (v k).num) * (- (v k).num)) * Int.ofNat (mulDenPred (v k).denPred (v k).denPred + 1) =
+               ((v k).num * (v k).num) * Int.ofNat (mulDenPred (v k).denPred (v k).denPred + 1)
+        rw [int_neg_mul, int_mul_neg, int_neg_neg]
+      exact qEq_trans (qEq_mul h0sub h0sub) hneg_sq
+    exact hhol_eq
+  · -- Strict positivity follows immediately from holonomySq == ||v||^2 > 0!
+    have hrt0 : qvecEq dTrue (qmv dTrue (hubRoundTrip dTrue dHub T_bh T_hb) v) qzeroVec :=
+      qvecEq_trans (qvecEq_symm (qmv_mul dTrue dHub dTrue T_bh T_hb v))
+        (qvecEq_trans (qmv_congr (qmatEq_refl dTrue dHub T_bh) hker.2)
+          (qmv_zero_vec dTrue dHub T_bh))
+    have hhol_eq : qEq (holonomySq dTrue (hubRoundTrip dTrue dHub T_bh T_hb) v) (qvecNormSq dTrue v) := by
+      unfold holonomySq qvecNormSq qvecDot holonomyVec
+      refine qSum_congr dTrue ?_; intro k hk
+      have h0sub : qEq (qSub (qmv dTrue (hubRoundTrip dTrue dHub T_bh T_hb) v k) (v k)) (qNeg (v k)) :=
+        qEq_trans (qEq_sub (hrt0 k hk) (qEq_refl (v k)))
+          (qEq_trans (qSub_eq_add_neg qZero (v k)) (qZero_add (qNeg (v k))))
+      have hneg_sq : qEq (qMul (qNeg (v k)) (qNeg (v k))) (qMul (v k) (v k)) := by
+        unfold qEq qMul qNeg qDenInt qDen
+        change ((- (v k).num) * (- (v k).num)) * Int.ofNat (mulDenPred (v k).denPred (v k).denPred + 1) =
+               ((v k).num * (v k).num) * Int.ofNat (mulDenPred (v k).denPred (v k).denPred + 1)
+        rw [int_neg_mul, int_mul_neg, int_neg_neg]
+      exact qEq_trans (qEq_mul h0sub h0sub) hneg_sq
+    exact qLt_congr (qEq_refl qZero) (qEq_symm hhol_eq) hker.1
+
+theorem allRangeAux_false_witness : ∀ (len start : Nat) (p : Nat → Bool),
+    allRangeAux start len p = false → ∃ k, k < len ∧ p (start + k) = false
+  | 0, _, _, h => Bool.noConfusion h
+  | len + 1, start, p, h => by
+    unfold allRangeAux at h
+    cases hp : p start with
+    | false =>
+      refine ⟨0, nat_succ_le_succ (nat_zero_le len), ?_⟩
+      rw [Nat.add_zero]
+      exact hp
+    | true =>
+      rw [hp] at h
+      cases allRangeAux_false_witness len (start + 1) p h with
+      | intro k hk =>
+        refine ⟨k + 1, nat_succ_le_succ hk.1, ?_⟩
+        have hidx : (start + 1) + k = start + (k + 1) := by
+          rw [Nat.add_assoc, Nat.add_comm 1 k]
+        rw [← hidx]
+        exact hk.2
+
+theorem holonomySq_of_annihilated (d : Nat) (L : QMat) (z : QVec)
+    (hz0 : qvecEq d (qmv d L z) qzeroVec) :
+    qEq (holonomySq d L z) (qvecNormSq d z) := by
+  unfold holonomySq qvecNormSq qvecDot holonomyVec
+  refine qSum_congr d ?_
+  intro k hk
+  have h0sub : qEq (qSub (qmv d L z k) (z k)) (qNeg (z k)) :=
+    qEq_trans (qEq_sub (hz0 k hk) (qEq_refl (z k)))
+      (qEq_trans (qSub_eq_add_neg qZero (z k)) (qZero_add (qNeg (z k))))
+  have hneg_sq : qEq (qMul (qNeg (z k)) (qNeg (z k))) (qMul (z k) (z k)) := by
+    unfold qEq qMul qNeg qDenInt qDen
+    change ((- (z k).num) * (- (z k).num)) * Int.ofNat (mulDenPred (z k).denPred (z k).denPred + 1) =
+           ((z k).num * (z k).num) * Int.ofNat (mulDenPred (z k).denPred (z k).denPred + 1)
+    rw [int_neg_mul, int_mul_neg, int_neg_neg]
+  exact qEq_trans (qEq_mul h0sub h0sub) hneg_sq
+
+/-- Theorem 3.7 (Embedded Faithful-Subspace Closed-Cycle Bottleneck Obstruction):
+    In any ambient dimension `dA` carrying a `dTrue`-dimensional faithful subspace `Im(P_S)`
+    (`L_S P_S = I_{dTrue}`), if a closed cycle `A -> H -> B -> H -> A` factors through a hub of
+    dimension `dHub < dTrue`, there ALWAYS constructively exists `c` with `z = P_S c` in `Im(P_S)`
+    such that `||z||_2^2 > 0`, `T_{H<-A} z = 0`, and `holonomySq L_{A->B->A} z = ||z||_2^2 > 0`! -/
+theorem T3_embedded_subspace_cycle_bottleneck_obstruction
+    (dA dB dTrue dHub : Nat) (P_S L_S T_ah T_hb T_bh T_ha : QMat)
+    (hleftInv : qmatEq dTrue dTrue (qmatMul dTrue dA dTrue L_S P_S) qmatEye)
+    (hlt : dHub < dTrue) :
+    ∃ c : QVec,
+      qLt qZero (qvecNormSq dA (qmv dTrue P_S c)) ∧
+      qvecEq dHub (qmv dA T_ha (qmv dTrue P_S c)) qzeroVec ∧
+      qEq (holonomySq dA (hubCycleABA dA dB dHub T_ah T_hb T_bh T_ha) (qmv dTrue P_S c))
+          (qvecNormSq dA (qmv dTrue P_S c)) ∧
+      qLt qZero (holonomySq dA (hubCycleABA dA dB dHub T_ah T_hb T_bh T_ha) (qmv dTrue P_S c)) := by
+  let M := qmatMul dHub dA dTrue T_ha P_S
+  let c := findRatKernel dHub dTrue M
+  have hc := T3_exists_nonzero_rat_kernel dHub dTrue M hlt
+  let z := qmv dTrue P_S c
+  let L := hubCycleABA dA dB dHub T_ah T_hb T_bh T_ha
+  -- 1. Show ||z||_2^2 > 0: since L_S z == c and ||c||_2^2 > 0, some entry of z is nonzero!
+  have hz_pos : qLt qZero (qvecNormSq dA z) := by
+    have hL_z : qvecEq dTrue (qmv dA L_S z) c :=
+      qvecEq_trans (qmv_mul dTrue dA dTrue L_S P_S c)
+        (qvecEq_trans (qmv_congr hleftInv (qvecEq_refl dTrue c)) (qmv_eye dTrue c))
+    cases hall0 : allRangeAux 0 dA (fun i => intEqBool (z i).num 0) with
+    | true =>
+      have hz_all0 : qvecEq dA z qzeroVec := by
+        intro i hi
+        have hb := allRangeAux_sound dA 0 (fun r => intEqBool (z r).num 0) hall0 i hi
+        rw [Nat.zero_add] at hb
+        exact (qEq_zero_iff (z i)).mpr (int_eq_of_intEqBool hb)
+      have hc0 : qvecEq dTrue c qzeroVec :=
+        qvecEq_trans (qvecEq_symm hL_z)
+          (qvecEq_trans (qmv_congr (qmatEq_refl dTrue dA L_S) hz_all0) (qmv_zero_vec dTrue dA L_S))
+      exact False.elim (qLt_ne_zero hc.1 (qvecNormSq_eq_zero_of_qvecEq_zero dTrue c hc0))
+    | false =>
+      cases allRangeAux_false_witness dA 0 (fun i => intEqBool (z i).num 0) hall0 with
+      | intro i0 hi0 =>
+        have hfalse : intEqBool (z i0).num 0 = false := by
+          have h := hi0.2
+          rw [Nat.zero_add] at h
+          exact h
+        apply qvecNormSq_pos_of_entry_ne_zero dA i0 z hi0.1
+        intro hq0
+        exact int_ne_of_intEqBool_false hfalse ((qEq_zero_iff (z i0)).mp hq0)
+  -- 2. Show T_ha z == (T_ha P_S) c == M c == 0!
+  have hTha_z : qvecEq dHub (qmv dA T_ha z) qzeroVec :=
+    qvecEq_trans (qmv_mul dHub dA dTrue T_ha P_S c) hc.2
+  -- 3. Show L z == 0!
+  let P_ab := hubPairMap dA dHub dB T_ah T_hb
+  let P_ba := hubPairMap dB dHub dA T_bh T_ha
+  have hPba_z : qvecEq dB (qmv dA P_ba z) qzeroVec :=
+    qvecEq_trans (qvecEq_symm (qmv_mul dB dHub dA T_bh T_ha z))
+      (qvecEq_trans (qmv_congr (qmatEq_refl dB dHub T_bh) hTha_z) (qmv_zero_vec dB dHub T_bh))
+  have hLz0 : qvecEq dA (qmv dA L z) qzeroVec :=
+    qvecEq_trans (qvecEq_symm (qmv_mul dA dB dA P_ab P_ba z))
+      (qvecEq_trans (qmv_congr (qmatEq_refl dA dB P_ab) hPba_z) (qmv_zero_vec dA dB P_ab))
+  have hhol_eq : qEq (holonomySq dA L z) (qvecNormSq dA z) :=
+    holonomySq_of_annihilated dA L z hLz0
+  exact ⟨c, hz_pos, hTha_z, hhol_eq, qLt_congr (qEq_refl qZero) (qEq_symm hhol_eq) hz_pos⟩
+
+/-! ## Section 3: Constructive `6 -> 4 -> 6` Rectangular Bottleneck & 3-Plane Loop Witnesses -/
+
+/-- Explicit non-diagonal `SO(4)` gauge matrix `Q_B = R_{3,4,5} (+) R_{5,12,13}` on `B = Q^4`. -/
+def QB_so4 : QMat := matOfLists [
+  [frac 3 5, frac (-4) 5, qZero, qZero],
+  [frac 4 5, frac 3 5, qZero, qZero],
+  [qZero, qZero, frac 5 13, frac (-12) 13],
+  [qZero, qZero, frac 12 13, frac 5 13]
+]
+
+/-- Explicit non-diagonal `SO(6)` gauge matrices `Q_A, Q_C` on `A = Q^6` and `C = Q^6`. -/
+def QA_so6 : QMat := matOfLists [
+  [frac 3 5, frac (-4) 5, qZero, qZero, qZero, qZero],
+  [frac 4 5, frac 3 5, qZero, qZero, qZero, qZero],
+  [qZero, qZero, frac 5 13, frac (-12) 13, qZero, qZero],
+  [qZero, qZero, frac 12 13, frac 5 13, qZero, qZero],
+  [qZero, qZero, qZero, qZero, frac 8 17, frac (-15) 17],
+  [qZero, qZero, qZero, qZero, frac 15 17, frac 8 17]
+]
+
+def QC_so6 : QMat := matOfLists [
+  [frac 4 5, frac (-3) 5, qZero, qZero, qZero, qZero],
+  [frac 3 5, frac 4 5, qZero, qZero, qZero, qZero],
+  [qZero, qZero, frac 12 13, frac (-5) 13, qZero, qZero],
+  [qZero, qZero, frac 5 13, frac 12 13, qZero, qZero],
+  [qZero, qZero, qZero, qZero, frac 15 17, frac (-8) 17],
+  [qZero, qZero, qZero, qZero, frac 8 17, frac 15 17]
+]
+
+def R1_rot2 : QMat := matOfLists [
+  [frac 3 5, frac (-4) 5],
+  [frac 4 5, frac 3 5]
+]
+
+/-- First 2 columns of `Q_A, Q_B, Q_C` spanning the 2D faithful subspaces (`r_true = 2`). -/
+def PA_obs2 : QMat := fun i j => if leBool (j + 1) 2 then QA_so6 i j else qZero
+def PB_obs2 : QMat := fun i j => if leBool (j + 1) 2 then QB_so4 i j else qZero
+def PC_obs2 : QMat := fun i j => if leBool (j + 1) 2 then QC_so6 i j else qZero
+
+/-- Hub maps across `6 -> 4 -> 6` (`d_A = 6, d_B = 4, d_C = 6, d_hub = 2`):
+    - `A` scales `(3, 1)`, Hub `H` scales `(2, 1)`, `B` scales `(2, 1)` on `R1_rot2`, `C` scales `(1, 1)` on `R1_rot2`. -/
+def TH_from_A_6_2 : QMat :=
+  qmatMul 2 2 6 (matOfLists [[frac 2 3, qZero], [qZero, qOne]]) (qmatTranspose PA_obs2)
+
+def TB_from_H_4_2 : QMat :=
+  qmatMul 4 2 2 PB_obs2
+    (qmatMul 2 2 2 (matOfLists [[qOfInt 2, qZero], [qZero, qOne]])
+      (qmatMul 2 2 2 R1_rot2 (matOfLists [[frac 1 2, qZero], [qZero, qOne]])))
+
+def TH_from_B_2_4 : QMat :=
+  qmatMul 2 2 4 (matOfLists [[qOfInt 2, qZero], [qZero, qOne]])
+    (qmatMul 2 2 4 (qmatTranspose R1_rot2)
+      (qmatMul 2 2 4 (matOfLists [[frac 1 2, qZero], [qZero, qOne]]) (qmatTranspose PB_obs2)))
+
+def TC_from_H_6_2 : QMat :=
+  qmatMul 6 2 2 PC_obs2
+    (qmatMul 2 2 2 R1_rot2 (matOfLists [[frac 1 2, qZero], [qZero, qOne]]))
+
+/-- Unseen 4-vector held-out test batch `test_2d = [[5, 4, 7, -3], [2, -6, 1, 8]]`. -/
+def Test2D_batch : QMat := matOfLists [
+  [qOfInt 5, qOfInt 4, qOfInt 7, qOfInt (-3)],
+  [qOfInt 2, qOfInt (-6), qOfInt 1, qOfInt 8]
+]
+
+def ZA_test_6x4 : QMat :=
+  qmatMul 6 2 4 PA_obs2
+    (qmatMul 2 2 4 (matOfLists [[qOfInt 3, qZero], [qZero, qOne]]) Test2D_batch)
+
+def ZC_test_6x4 : QMat :=
+  qmatMul 6 2 4 PC_obs2 (qmatMul 2 2 4 R1_rot2 Test2D_batch)
+
+/-- Rank-deficient `r_hub = 2 < r_true = 3` (`6 -> 2 -> 6`) operators & 3D held-out test batch. -/
+def PA_obs3 : QMat := fun i j => if leBool (j + 1) 3 then QA_so6 i j else qZero
+def PC_obs3 : QMat := fun i j => if leBool (j + 1) 3 then QC_so6 i j else qZero
+
+def TCA_direct_r3 : QMat := qmatMul 6 3 6 PC_obs3 (qmatTranspose PA_obs3)
+def TCA_via_hub2 : QMat := qmatMul 6 2 6 PC_obs2 (qmatTranspose PA_obs2)
+
+def Test3D_channels : QMat := matOfLists [
+  [qOfInt 15, qOfInt 12, qOfInt 21, qOfInt (-9)],
+  [qOfInt 4, qOfInt (-12), qOfInt 2, qOfInt 16],
+  [qOfInt 4, qOfInt (-5), qOfInt 3, qOfInt 2]
+]
+
+def ZA3_test_6x4 : QMat := qmatMul 6 3 4 PA_obs3 Test3D_channels
+def ZC3_test_6x4 : QMat := qmatMul 6 3 4 PC_obs3 Test3D_channels
+
+/-- Theorem 3.8 (Constructive `6 -> 4 -> 6` Rectangular Bottleneck Dichotomy Witness):
+    Simultaneously certifies across `d_A = 6 -> d_B = 4 (< 6) -> d_C = 6`:
+    1. Orthogonal gauges `Q_A in SO(6)`, `Q_B in SO(4)`, `Q_C in SO(6)`.
+    2. Ambient non-identity on `B`: `||T_{B<-H} T_{H<-B} - I_4||_F^2 = 2 > 0` (annihilates 2D complement).
+    3. Disjoint unseen held-out exact recovery (`r_hub = 2 = r_true`):
+       `||(T_{C<-H} T_{H<-B})(T_{B<-H} T_{H<-A}) Z_{A,test} - Z_{C,test}||_F^2 = 0`.
+    4. Rank-deficient hub lower bound (`r_hub = 2 < r_true = 3`):
+       operator Frobenius defect `||T_{via H_2} - T_{direct, r=3}||_F^2 = 1 > 0` and unseen 3D
+       held-out test error `||T_{via H_2} Z_{A3,test} - Z_{C3,test}||_F^2 = 54 > 0`! -/
+theorem T3_bottleneck_6_4_6_witness :
+    IsLeftIsometry 6 6 QA_so6 ∧
+    IsLeftIsometry 4 4 QB_so4 ∧
+    IsLeftIsometry 6 6 QC_so6 ∧
+    qEq (qmatFrobSq 4 4 (qmatSub (hubRoundTrip 4 2 TB_from_H_4_2 TH_from_B_2_4) qmatEye)) (qOfInt 2) ∧
+    qEq (qmatFrobSq 6 4
+          (qmatSub (qmatMul 6 6 4
+                     (qmatMul 6 4 6 (hubPairMap 6 2 4 TC_from_H_6_2 TH_from_B_2_4)
+                                    (hubPairMap 4 2 6 TB_from_H_4_2 TH_from_A_6_2))
+                     ZA_test_6x4)
+                   ZC_test_6x4)) qZero ∧
+    qEq (qmatFrobSq 6 6 (qmatSub TCA_via_hub2 TCA_direct_r3)) qOne ∧
+    qEq (qmatFrobSq 6 4 (qmatSub (qmatMul 6 6 4 TCA_via_hub2 ZA3_test_6x4) ZC3_test_6x4)) (qOfInt 54) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · apply qmatEq_of_qmatEqBool; exact rfl
+  · apply qmatEq_of_qmatEqBool; exact rfl
+  · apply qmatEq_of_qmatEqBool; exact rfl
+  · apply qEq_of_qEqBool; exact rfl
+  · apply qEq_of_qEqBool; exact rfl
+  · apply qEq_of_qEqBool; exact rfl
+  · apply qEq_of_qEqBool; exact rfl
+
+/-! ### 3-Plane Non-Coplanar Grassmannian Closed-Cycle `A -> B -> C -> A` Holonomy Witness -/
+
+/-- Exact `2 x 2` determinant `M_{00} M_{11} - M_{01} M_{10}`. -/
+def det2x2 (M : QMat) : RatQ :=
+  qSub (qMul (M 0 0) (M 1 1)) (qMul (M 0 1) (M 1 0))
+
+/-- Certified `SO(2)` Procrustes polar alignment `R_{YX}` of overlap `M_{YX} = E_Y^T E_X`:
+    `R_{YX}^T R_{YX} = I_2`, `det(R_{YX}) = 1`, and `S_{YX} = R_{YX}^T (E_Y^T E_X)` is symmetric
+    strictly positive-definite (`S^T = S`, `S_{00} > 0`, `det(S) > 0`). -/
+structure IsCertified2DPolarFactor (EY EX R_YX : QMat) : Prop where
+  rotIso   : IsLeftIsometry 2 2 R_YX
+  rotSO2   : qEq (det2x2 R_YX) qOne
+  polarSym : qmatEq 2 2
+               (qmatTranspose (qmatMul 2 2 2 (qmatTranspose R_YX) (qmatMul 2 3 2 (qmatTranspose EY) EX)))
+               (qmatMul 2 2 2 (qmatTranspose R_YX) (qmatMul 2 3 2 (qmatTranspose EY) EX))
+  polarPos : qLt qZero ((qmatMul 2 2 2 (qmatTranspose R_YX) (qmatMul 2 3 2 (qmatTranspose EY) EX)) 0 0) ∧
+             qLt qZero (det2x2 (qmatMul 2 2 2 (qmatTranspose R_YX) (qmatMul 2 3 2 (qmatTranspose EY) EX)))
+
+/-- Parametric Plane-Chain Loop Telescoping Theorem:
+    For ANY ambient dimension `d`, plane dimension `r`, left-isometric plane bases `EB, EC`
+    (`EB^T EB = I_r`, `EC^T EC = I_r`), and in-plane transport maps `R_BA, R_CB, R_AC`, composing
+    the ambient fitted maps `(EA R_AC EC^T)(EC R_CB EB^T)(EB R_BA EA^T)` telescopes identically to
+    `EA (R_AC R_CB R_BA) EA^T`! -/
+theorem T3_plane_chain_loop_telescopes
+    (d r : Nat) (EA EB EC R_BA R_CB R_AC : QMat)
+    (hEB : IsLeftIsometry d r EB) (hEC : IsLeftIsometry d r EC) :
+    let T_BA := qmatMul d r d EB (qmatMul r r d R_BA (qmatTranspose EA))
+    let T_CB := qmatMul d r d EC (qmatMul r r d R_CB (qmatTranspose EB))
+    let T_AC := qmatMul d r d EA (qmatMul r r d R_AC (qmatTranspose EC))
+    let R_loop := qmatMul r r r R_AC (qmatMul r r r R_CB R_BA)
+    qmatEq d d (qmatMul d d d T_AC (qmatMul d d d T_CB T_BA))
+               (qmatMul d r d EA (qmatMul r r d R_loop (qmatTranspose EA))) := by
+  intro T_BA T_CB T_AC R_loop
+  let EAt := qmatTranspose EA
+  let EBt := qmatTranspose EB
+  let ECt := qmatTranspose EC
+  -- Step 1: T_CB * T_BA == EC * ((R_CB * R_BA) * EAt) using EB^T EB = I_r!
+  have hCB_BA : qmatEq d d (qmatMul d d d T_CB T_BA)
+      (qmatMul d r d EC (qmatMul r r d (qmatMul r r r R_CB R_BA) EAt)) := by
+    let X1 := qmatMul r r d R_BA EAt
+    have a1 := qmatEq_symm (qmatMul_assoc d r d d EC (qmatMul r r d R_CB EBt) T_BA)
+    have a2 := qmatMul_congr (qmatEq_refl d r EC)
+                 (qmatEq_symm (qmatMul_assoc r r d d R_CB EBt (qmatMul d r d EB X1)))
+    have a3 := qmatMul_congr (qmatEq_refl d r EC)
+                 (qmatMul_congr (qmatEq_refl r r R_CB)
+                   (qmatEq_trans (qmatMul_assoc r d r d EBt EB X1)
+                     (qmatEq_trans (qmatMul_congr hEB (qmatEq_refl r d X1)) (qmatMul_eye_left r d X1))))
+    have a4 := qmatMul_congr (qmatEq_refl d r EC) (qmatMul_assoc r r r d R_CB R_BA EAt)
+    exact qmatEq_trans a1 (qmatEq_trans a2 (qmatEq_trans a3 a4))
+  -- Step 2: T_AC * (EC * ((R_CB * R_BA) * EAt)) == EA * (R_loop * EAt) using EC^T EC = I_r!
+  let R2 := qmatMul r r r R_CB R_BA
+  let X2 := qmatMul r r d R2 EAt
+  have b0 := qmatMul_congr (qmatEq_refl d d T_AC) hCB_BA
+  have b1 := qmatEq_symm (qmatMul_assoc d r d d EA (qmatMul r r d R_AC ECt) (qmatMul d r d EC X2))
+  have b2 := qmatMul_congr (qmatEq_refl d r EA)
+               (qmatEq_symm (qmatMul_assoc r r d d R_AC ECt (qmatMul d r d EC X2)))
+  have b3 := qmatMul_congr (qmatEq_refl d r EA)
+               (qmatMul_congr (qmatEq_refl r r R_AC)
+                 (qmatEq_trans (qmatMul_assoc r d r d ECt EC X2)
+                   (qmatEq_trans (qmatMul_congr hEC (qmatEq_refl r d X2)) (qmatMul_eye_left r d X2))))
+  have b4 := qmatMul_congr (qmatEq_refl d r EA) (qmatMul_assoc r r r d R_AC R2 EAt)
+  exact qmatEq_trans b0 (qmatEq_trans b1 (qmatEq_trans b2 (qmatEq_trans b3 b4)))
+
+def EPlaneA : QMat := matOfLists [
+  [qOne, qZero],
+  [qZero, qOne],
+  [qZero, qZero]
+]
+
+def EPlaneB : QMat := matOfLists [
+  [qOne, qZero],
+  [qZero, frac 3 5],
+  [qZero, frac (-4) 5]
+]
+
+def EPlaneC : QMat := matOfLists [
+  [frac (-4) 5, frac (-36) 65],
+  [frac 3 5, frac (-48) 65],
+  [qZero, frac 5 13]
+]
+
+def PiPlaneA : QMat := qmatMul 3 2 3 EPlaneA (qmatTranspose EPlaneA)
+def PiPlaneB : QMat := qmatMul 3 2 3 EPlaneB (qmatTranspose EPlaneB)
+def PiPlaneC : QMat := qmatMul 3 2 3 EPlaneC (qmatTranspose EPlaneC)
+
+/-- Pairwise 2D `SO(2)` Procrustes polar factors aligning `A -> B -> C -> A`:
+    - `R_{BA}` aligns `EPlaneB^T EPlaneA = [[1, 0], [0, 3/5]]` (`R_{BA} = I_2`).
+    - `R_{CB}` aligns `EPlaneC^T EPlaneB = [[-4/5, 9/25], [-36/65, -244/325]]`.
+    - `R_{AC}` aligns `EPlaneA^T EPlaneC = [[-4/5, -36/65], [3/5, -48/65]]`. -/
+def R_BA_2D : QMat := matOfLists [
+  [qOne, qZero],
+  [qZero, qOne]
+]
+
+def R_CB_2D : QMat := matOfLists [
+  [frac (-56) 65, frac 33 65],
+  [frac (-33) 65, frac (-56) 65]
+]
+
+def R_AC_2D : QMat := matOfLists [
+  [frac (-4) 5, frac (-3) 5],
+  [frac 3 5, frac (-4) 5]
+]
+
+/-- Ambient `3 x 3` pairwise fitted `HBRI`/Procrustes plane-to-plane transport maps. -/
+def T_BA_fitted : QMat := qmatMul 3 2 3 EPlaneB (qmatMul 2 2 3 R_BA_2D (qmatTranspose EPlaneA))
+def T_CB_fitted : QMat := qmatMul 3 2 3 EPlaneC (qmatMul 2 2 3 R_CB_2D (qmatTranspose EPlaneB))
+def T_AC_fitted : QMat := qmatMul 3 2 3 EPlaneA (qmatMul 2 2 3 R_AC_2D (qmatTranspose EPlaneC))
+
+/-- Closed-cycle 2D holonomy rotation derived directly as `R_{AC} * (R_{CB} * R_{BA})`. -/
+def RLoop2D : QMat := qmatMul 2 2 2 R_AC_2D (qmatMul 2 2 2 R_CB_2D R_BA_2D)
+
+def RLoop2D_expected : QMat := matOfLists [
+  [frac 323 325, frac 36 325],
+  [frac (-36) 325, frac 323 325]
+]
+
+/-- Closed-cycle ambient `3 x 3` fitted loop operator derived directly from `EPlaneA`, `EPlaneB`,
+    and `EPlaneC` as `T_{AC,fitted} * (T_{CB,fitted} * T_{BA,fitted})`! -/
+def LoopABCA_fitted : QMat := qmatMul 3 3 3 T_AC_fitted (qmatMul 3 3 3 T_CB_fitted T_BA_fitted)
+def ProjLoopABCA : QMat := qmatMul 3 3 3 PiPlaneA (qmatMul 3 3 3 PiPlaneC (qmatMul 3 3 3 PiPlaneB PiPlaneA))
+
+/-- Theorem 3.9 (3-Plane Closed-Cycle `A -> B -> C -> A` Grassmannian Holonomy Witness):
+    Certifies for the 3 non-coplanar 2D planes `EPlaneA`, `EPlaneB`, `EPlaneC` in `Q^3`:
+    1. Orthonormality of all three plane bases (`E_X^T E_X = I_2`).
+    2. Exact `SO(2)` Procrustes polar optimality (`IsCertified2DPolarFactor`) of `R_{BA}`, `R_{CB}`, `R_{AC}`
+       against the actual plane overlaps `E_B^T E_A`, `E_C^T E_B`, `E_A^T E_C`.
+    3. Exact product `RLoop2D = R_{AC} R_{CB} R_{BA} == [[323/325, 36/325], [-36/325, 323/325]]` in `SO(2)`.
+    4. Exact closed-cycle `HBRI` Grassmannian holonomy of `LoopABCA_fitted = T_{AC} T_{CB} T_{BA}`:
+       `||Loop_{ABCA} - Pi_A||_F^2 = 8 / 325 > 0` (using `T3_plane_chain_loop_telescopes` on `EPlaneB`, `EPlaneC`).
+    5. Exact closed-cycle orthogonal projector holonomy `||Pi_A Pi_C Pi_B Pi_A - Pi_A||_F^2 = 1081517 / 3570125 > 0`. -/
+theorem T3_grassmannian_3plane_loop_witness :
+    IsLeftIsometry 3 2 EPlaneA ∧
+    IsLeftIsometry 3 2 EPlaneB ∧
+    IsLeftIsometry 3 2 EPlaneC ∧
+    IsCertified2DPolarFactor EPlaneB EPlaneA R_BA_2D ∧
+    IsCertified2DPolarFactor EPlaneC EPlaneB R_CB_2D ∧
+    IsCertified2DPolarFactor EPlaneA EPlaneC R_AC_2D ∧
+    qmatEq 2 2 RLoop2D RLoop2D_expected ∧
+    IsLeftIsometry 2 2 RLoop2D ∧
+    qEq (qmatFrobSq 3 3 (qmatSub LoopABCA_fitted PiPlaneA)) (frac 8 325) ∧
+    qLt qZero (frac 8 325) ∧
+    qEq (qmatFrobSq 3 3 (qmatSub ProjLoopABCA PiPlaneA)) (frac 1081517 3570125) ∧
+    qLt qZero (frac 1081517 3570125) := by
+  have hIsoA : IsLeftIsometry 3 2 EPlaneA := qmatEq_of_qmatEqBool rfl
+  have hIsoB : IsLeftIsometry 3 2 EPlaneB := qmatEq_of_qmatEqBool rfl
+  have hIsoC : IsLeftIsometry 3 2 EPlaneC := qmatEq_of_qmatEqBool rfl
+  have hPolBA : IsCertified2DPolarFactor EPlaneB EPlaneA R_BA_2D := {
+    rotIso   := qmatEq_of_qmatEqBool rfl
+    rotSO2   := qEq_of_qEqBool rfl
+    polarSym := qmatEq_of_qmatEqBool rfl
+    polarPos := ⟨qLt_of_qLtBool rfl, qLt_of_qLtBool rfl⟩
+  }
+  have hPolCB : IsCertified2DPolarFactor EPlaneC EPlaneB R_CB_2D := {
+    rotIso   := qmatEq_of_qmatEqBool rfl
+    rotSO2   := qEq_of_qEqBool rfl
+    polarSym := qmatEq_of_qmatEqBool rfl
+    polarPos := ⟨qLt_of_qLtBool rfl, qLt_of_qLtBool rfl⟩
+  }
+  have hPolAC : IsCertified2DPolarFactor EPlaneA EPlaneC R_AC_2D := {
+    rotIso   := qmatEq_of_qmatEqBool rfl
+    rotSO2   := qEq_of_qEqBool rfl
+    polarSym := qmatEq_of_qmatEqBool rfl
+    polarPos := ⟨qLt_of_qLtBool rfl, qLt_of_qLtBool rfl⟩
+  }
+  have hRLoop : qmatEq 2 2 RLoop2D RLoop2D_expected := qmatEq_of_qmatEqBool rfl
+  have hRLoopIso : IsLeftIsometry 2 2 RLoop2D := qmatEq_of_qmatEqBool rfl
+  -- Derive LoopABCA_fitted == EPlaneA * RLoop2D_expected * EPlaneA^T via T3_plane_chain_loop_telescopes!
+  have htele := T3_plane_chain_loop_telescopes 3 2 EPlaneA EPlaneB EPlaneC R_BA_2D R_CB_2D R_AC_2D hIsoB hIsoC
+  let LoopReduced := qmatMul 3 2 3 EPlaneA (qmatMul 2 2 3 RLoop2D_expected (qmatTranspose EPlaneA))
+  have hLoopEq : qmatEq 3 3 LoopABCA_fitted LoopReduced :=
+    qmatEq_trans htele
+      (qmatMul_congr (qmatEq_refl 3 2 EPlaneA)
+        (qmatMul_congr hRLoop (qmatEq_refl 2 3 (qmatTranspose EPlaneA))))
+  have hSubCongr : qmatEq 3 3 (qmatSub LoopABCA_fitted PiPlaneA)
+                              (qmatSub (qmatMul 3 2 3 EPlaneA (qmatMul 2 2 3 RLoop2D_expected (qmatTranspose EPlaneA))) PiPlaneA) :=
+    fun i j hi hj => qEq_sub (hLoopEq i j hi hj) (qEq_refl (PiPlaneA i j))
+  have hFrobReduced : qEq
+      (qmatFrobSq 3 3 (qmatSub (qmatMul 3 2 3 EPlaneA (qmatMul 2 2 3 RLoop2D_expected (qmatTranspose EPlaneA))) PiPlaneA))
+      (frac 8 325) :=
+    @qEq_of_qEqBool
+      (qmatFrobSq 3 3 (qmatSub (qmatMul 3 2 3 EPlaneA (qmatMul 2 2 3 RLoop2D_expected (qmatTranspose EPlaneA))) PiPlaneA))
+      (frac 8 325) rfl
+  have hFrobFitted : qEq (qmatFrobSq 3 3 (qmatSub LoopABCA_fitted PiPlaneA)) (frac 8 325) :=
+    qEq_trans (qmatFrobSq_congr hSubCongr) hFrobReduced
+  exact ⟨
+    hIsoA,
+    hIsoB,
+    hIsoC,
+    hPolBA,
+    hPolCB,
+    hPolAC,
+    hRLoop,
+    hRLoopIso,
+    hFrobFitted,
+    qLt_of_qLtBool rfl,
+    qEq_of_qEqBool rfl,
+    qLt_of_qLtBool rfl
+  ⟩
+
+end BottleneckHolonomyObstruction
