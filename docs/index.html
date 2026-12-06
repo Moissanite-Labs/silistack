@@ -371,7 +371,7 @@ k at 2-4 bits + 11/16 low bits
     <div class="layer-links reveal">
       <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/siliquant" rel="noopener">Repository</a>
       <a class="btn btn-sm ext" href="https://moissanite-labs.github.io/siliquant/" rel="noopener">Layer site</a>
-      <a class="btn btn-sm ext" href="https://huggingface.co/collections/ahrazzle/siliquant-stratified-lattice-quantized-llms-6b060e6988afd65942cd7768" rel="noopener">Hugging Face collection</a>
+      <a class="btn btn-sm ext" href="https://huggingface.co/collections/ahrazzle/best-in-class-standard-stack-6b060e6988afd65942cd7768" rel="noopener">Hugging Face collection</a>
       <a class="btn btn-sm ext" href="https://github.com/Moissanite-Labs/siliquant/blob/main/bounds/bounds.out" rel="noopener">Table of proved limits</a>
     </div>
   </div>
@@ -869,7 +869,7 @@ reject_pre_cast_radius_boundary  [0,0] → [120.0, 0.02683282]   R 120
         <li><strong>silisense, negative results.</strong> All three of its preregistered laptop hypotheses are reported as falsified: kernel fusion had to cut two telemetry lenses by at least 20% and one moved only −14.66%, the precursor governor cut the power-cap stall fraction by 9.30% against a 25% gate, and the anti-gaming ratchet rejected the composite autotuner’s candidates on 3 of 3 seeds. The repository also discloses that the preregistration file was first committed after the run ended.</li>
         <li><strong>silisense, no energy claims.</strong> Recent laptop runs were uncontrolled (the machine was moved, in use or unplugged). Every power report is tagged <code>UNCONTROLLED_LAPTOP_NOT_CLAIMED</code> and energy per token is not reported as a result.</li>
         <li><strong>silisense, where its numbers come from.</strong> Canary latency and live heal-and-flag figures come from companion kernel receipts on one RTX 3080 laptop. The coverage counts are software enumeration, not fault injection. The controller’s margin and power-cap values are internal state: the only knob it emits is an inter-step cooldown, and nothing here actuates voltage or clocks. “Exact” means exact rational arithmetic with exhaustive or witness tests, not a machine-checked proof.</li>
-        <li><strong>ml-os is a v0.1 seed.</strong> Live execution on the reference laptop, virtual-machine boot gates, the 15-minute 95 W thermal sweep and bare-metal installation are listed as not yet done. CI runs on hosted Linux, Windows and macOS runners, where the GPU paths are tested against synthetic <code>nvidia-smi</code> output. The repository contains no throughput numbers at all. The stack manifest still records its licence as <code>NOASSERTION</code>, although the repository itself carries an Apache-2.0 licence file.</li>
+        <li><strong>ml-os is a v0.1 seed.</strong> Live execution on the reference laptop, virtual-machine boot gates, the 15-minute 95 W thermal sweep and bare-metal installation are listed as not yet done. CI runs on hosted Linux, Windows and macOS runners, where the GPU paths are tested against synthetic <code>nvidia-smi</code> output. The repository contains no throughput numbers at all.</li>
         <li><strong>ml-os guards are cooperative.</strong> The GPU lease is a file lock: it excludes only jobs that also take the lease, and where <code>nvidia-smi</code> is absent its VRAM gates pass vacuously. Determinism zones are environment-variable requests, not a measured guarantee of bit-identical outputs.</li>
         <li><strong>weft is early research.</strong> It makes no inference-speed claims for this stack, and its paper shows nothing on a trained network: the test cell is one 256 × 256 linear map fitted to a synthetic target. Its own README says the working hypothesis is not yet shown and that the first toy transfer run was judged confounded on independent review. The default radius never binds, the gate does not stop small targeted edits (a rank-1 overwrite of the watermark at distance 4.32 passes it; only the separate watermark check catches it), and there is no mechanised proof of the gate. The weft repository does not describe an integration with a SiliStack runtime; the manifest lists it as a specification dependency of the telemetry layer.</li>
       </ul>
@@ -1013,7 +1013,7 @@ position 131,071 finite, 131,072 trapped
       <a class="btn btn-sm ext" href="https://huggingface.co/ahrazzle/SiliGemma-3.0" rel="noopener">Hugging Face · SiliGemma 3.0</a>
       <a class="btn btn-sm ext" href="https://huggingface.co/ahrazzle/Silqing-2.0" rel="noopener">Hugging Face · Silqing 2.0</a>
       <a class="btn btn-sm ext" href="https://huggingface.co/ahrazzle/SiliSphere-2.0" rel="noopener">Hugging Face · SiliSphere-2.0</a>
-      <a class="btn btn-sm ext" href="https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008" rel="noopener">Flagship collection</a>
+      <a class="btn btn-sm ext" href="https://huggingface.co/collections/ahrazzle/best-in-class-custom-stack-6b09fd348ec8b911eb469008" rel="noopener">Flagship collection</a>
     </div>
   </div>
 </section>
@@ -1076,7 +1076,7 @@ position 131,071 finite, 131,072 trapped
       <div class="status-k">Honest status</div>
       <ul>
         <li>SiliStack verifies and plans; it does not compile kernels, download weights or run models. Those steps live in the layer repositories and need their hardware.</li>
-        <li>The manifest records each repository’s licence as declared upstream, including one still marked <code>NOASSERTION</code>.</li>
+        <li>The manifest records each repository’s licence as declared upstream.</li>
         <li>A pinned commit proves <em>which</em> code was meant, not that it does what it says. That is what the per-layer tests, receipts and proofs are for.</li>
       </ul>
     </div>
@@ -1242,7 +1242,7 @@ position 131,071 finite, 131,072 trapped
       <p>The stack is open, pinned and small enough to read. Break it, measure it, replace a layer with a better one. That is how inference gets cheap enough to belong to everyone.</p>
       <div class="hero-actions">
         <a class="btn btn-primary ext" href="https://github.com/Moissanite-Labs" rel="noopener">Moissanite Labs on GitHub</a>
-        <a class="btn ext" href="https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008" rel="noopener">Flagship models on Hugging Face</a>
+        <a class="btn ext" href="https://huggingface.co/collections/ahrazzle/best-in-class-custom-stack-6b09fd348ec8b911eb469008" rel="noopener">Flagship models on Hugging Face</a>
         <a class="btn" href="#stack">Back to the stack map</a>
       </div>
     </div>
@@ -1280,7 +1280,7 @@ position 131,071 finite, 131,072 trapped
       <div>
         <h4>Releases</h4>
         <ul>
-          <li><a class="ext" href="https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008" rel="noopener">SiliQuant Flagships</a></li>
+          <li><a class="ext" href="https://huggingface.co/collections/ahrazzle/best-in-class-custom-stack-6b09fd348ec8b911eb469008" rel="noopener">Best in Class (Custom Stack)</a></li>
           <li><a class="ext" href="https://huggingface.co/ahrazzle/SiliQwen-1.0" rel="noopener">SiliQwen 1.0</a></li>
           <li><a class="ext" href="https://huggingface.co/ahrazzle/SiliGemma-2.0" rel="noopener">SiliGemma 2.0</a></li>
           <li><a class="ext" href="https://huggingface.co/ahrazzle/Silqing" rel="noopener">Silqing</a></li>
