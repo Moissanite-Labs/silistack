@@ -1,0 +1,16 @@
+{"floor":-24,"high":-15,"low":-24,"maximum":"2146435072","minimum":"1","powers":[0,30]}
+{"floor":-14,"high":-15,"low":-24,"maximum":"2146435072","minimum":"1024","powers":[10,30]}
+{"floor":-24,"high":10,"low":-21,"maximum":"2047/32","minimum":"1/8","powers":[-3,5]}
+{"floor":-14,"high":10,"low":-21,"maximum":"2047/32","minimum":"128","powers":[]}
+{"floor":-24,"high":10,"low":-30,"maximum":"2047/32","minimum":"64","powers":[]}
+{"floor":-14,"high":10,"low":-30,"maximum":"2047/32","minimum":"65536","powers":[]}
+{"floor":-24,"high":10,"low":-31,"maximum":"2047/32","minimum":"128","powers":[]}
+{"floor":-14,"high":10,"low":-31,"maximum":"2047/32","minimum":"131072","powers":[]}
+{"floor":-24,"high":15,"low":-24,"maximum":"2047/1024","minimum":"1","powers":[0,0]}
+{"floor":-14,"high":15,"low":-24,"maximum":"2047/1024","minimum":"1024","powers":[]}
+{"floor":-24,"high":16,"low":-24,"maximum":"2047/2048","minimum":"1","powers":[]}
+{"floor":-14,"high":16,"low":-24,"maximum":"2047/2048","minimum":"1024","powers":[]}
+{"floor":-24,"high":-35,"low":-40,"maximum":"2250700302057472","minimum":"65536","powers":[16,50]}
+{"floor":-14,"high":-35,"low":-40,"maximum":"2250700302057472","minimum":"67108864","powers":[26,50]}
+{"floor":-24,"high":30,"low":3,"maximum":"2047/33554432","minimum":"1/134217728","powers":[-27,-15]}
+{"floor":-14,"high":30,"low":3,"maximum":"2047/33554432","minimum":"1/131072","powers":[-17,-15]}

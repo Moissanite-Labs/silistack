@@ -1,0 +1,9 @@
+{"cancel":false,"count":256,"exact":"2","format":"BF16","kahan":"2","naive":"1","term":"1/256"}
+{"cancel":true,"count":256,"exact":"1","format":"BF16","kahan":"1","naive":"0","term":"1/256"}
+{"cancel":true,"count":1,"exact":"1/512","format":"BF16","kahan":"0","naive":"0","term":"1/512"}
+{"cancel":false,"count":256,"exact":"9/8","format":"FP16","kahan":"9/8","naive":"1","term":"1/2048"}
+{"cancel":true,"count":256,"exact":"1/8","format":"FP16","kahan":"1/8","naive":"0","term":"1/2048"}
+{"cancel":true,"count":1,"exact":"1/4096","format":"FP16","kahan":"0","naive":"0","term":"1/4096"}
+{"cancel":false,"count":256,"exact":"65537/65536","format":"FP32","kahan":"65537/65536","naive":"1","term":"1/16777216"}
+{"cancel":true,"count":256,"exact":"1/65536","format":"FP32","kahan":"1/65536","naive":"0","term":"1/16777216"}
+{"cancel":true,"count":1,"exact":"1/33554432","format":"FP32","kahan":"0","naive":"0","term":"1/33554432"}

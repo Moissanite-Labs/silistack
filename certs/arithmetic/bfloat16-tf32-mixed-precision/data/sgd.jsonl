@@ -1,0 +1,17 @@
+{"distribution":"9067bd3948a16226c2a5437a4558fda66f667abdf9597c3eebb96326a492d6e9","maximum":1024,"mean":"1","minimum":1024,"states":1,"step":0}
+{"distribution":"a00a6a37a2e7eab604487ea96dcf307424116246c3ca0d21da8c97a24322444b","maximum":1024,"mean":"15/16","minimum":768,"states":65,"step":64}
+{"distribution":"35ee6874bbe2d8df809766dc8a27fc25088e5ea39b1f1dcecbaa27c0be3e380a","maximum":1024,"mean":"7/8","minimum":512,"states":129,"step":128}
+{"distribution":"0595543d525abdc83f84325c43d2ed353a99e6aaf83abede454e85de78cffa8a","maximum":1024,"mean":"13/16","minimum":384,"states":193,"step":192}
+{"distribution":"dd097c79d2e445c8c117a11469b51cdc6912a490c7ed5f4249ad16a2d4fedc26","maximum":1024,"mean":"3/4","minimum":256,"states":257,"step":256}
+{"distribution":"16aaf38111a60ca2e74062c2cdb0ba6ba0545221292180113955c06df7a827e4","maximum":1024,"mean":"11/16","minimum":192,"states":321,"step":320}
+{"distribution":"33efa5a95511081182ff805e16215c991fedc323404031226dc7347677259f1f","maximum":1024,"mean":"5/8","minimum":128,"states":385,"step":384}
+{"distribution":"8922c38801cecf1c609a32ca9b45ba1eadf41f6f3f492a22bee77c7c8dc5e9fc","maximum":1024,"mean":"9/16","minimum":64,"states":449,"step":448}
+{"distribution":"80ae7b091b7abd5b751ec42c84949fef63536de410e108733f97a9aa24b77527","maximum":1024,"mean":"1/2","minimum":0,"states":513,"step":512}
+{"distribution":"48fbdd3e69cd1ed414e6e35e512b461bb020d9d6487d19093946122d16cee7fd","maximum":1024,"mean":"7/16","minimum":-64,"states":577,"step":576}
+{"distribution":"74399241726c90a00dd24aac39d71876e02361315107fa168918e077c73d330c","maximum":1024,"mean":"3/8","minimum":-128,"states":641,"step":640}
+{"distribution":"9ec3a8ac8d2df6ecc61de6322d965fbae4bdc86f9c7d194910b088dfeb619123","maximum":1024,"mean":"5/16","minimum":-192,"states":705,"step":704}
+{"distribution":"882a240fe113440028406bbcfdf7a016b2af31f01dc72ca7e64afdae18e3951c","maximum":1024,"mean":"1/4","minimum":-256,"states":769,"step":768}
+{"distribution":"3713c4c10b74874a34f2ad4abc7a203d7dea1a1db191cccff4001942f42dc48b","maximum":1024,"mean":"3/16","minimum":-384,"states":833,"step":832}
+{"distribution":"3f91c199a850390e65abb0d653e19dd540bdc7282f144c3980b6ae3522f70225","maximum":1024,"mean":"1/8","minimum":-512,"states":897,"step":896}
+{"distribution":"830bec29e3fdf16e5b8152c3e3630596d41409c4613854a2ca6d18a2e71caae8","maximum":1024,"mean":"1/16","minimum":-768,"states":961,"step":960}
+{"distribution":"b0ba650f2fa05ad3a048c215f87083f68008e5fdd8baed779295817c88801a0a","maximum":1024,"mean":"0","minimum":-1024,"states":1025,"step":1024}
