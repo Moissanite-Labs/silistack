@@ -1,0 +1,22 @@
+python -I -B digest=ok
+python -I -O -B digest=ok
+python -I -B -W error digest=ok
+python -I -O -B -W error digest=ok
+build/verify digest=ok
+build/verify --scalar digest=ok
+build/verify-san digest=ok
+build/verify-san --scalar digest=ok
+records=36 bytes=11852 sha256=1f65fa28a8aceb546217f54803dc5cfc2bdfdc3dc927e3c54f73af7d291afc23
+additional_valid_corpora=4 sha256_padding=ok one_record_valid=8 one_record_invalid=3
+build/bench avx512f=1 forced_scalar=0 kernels=4 format=ok small_cases=32 square_cases=3 bit_mismatches=0
+build/bench --scalar avx512f=1 forced_scalar=1 kernels=2 format=ok small_cases=32 square_cases=3 bit_mismatches=0
+build/bench-san avx512f=1 forced_scalar=0 kernels=4 format=ok small_cases=32 square_cases=3 bit_mismatches=0
+build/bench-san --scalar avx512f=1 forced_scalar=1 kernels=2 format=ok small_cases=32 square_cases=3 bit_mismatches=0
+archived_trials=60 medians=12 bandwidths=12 speedups=9 arithmetic=ok
+verification_peak_child_rss_KiB=142056
+record_mutants=77/77 clean_rejections=231
+python_source_mutants=13/13
+c_verifier_source_mutants=11/11
+c_kernel_source_mutants=4/4
+killed=105/105 survivors=0 sanitizer_errors=0 audit_peak_child_rss_KiB=144004
+clean_build_and_test_peak_child_rss_KiB=144004
