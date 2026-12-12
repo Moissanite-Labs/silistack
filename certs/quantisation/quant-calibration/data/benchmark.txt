@@ -1,0 +1,25 @@
+rows=256 cols=2048 nnz=52461 payload_B=72094 scale_B=16384 samples=9
+path               us      GOPS        GEMV/s   vsPython   vsScalar
+python        71398.409    0.0147         14.01       1.00     0.0017
+scalar          121.251    8.6480       8247.34     588.85     1.0000
+avx2             91.703   11.4345      10904.80     778.59     1.3222
+avx512f+bmi2     47.824   21.9258      20910.05    1492.94     2.5354
+rows=256 cols=2048 nnz=173114 payload_B=87176 scale_B=16384 samples=9
+path               us      GOPS        GEMV/s   vsPython   vsScalar
+python        72608.449    0.0144         13.77       1.00     0.0040
+scalar          288.515    3.6344       3466.03     251.66     1.0000
+avx2             83.258   12.5943      12010.90     872.09     3.4653
+avx512f+bmi2     47.179   22.2257      21196.05    1539.01     6.1154
+rows=256 cols=2048 nnz=303923 payload_B=103527 scale_B=16384 samples=9
+path               us      GOPS        GEMV/s   vsPython   vsScalar
+python        79521.076    0.0132         12.58       1.00     0.0054
+scalar          433.208    2.4205       2308.36     183.56     1.0000
+avx2             90.907   11.5346      11000.30     874.76     4.7654
+avx512f+bmi2     49.265   21.2845      20298.51    1614.16     8.7935
+rows=256 cols=2048 nnz=524288 payload_B=131072 scale_B=16384 samples=9
+path               us      GOPS        GEMV/s   vsPython   vsScalar
+python        72648.203    0.0144         13.76       1.00     0.0097
+scalar          707.937    1.4812       1412.56     102.62     1.0000
+avx2             84.080   12.4712      11893.42     864.04     8.4198
+avx512f+bmi2     46.300   22.6474      21598.21    1569.07    15.2902
+peak_RSS_KiB=22960
