@@ -1,0 +1,90 @@
+{
+  "capacity": 1,
+  "complete_deficit": 0,
+  "coverage": [
+    0,
+    2
+  ],
+  "entropy": {
+    "M": 2,
+    "R": "1"
+  },
+  "equilibrium": {
+    "assignment": [
+      [
+        1
+      ],
+      [
+        0
+      ]
+    ],
+    "bias": [
+      "-1/3",
+      "0"
+    ],
+    "dual": "2",
+    "loads": [
+      1,
+      1
+    ],
+    "primal": "2"
+  },
+  "expert_choice": [
+    [
+      1
+    ],
+    [
+      1
+    ]
+  ],
+  "greedy": {
+    "accepted": [
+      [
+        0
+      ],
+      []
+    ],
+    "drops": 1,
+    "loads": [
+      2,
+      0
+    ],
+    "starved": [
+      1
+    ]
+  },
+  "hall": {
+    "assignment": [
+      [
+        0
+      ],
+      []
+    ],
+    "deficit": 1,
+    "degrees": [
+      2,
+      0
+    ],
+    "flow": 1,
+    "subset": [
+      0,
+      1
+    ]
+  },
+  "independent_top_k": [
+    [
+      0
+    ],
+    [
+      0
+    ]
+  ],
+  "requests": [
+    [
+      0
+    ],
+    [
+      0
+    ]
+  ]
+}
