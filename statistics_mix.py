@@ -9,9 +9,9 @@ def compare(records):
         if name=='fp32':
             continue
         others=['fp32','p-tuned-64','p-small-32','q2k']
-        if name[0] in 'fod' and name[1:].isdigit():
+        if name[0] in 'fodr' and name[1:].isdigit():
             others.append('s'+name[1:])
-        if name[0]=='o':
+        if name[0] in 'or':
             others.append('f'+name[1:])
         row={}
         for base in others:

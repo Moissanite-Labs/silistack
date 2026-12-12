@@ -14,7 +14,7 @@ LOCK=ROOT/'registration.json'
 VAL=RESULTS/'validation'
 TEST=RESULTS/'test'
 FIXED=['fp32',*BASELINES]
-MIX=[letter+str(b) for letter in 'fso' for b in BUDGETS]+['d235']
+MIX=[letter+str(b) for letter in 'fso' for b in BUDGETS]+['d235','r225']
 ALL=FIXED+MIX
 SOURCES=['DESIGN.md','common.py','solver.py','adapt.py','core.py','inputs.py','protocol.py',
          'fisher.py','fast.py','fast.c','oracle.py','polar.py','q2.py','rotation.py','rotate.c',
@@ -109,6 +109,8 @@ def manifest():
         ref=make_plans(raw,method=='oracle')
         check(ref==read(RESULTS/(method+'_plans.json')),'plan drift')
         plans.update(ref)
+    plans['r225']=plans['f225']
+    check(read(RESULTS/'r225.fit.json')['base_sha256']==read(RESULTS/'f225.fit.json')['base_sha256'],'step ablation')
     check(set(plans)==set(MIX),'incomplete plans')
     arms={}
     for name in ALL:
@@ -150,9 +152,15 @@ def test():
     writejson(TEST/'seal.json',dict(registration=sha(LOCK),commit=commit))
     ids=np.load(CACHE/'eval.npy')
     emb=weight('model.embed_tokens.weight')
-    for name in info['order']:
+    from concurrent.futures import ThreadPoolExecutor
+    def once(name):
         check(sha(stream(name))==info['arms'][name]['sha256'],'changed after sealing')
         evaluate(TEST,name,ids,emb)
+    once(info['order'][0])
+    # Independent jobs share only immutable inputs. The output files are
+    # disjoint and each listed model is submitted exactly once.
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        list(pool.map(once,info['order'][1:]))
     print('Complete',rss())
 
 if __name__=='__main__':

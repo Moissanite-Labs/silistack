@@ -50,7 +50,8 @@ def verify():
         entry=next(z for z in o['rows'] if all(z[a]==c[a] for a in ['name','method','layer']))
         gap=float(np.max(np.abs(np.array(c['seq_nll'])-entry['seq_nll'])))
         check(gap==c['max_abs_window_nll'] and gap<1e-4,'arithmetic')
-    plans=fp|op
+    plans=fp|op|{"r225":fp["f225"]}
+    check(read(R/"r225.fit.json")["base_sha256"]==read(R/"f225.fit.json")["base_sha256"],"retry payload")
     native=read(R/'native.json')
     check(native['methods']['f235']['sha256']==reg['arms']['f235']['sha256'],'runtime model')
     fixed={'fp32':424673280,'p-tuned-64':29859840,'p-small-32':33177600,'int2ws':27164160,'q2k':43545600}

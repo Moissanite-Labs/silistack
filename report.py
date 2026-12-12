@@ -30,10 +30,10 @@ def report():
     decisions=verdicts(reg,test,pairs['test'])
     header=['# Measured likelihoods','',
             'Every row covers 210 projections, 32 windows and 4,064 labels per split. Likelihoods use FP32 activations. The [registration](registration.json) binds every wire digest, byte decomposition and validation result. [All comparisons](results/paired.json) include ties and 95% paired percentile intervals from 10,000 window draws.','',
-            'F uses the calibration gradient and the error at the same position. D uses the factorized diagonal. O uses validation loss. S is the scalar control optimized at exactly F’s achieved byte count. The three digits are the requested projection budget in hundredths of a bit. **F235** is the primary comparison.','',
+            'F uses the calibration gradient and the error at the same position. D uses the factorized diagonal. O uses validation loss. S is the scalar control optimized at exactly F’s achieved byte count. R225 is the exploratory F225 half-step repeat added after validation. The three digits are the requested projection budget in hundredths of a bit. **F235** is the primary comparison.','',
             '| Arm | bpw | Code B | Scale B | Tags B | Linear B | Total B | Val PPL | Test PPL | Test / FP32 |',
             '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
-    order=['fp32','p-tuned-64','p-small-32','q2k','int2ws']+[p+str(b) for b in BUDGETS for p in 'fos']+['d235']
+    order=['fp32','p-tuned-64','p-small-32','q2k','int2ws']+[p+str(b) for b in BUDGETS for p in 'fos']+['d235','r225']
     for name in order:
         w=reg['arms'][name]['wire']
         ratio=test[name]['ppl']/test['fp32']['ppl']
@@ -44,10 +44,10 @@ def report():
              '|---|---:|---:|---:|---:|---:|---:|']
     for name in order[5:]:
         p=pairs['test'][name]
-        wins=[p[k]['wins'] for k in ['p-tuned-64','p-small-32','s'+name[1:],'q2k','fp32']]
+        wins=[p[k]['wins'] if k!=name else None for k in ['p-tuned-64','p-small-32','s'+name[1:],'q2k','fp32']]
         arm=p['p-tuned-64']
         a,b=arm['interval']
-        header.append('| '+label(name)+' | '+' | '.join(f'{x}/32' for x in wins)+f" | {arm['ratio']:.4f} [{a:.4f}, {b:.4f}] |")
+        header.append('| '+label(name)+' | '+' | '.join('—' if x is None else f'{x}/32' for x in wins)+f" | {arm['ratio']:.4f} [{a:.4f}, {b:.4f}] |")
     header+=['','## Registered decision','']
     for name in ['f235','f250']:
         d=decisions[name]
@@ -55,6 +55,12 @@ def report():
         header.append(f"{label(name)} **{status}** the joint gate at {d['cost']:.6f} bpw with {test[name]['ppl']:.5f} PPL ({d['ratio']:.4f}× FP32).")
         header.append('')
     header+=['The gate requires below 55 PPL and 32 wins against every listed comparator except FP32. The 1.35× reference is %.5f PPL. The test windows have prior published baseline aggregates. These data do not establish a population guarantee.'%(test['fp32']['ppl']*1.35),'']
+    header+=['## Scale stability','']
+    for name in ['f225','r225']:
+        fit=read(R/(name+'.fit.json'))
+        header.append(f"{label(name)} peaked at {max(fit['calibration_kl']):.5f} calibration KL, with {val[name]['ppl']:.5f} validation and {test[name]['ppl']:.5f} test PPL.")
+        header.append('')
+    header+=['The two starts are byte-identical. R225 halves the learning rate for all tiers. [Its secondary status](DESIGN.md) reflects the decision to add it after the initial validation comparison.','']
     return {'paired':pairs,'decisions':decisions},'\n'.join(header)
 
 def diagnosis():

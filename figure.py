@@ -9,7 +9,7 @@ from solver import NAMES,BUDGETS
 def render():
     reg,_,test=observations()
     p=read(R/'fisher_plans.json')['f235']
-    names=[a+str(b) for a in 'fos' for b in BUDGETS]+['p-tuned-64','p-small-32','d235']
+    names=[a+str(b) for a in 'fos' for b in BUDGETS]+['p-tuned-64','p-small-32','d235','r225']
     limit=10*math.ceil((max(test[n]['ppl'] for n in names)+3)/10)
     svg=['<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="765" viewBox="0 0 1080 765" role="img">',
          '<title>Test perplexity by projection budget and the F235 allocation</title>',
@@ -41,13 +41,13 @@ def render():
     for number,desc in [(55,'Target'),(test['fp32']['ppl'],'FP32')]:
         y=ypos(number)
         line(90,y,950,y,'#65768e',1.5,'stroke-dasharray="5 5"')
-        text(961,y+4,desc+' '+f'{number:.0f}',sz=13)
-    legend=[('#12635e','Calibration F'),('#355aba','Validation O'),('#bd471a','Scalar S'),('#293952','Uniform'),('#893885','Diagonal D')]
+        text(961,y+4,desc+' '+f'{number:g}' if desc=='Target' else f'FP32 {number:.1f}',sz=13)
+    legend=[('#12635e','Calibration F'),('#355aba','Validation O'),('#bd471a','Scalar S'),('#293952','Uniform'),('#893885','Diagonal D'),('#976005','Retry R')]
     for j,(colour,label) in enumerate(legend):
-        xx=110+187*j
+        xx=72+166*j
         rect(xx,426,14,14,colour)
         text(xx+21,439,label)
-    for j,group in enumerate([[a+str(b) for b in BUDGETS] for a in 'fos']+[['p-tuned-64','p-small-32'],['d235']]):
+    for j,group in enumerate([[a+str(b) for b in BUDGETS] for a in 'fos']+[['p-tuned-64','p-small-32'],['d235'],['r225']]):
         colour=legend[j][0]
         prev=None
         for name in group:

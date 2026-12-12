@@ -42,7 +42,7 @@ where $a_{jt}=(c_{jt}-c_{j0})/384$. Only state zero is initially reachable. Back
 
 ## After allocation
 
-Each mixed arm then uses one identical pass through 32 calibration windows in seed-37 permutation order. The optimizer minimizes forward KL from the full unquantized teacher over all 128 logits per window. It changes only relative scale offsets. Adam uses moments 0.9 and 0.98, epsilon $10^{-8}$ and cosine decay from a multiplier of one toward 0.1. Initial rates for tags 0, 1, 2 are 0.007, 0.0045 and 0.003. Updates are bounded at ±12%. The fitting pass stores integer codes and rematerializes individual projections during reverse differentiation. Registration checks every code byte against the starting stream and charges the rounded final scales.
+Each original mixed arm then uses one identical pass through 32 calibration windows in seed-37 permutation order. The optimizer minimizes forward KL from the full unquantized teacher over all 128 logits per window. It changes only relative scale offsets. Adam uses moments 0.9 and 0.98, epsilon $10^{-8}$ and cosine decay from a multiplier of one toward 0.1. Initial rates for tags 0, 1, 2 are 0.007, 0.0045 and 0.003. The exploratory R225 repeat halves each rate. Updates are bounded at ±12%. The fitting pass stores integer codes and rematerializes individual projections during reverse differentiation. Registration checks every code byte against the starting stream and charges the rounded final scales.
 
 ## Scope
 

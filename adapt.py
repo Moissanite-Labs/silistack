@@ -125,6 +125,9 @@ def fit(name,plan):
         check(f.read(210)==bytes(tags),'tags')
         matrices=[Projection(f,j,t,name.startswith('s')) for j,t in enumerate(tags)]
         check(f.read(1)==b'','trailing data')
+    if name=="r225":
+        for matrix in matrices:
+            matrix.rate*=.5
     layers=[dict(zip(NAMES,matrices[j:j+7],strict=True)) for j in range(0,210,7)]
     targets=np.load(CACHE/'cal.teacher.npy').reshape(32,128,576)
     table=weight('model.embed_tokens.weight')
@@ -161,5 +164,7 @@ if __name__=='__main__':
     check(sha(CACHE/'cal.npy')=='2da41610d7ef274e0f8552407bbe3ff43f9b69539a1ab7d2a737e09c0012c5e5','calibration')
     check(sha(CACHE/'cal.teacher.npy')=='12b5c1422ebd8140331a59b8c6057c41ffe83efde76492222d74b29740753c3f','teacher')
     data=plans(sys.argv[1].startswith('o'))
+    if "r225" in sys.argv[1:]:
+        data["r225"]=data["f225"]
     for arm in sys.argv[1:]:
         fit(arm,data[arm])

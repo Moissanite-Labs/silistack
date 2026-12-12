@@ -35,19 +35,22 @@ palette: inputs
 profiles: all
 	OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 $(PY) fisher.py
 	$(PY) oracle.py
-	OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=2 $(PY) diagnostics.py
+	$(PY) diagnostics.py
 
 fit: all
 	$(PY) adapt.py f235
 	OPENBLAS_NUM_THREADS=2 $(PY) adapt.py f250 f275 f225 f205 d235 s235 s250 s275 s225 s205
 	OPENBLAS_NUM_THREADS=2 $(PY) adapt.py o235 o250 o275 o225 o205
+	OPENBLAS_NUM_THREADS=2 $(PY) adapt.py r225
 
 validation: all
-	OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=2 $(PY) protocol.py val
+	OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=2 $(PY) protocol.py val f235
+	$(PY) protocol.py val f250 f275 f225 f205 d235 s235 s250 s275 s225 s205
+	$(PY) protocol.py val o235 o250 o275 o225 o205 p-tuned-64 p-small-32 q2k int2ws families r225
 freeze:
 	$(PY) protocol.py freeze
 test: all
-	OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=2 $(PY) protocol.py test
+	$(PY) protocol.py test
 native: all
 	$(MAKE) -C native parity sanitize mutants bench audit
 reports:
