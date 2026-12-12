@@ -88,7 +88,7 @@ def diagnosis():
     allowance=np.log(55)-base
     dominant=max(NAMES,key=lambda n:families[n]['kl'])
     lines+=['',f"The largest isolated KL is **{dominant}**. Down alone consumes {100*(families['down']['nll']-base)/allowance:.1f}% of the {allowance:.6f}-nat validation allowance for 55 PPL.",
-            '',f"The joint excess loss is {total:.6f} = {part:.6f} summed family effects plus {total-part:+.6f} interaction. Joint KL is {ktotal:.6f} = {kpart:.6f} plus {ktotal-kpart:+.6f}. These identities describe a particular partition. They do not attribute the interaction to a unique pair.",
+            '',f"The seven isolated loss increases sum to {part:.6f}. The full model adds {total:.6f}, leaving an interaction of {total-part:+.6f}. The corresponding KL values are {kpart:.6f} in isolation and {ktotal:.6f} jointly, with an interaction of {ktotal-kpart:+.6f}. These identities describe a particular partition. They do not attribute the interaction to a unique pair.",
             '','## Price allocation','',
             '| Arm | Tag counts 0 / 1 / 2 | High at layers 0, 1, 28, 29 | Additive score | Dual bound | Price, nats per MB |',
             '|---|---:|---:|---:|---:|---:|']
