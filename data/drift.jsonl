@@ -1,0 +1,3 @@
+{"deadline":"1","exact":"1","exact_ok":1,"final_bits":1065353217,"float_ok":0,"hardware":[20,1,1,16777216],"n":10,"rounded":"8388609/8388608","step":"1/10","step_bits":1036831949}
+{"deadline":"16777215/16777216","exact":"1","exact_ok":0,"final_bits":1065353205,"float_ok":1,"hardware":[200,1,1,16777216],"n":100,"rounded":"16777205/16777216","step":"1/100","step_bits":1008981770}
+{"deadline":"16777215/16777216","exact":"1","exact_ok":0,"final_bits":1065353060,"float_ok":1,"hardware":[2000,1,1,16777216],"n":1000,"rounded":"4194265/4194304","step":"1/1000","step_bits":981668463}
