@@ -1,0 +1,1 @@
+cpuinfo_avx512f=1 backend=avx512f pairs=5006 exact=1
