@@ -1,0 +1,14 @@
+{
+  "batch.bin": {
+    "bytes": 3932324,
+    "policies": 4,
+    "rows": 196613,
+    "sha256": "7c4b6513f0868156e9afd7cd96589d14037645b2efdf88213cc0f978c32eb634"
+  },
+  "history.bin": {
+    "bytes": 332684,
+    "sha256": "569d8aa0aded999f1025a6373ade94137af92df3bd34d21327e84b53464055c6",
+    "steps": 10383,
+    "traces": 21
+  }
+}
