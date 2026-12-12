@@ -1,0 +1,368 @@
+{
+  "counterexamples": {
+    "fixed_microbatch": {
+      "seconds_per_microbatch": [
+        1,
+        1024
+      ],
+      "traffic_to_compute": [
+        3,
+        4
+      ]
+    },
+    "retention_cost": {
+      "naive_at_two": [
+        5242880,
+        1
+      ],
+      "pinned_deferred_minimum": [
+        5832704,
+        1
+      ]
+    }
+  },
+  "profile": {
+    "budget": 5242880,
+    "bytes_per_second": 7516192768,
+    "leg_bytes": [
+      1835008,
+      1
+    ],
+    "parameters": 1048576,
+    "ranks": 8,
+    "samples": 96
+  },
+  "theorems": {
+    "accumulation_legs": {
+      "stage2_deferred": {
+        "bytes_at_five": [
+          3670016,
+          1
+        ],
+        "first": 2,
+        "increment": 0,
+        "legs": [
+          0,
+          2
+        ]
+      },
+      "stage3_deferred": {
+        "bytes_at_five": [
+          20185088,
+          1
+        ],
+        "first": 3,
+        "increment": 2,
+        "legs": [
+          2,
+          1
+        ]
+      },
+      "stage3_naive": {
+        "bytes_at_five": [
+          27525120,
+          1
+        ],
+        "first": 3,
+        "increment": 3,
+        "legs": [
+          3,
+          0
+        ]
+      },
+      "stage3_pinned": {
+        "bytes_at_five": [
+          11010048,
+          1
+        ],
+        "first": 2,
+        "increment": 1,
+        "legs": [
+          1,
+          1
+        ]
+      },
+      "stage3_pinned_deferred": {
+        "bytes_at_five": [
+          3670016,
+          1
+        ],
+        "first": 2,
+        "increment": 0,
+        "legs": [
+          0,
+          2
+        ]
+      }
+    },
+    "activation_wall": {
+      "checkpoint": {
+        "bytes_per_sample": 16384,
+        "policies": {
+          "stage2_deferred": {
+            "capacity": 0,
+            "first_fit": null,
+            "joint": [],
+            "reserved_bytes": [
+              5767168,
+              1
+            ]
+          },
+          "stage3_deferred": {
+            "capacity": 80,
+            "first_fit": 2,
+            "joint": [
+              2,
+              4
+            ],
+            "reserved_bytes": [
+              3932160,
+              1
+            ]
+          },
+          "stage3_naive": {
+            "capacity": 192,
+            "first_fit": 1,
+            "joint": [
+              1,
+              3
+            ],
+            "reserved_bytes": [
+              2097152,
+              1
+            ]
+          },
+          "stage3_pinned": {
+            "capacity": 80,
+            "first_fit": 2,
+            "joint": [
+              2,
+              8
+            ],
+            "reserved_bytes": [
+              3932160,
+              1
+            ]
+          },
+          "stage3_pinned_deferred": {
+            "capacity": 0,
+            "first_fit": null,
+            "joint": [],
+            "reserved_bytes": [
+              5767168,
+              1
+            ]
+          }
+        }
+      },
+      "ordinary": {
+        "bytes_per_sample": 65536,
+        "policies": {
+          "stage2_deferred": {
+            "capacity": 0,
+            "first_fit": null,
+            "joint": [],
+            "reserved_bytes": [
+              5767168,
+              1
+            ]
+          },
+          "stage3_deferred": {
+            "capacity": 20,
+            "first_fit": 5,
+            "joint": [],
+            "reserved_bytes": [
+              3932160,
+              1
+            ]
+          },
+          "stage3_naive": {
+            "capacity": 48,
+            "first_fit": 2,
+            "joint": [
+              2,
+              2
+            ],
+            "reserved_bytes": [
+              2097152,
+              1
+            ]
+          },
+          "stage3_pinned": {
+            "capacity": 20,
+            "first_fit": 5,
+            "joint": [
+              5,
+              6
+            ],
+            "reserved_bytes": [
+              3932160,
+              1
+            ]
+          },
+          "stage3_pinned_deferred": {
+            "capacity": 0,
+            "first_fit": null,
+            "joint": [],
+            "reserved_bytes": [
+              5767168,
+              1
+            ]
+          }
+        }
+      }
+    },
+    "bandwidth_crossover": {
+      "checkpoint": {
+        "excess": {
+          "attainable": 1,
+          "boundary": [
+            11,
+            3
+          ],
+          "first_strict": 4
+        },
+        "seconds": [
+          9,
+          4096
+        ],
+        "total": {
+          "attainable": 1,
+          "boundary": [
+            3,
+            1
+          ],
+          "first_strict": 4
+        }
+      },
+      "long": {
+        "excess": {
+          "attainable": 0,
+          "boundary": [
+            514,
+            3
+          ],
+          "first_strict": 172
+        },
+        "seconds": [
+          1,
+          8
+        ],
+        "total": {
+          "attainable": 0,
+          "boundary": [
+            512,
+            3
+          ],
+          "first_strict": 171
+        }
+      },
+      "ordinary": {
+        "excess": {
+          "attainable": 1,
+          "boundary": [
+            3,
+            1
+          ],
+          "first_strict": 4
+        },
+        "seconds": [
+          7,
+          4096
+        ],
+        "total": {
+          "attainable": 1,
+          "boundary": [
+            7,
+            3
+          ],
+          "first_strict": 3
+        }
+      },
+      "short": {
+        "excess": {
+          "attainable": 1,
+          "boundary": [
+            5,
+            6
+          ],
+          "first_strict": 1
+        },
+        "seconds": [
+          1,
+          8192
+        ],
+        "total": {
+          "attainable": 1,
+          "boundary": [
+            1,
+            6
+          ],
+          "first_strict": 1
+        }
+      }
+    },
+    "roofline": [
+      {
+        "boundary": [
+          4,
+          1
+        ],
+        "bytes_per_second": 10000000000,
+        "length": 100,
+        "minimum": 4,
+        "ops_per_second": 12000000000000,
+        "startup": [
+          0,
+          1
+        ],
+        "width": 4096
+      },
+      {
+        "boundary": [
+          400,
+          99
+        ],
+        "bytes_per_second": 10000000000,
+        "length": 99,
+        "minimum": 5,
+        "ops_per_second": 12000000000000,
+        "startup": [
+          0,
+          1
+        ],
+        "width": 4096
+      },
+      {
+        "boundary": [
+          25,
+          32
+        ],
+        "bytes_per_second": 10000000000,
+        "length": 512,
+        "minimum": 1,
+        "ops_per_second": 12000000000000,
+        "startup": [
+          0,
+          1
+        ],
+        "width": 2048
+      },
+      {
+        "boundary": [
+          2097777,
+          524288
+        ],
+        "bytes_per_second": 10000000000,
+        "length": 100,
+        "minimum": 5,
+        "ops_per_second": 12000000000000,
+        "startup": [
+          1,
+          1000000
+        ],
+        "width": 4096
+      }
+    ]
+  }
+}
