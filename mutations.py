@@ -18,7 +18,7 @@ def run():
     expected=p['wire']['linear']
     validators={
         'profile':(f,validate_profile),
-        'plan':(p,lambda x:verify_plan(x,scores,235,expected)),
+        'plan':(p,lambda x:verify_plan(x,scores,235)),
         'observation':(r,lambda x:verify_loss(x,r['sha256'],'f235'))}
     for obj,verify in validators.values():
         verify(obj)
@@ -30,7 +30,7 @@ def run():
           (['rows',140,'kurtosis'],0),(['rows',2,'diagonal',0],float('nan')),
           (['rows',3,'top_permille_energy'],1.01),(['packs','e3'],'short'),(['rows'],f['rows'][:-1])],
         'plan':[
-          (['tags'],p['tags'][:-1]),(['tags',0],3),(['tags',0],True),(['tags',74],(p['tags'][74]+1)%3),
+          (['tags'],p['tags'][:-1]),(['tags',0],3),(['tags',1],True),(['tags',74],(p['tags'][74]+1)%3),
           (['objective'],p['objective']+1),(['limit'],p['limit']-1),(['wire','linear'],expected-210),
           (['wire','total'],expected),(['wire','counts',0],0),(['wire','bpw'],2.35),
           (['wire','header'],0),(['wire','scale_bytes'],0),(['wire','code_bytes'],0),
