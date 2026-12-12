@@ -12,6 +12,7 @@ sys.path.insert(0,str(ROOT))
 from certify import check,digest,peak,all_plans,verify_loss,NAMES,CAPS,W
 from report import observations,report,diagnosis,read,R
 from mutations import run
+from figure import render
 
 def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -79,6 +80,7 @@ def verify():
         verify_loss(y,reg['arms']['f235']['sha256'],'f235',n)
         check(y['kl']>=0,'family divergence')
     data,table=report()
+    check((R/"frontier.svg").read_text()==render(),"plot data")
     for k,v in data.items():
         check(v==read(R/(k+'.json')),'comparison '+k)
     for b in CAPS:

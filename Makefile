@@ -51,6 +51,7 @@ test: all
 native: all
 	$(MAKE) -C native parity sanitize mutants bench audit
 reports:
+	$(PY) figure.py
 	$(PY) report.py
 audit:
 	PYTHON=$(PYTHON) bash audit.sh
