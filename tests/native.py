@@ -7,6 +7,7 @@ from itertools import product
 from pathlib import Path
 from random import Random
 from statistics import median
+import subprocess
 from time import perf_counter_ns
 
 I32, U32, U64 = ct.c_int32, ct.c_uint32, ct.c_uint64
@@ -22,7 +23,12 @@ def check(ok, message):
 
 
 def load():
-    lib = ct.CDLL(str(Path(__file__).resolve().parents[1] / "build" / "libspec.so"))
+    root = Path(__file__).resolve().parents[1]
+    library = root / "build" / "libspec.so"
+    if not library.is_file():
+        # Direct isolated runs on a fresh checkout need the same build as Make.
+        subprocess.run(["make", "-s", "build/libspec.so"], cwd=root, check=True)
+    lib = ct.CDLL(str(library))
     i, u, w = (ct.POINTER(kind) for kind in (I32, U32, U64))
     lib.st_available.argtypes = [ct.c_int]
     lib.st_mass.argtypes = [ct.c_int, U32, U32, u, u, u, u, w, w]
