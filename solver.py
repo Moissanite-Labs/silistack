@@ -50,7 +50,7 @@ def dual(scores,limit):
 
 def optimize(values,limits,exact=False):
     scores=np.asarray(values,'f8')
-    if scores.shape!=(N,3) or not np.isfinite(scores).all() or np.abs(scores).max()>10:
+    if scores.shape!=(N,3) or not np.isfinite(scores).all() or np.abs(scores).max(axis=1).sum()>2000:
         raise ValueError('invalid distortions')
     if min(limits)<BASE or max(limits)>int(COST[:,2].sum())+N:
         raise ValueError('budget')
