@@ -1,0 +1,12 @@
+{
+  "cal_gram_sha256": "5f1de4903ba8f7d9d7744a942db829c4b91d7b7f27f8f2ff8a72c62c0ea070fb",
+  "e3": {
+    "bytes": 43130880,
+    "sha256": "bd1c8b4a6bb461b1db96e2afd7f18e781b1b866f5d7f09ae17efd4b744735871"
+  },
+  "rss_kib": 165900,
+  "s3": {
+    "bytes": 43130880,
+    "sha256": "16e9b87204352ee3d6912969870602a33afe6842718ea658644dac0249098cb6"
+  }
+}
