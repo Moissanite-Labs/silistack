@@ -1,0 +1,9 @@
+name = "HBRIFormalSpecs"
+version = "0.1.0"
+defaultTargets = ["HBRIIntertwiner", "VerifyAxioms"]
+
+[[lean_lib]]
+name = "HBRIIntertwiner"
+
+[[lean_lib]]
+name = "VerifyAxioms"
