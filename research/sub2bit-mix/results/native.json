@@ -1,0 +1,123 @@
+{
+  "asan_ubsan": false,
+  "checkpoint_sha256": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1",
+  "methods": {
+    "f235": {
+      "compared_per_thread": {
+        "ids": 3,
+        "logits": 147456,
+        "raw": 466560,
+        "rotated": 293760,
+        "step": 360,
+        "ticks": 293760
+      },
+      "hashes": {
+        "ids": "3c761d105f2a7ff2343f502968177a090ede3925495ce614dbc93721f587c91d",
+        "logits": "f4edd707dc24e172ee4150b9dd108c7096d3b1519cc793be2e9e691fa2ea8848",
+        "raw": "3cf7d6c3abac23a24072f112fb40903ec4516c85245e0669fb7b98a902f77742",
+        "rotated": "b1f0d4fcbbc3fdf6475fab7a602428dfb62bc68e1dad1b7bf3ba1243e4983fc2",
+        "step": "3a8eafe2b07d15a2983c2bd2dab1385ce83c70a585803d4b8b75963b9c1cd954",
+        "ticks": "185f5055c41d84bd48efcd94f9089e587181e29b112c160a31f8da4d5fd42a1f"
+      },
+      "max_ulp": 0,
+      "mismatches": 0,
+      "prefix2_sha256": "73f131074163e9be78d29fe3fa59e482d232823b7291fe6838b0d248db9cbeb6",
+      "projections": 210,
+      "sha256": "c51664c5ac8422b8e4df59462385407058321cc5ddeb1668886b1db89015959e",
+      "steps": 3,
+      "threads": [
+        1,
+        8
+      ]
+    },
+    "int2ws": {
+      "compared_per_thread": {
+        "ids": 3,
+        "logits": 147456,
+        "raw": 466560,
+        "rotated": 293760,
+        "step": 360,
+        "ticks": 293760
+      },
+      "hashes": {
+        "ids": "810b45e21da9eda1f607a37a0aef4a16e656fd8165a1ae71364c9ca6f7fff875",
+        "logits": "84e086642806d1861001b02e5e3d163f5fb57a69d44300f87ba53c85ff197510",
+        "raw": "270b1c373974f72237c5d64a03850a8c415d1c587a11cecc4dadbf1b27534049",
+        "rotated": "53c38af52937175315d65539324460498bcbb37509a08a939b93aed8ecbb9e62",
+        "step": "39228d3860a4c523c4aa382044b6bbf7ca907d4b26b36c7b2bc2dc2c1ebe8130",
+        "ticks": "5cc2b7da395767b9a1919edc61c4519446cb7432cf0a311a52a8e8011dcffa03"
+      },
+      "max_ulp": 0,
+      "mismatches": 0,
+      "prefix2_sha256": "1847b21e5fcbf5b10367289537f9a6d84cc475dd5a293dd2a1e51692c06432d2",
+      "projections": 210,
+      "sha256": "88b32531c0e70bc49525656e651c4b48b44a45d6e1614211d3a710cd14112b02",
+      "steps": 3,
+      "threads": [
+        1,
+        8
+      ]
+    },
+    "p-tuned-64": {
+      "compared_per_thread": {
+        "ids": 3,
+        "logits": 147456,
+        "raw": 466560,
+        "rotated": 293760,
+        "step": 360,
+        "ticks": 293760
+      },
+      "hashes": {
+        "ids": "378e1839a7431c587a6a23d04080e84186a212ca8e6d0c78d5ea6042bde7e1a6",
+        "logits": "d954b8466e98b508007b5268dac899ac6c13c6b61860e94ed9398a37977094ff",
+        "raw": "c246e73ca10a5440ef9caea4e1ae260e3256a7e8a6c8cb1ba24d0ff0c61a77ee",
+        "rotated": "30df95b6ec0cfd22c8b428c92d968867cfd13ff54a0e6c74e27bd6726691452e",
+        "step": "bfb22573ba85c603f94b6a76608bc4fc6f4bf921b2f0f1c32241f7ace0f5c51b",
+        "ticks": "832c175b7d901b1974bdc565b754ee27f21188371af897ba463f7e16fc43b374"
+      },
+      "max_ulp": 0,
+      "mismatches": 0,
+      "prefix2_sha256": "a266f02b002d23a406a829b9b75900544a7f6be8099eade4e03f426086f59886",
+      "projections": 210,
+      "sha256": "44a3a2e40ea52354bae1cf241fcb87a5e7dbef17dd64a4349f35fa49640389be",
+      "steps": 3,
+      "threads": [
+        1,
+        8
+      ]
+    },
+    "q2k": {
+      "compared_per_thread": {
+        "ids": 3,
+        "logits": 147456,
+        "raw": 466560,
+        "rotated": 293760,
+        "step": 360,
+        "ticks": 293760
+      },
+      "hashes": {
+        "ids": "dd7b54f31ff6114e5e51f85e3ba14ecb5cef936fd5c9e94880398abf03288ad3",
+        "logits": "ea4ea4afd10c43f416408a23a0bf9351f27a997508dcbe5170831cefe1f7f92f",
+        "raw": "f782f90bd50432bf3dfcd49a75b5f3473fc29c033dd08f6caa33ad173cc23da8",
+        "rotated": "01eb0a21e0b4453af7b7ee3a704af0b229795caa60752d8598d1b808e82c6da0",
+        "step": "0f4a1703a46af7fe1edccf35eb23847a6c79122f2d6ae61d84924aaeff73c1a3",
+        "ticks": "9e3a073c6dff74e6b5e7faa09b0ed9acad6a40f35ab9d26ae8b4317be8e99e25"
+      },
+      "max_ulp": 0,
+      "mismatches": 0,
+      "prefix2_sha256": "1a86955284042f87202984a108b060daefebad25511466288338335f54db1fcd",
+      "projections": 210,
+      "sha256": "ae6771d67d5337c7f6b29149522fdfbf7a391e57dd8756bc8d841deac25d2ad1",
+      "steps": 3,
+      "threads": [
+        1,
+        8
+      ]
+    }
+  },
+  "prompt": [
+    1116,
+    446
+  ],
+  "rss_kib": 216908
+}

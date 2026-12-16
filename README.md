@@ -1,7 +1,8 @@
 <p align="center">
+  <a href="https://moissanite-labs.github.io/silistack/">Stack Explorer (Pages)</a> |
   <a href="https://github.com/Moissanite-Labs/silistack">GitHub</a> |
   <a href="https://github.com/Moissanite-Labs/silistack/issues/1">Breakthrough Tracker</a> |
-  <a href="https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008">SiliQuant Flagships (HF)</a> |
+  <a href="https://huggingface.co/collections/ahrazzle/best-in-class-custom-stack-6b09fd348ec8b911eb469008">Best in Class collection (HF)</a> |
   <a href="LICENSE">Apache-2.0 License</a>
 </p>
 
@@ -10,6 +11,8 @@
 **SiliStack** is the top-level reproducibility manifest, dependency DAG planner, hardened cross-repo smoke runner, and host readiness verifier for the **Moissanite Labs** open-source LLM quantization, verified silicon kernel, recurrent dynamics, zero-backprop adaptation, and telemetry stack.
 
 Every layer in the stack lives in a clean, non-overlapping public repository (`isPrivate == false`), connected by an acyclic dependency DAG from tokenizer invariants all the way to bare-metal Ampere `sm_86` + Intel `AVX-512` flagship runtimes and public Hugging Face releases.
+
+> **Interactive tour:** [moissanite-labs.github.io/silistack](https://moissanite-labs.github.io/silistack/) walks the stack layer by layer, with the mathematics and geometry behind each one and a live dependency map drawn from [`stack_manifest.json`](stack_manifest.json).
 
 ---
 
@@ -49,7 +52,7 @@ flowchart TD
     L5 --> L7
     L6 --> L7
 
-    L7["Layer 7: Flagship Runtimes<br/>siliqwen · siligemma · silqing (+ holosphere SiliSphere 15M)"] --> HF["Public Hugging Face Collection<br/>ahrazzle/SiliQuant Flagships<br/>(SiliQwen-2.0 · SiliGemma-2.0 · Silqing · SiliSphere)"]
+    L7["Layer 7: Flagship Runtimes<br/>siliqwen · siligemma · silqing (+ holosphere SiliSphere 15M)"] --> HF["Public Hugging Face artifacts<br/>ahrazzle<br/>(pinned releases · see collection mapping)"]
 ```
 
 ---
@@ -65,8 +68,8 @@ flowchart TD
 | **4A** | [`Moissanite-Labs/sililoop`](https://github.com/Moissanite-Labs/sililoop) | `Apache-2.0` | `0 B`-KV upper-layer loop, `LoopCD-Hidden` + FP32 outlier guard, Double-GS QR Riccati damper, norm-gated halting, and `HYST_2 + ClassLRU(CRF=128) + Monna 2^7` MoE cache. |
 | **4B** | [`Moissanite-Labs/holosphere`](https://github.com/Moissanite-Labs/holosphere) | `Apache-2.0` | Intrinsic $SU(2) \cong S^3$ quaternion transformer (`SiliSphere V5`), Hillis-Steele holonomy scan, Hopf/Beltrami/Bingham/Monarch-2, and Lean 4 formalizations. |
 | **5** | [`Moissanite-Labs/silitrain`](https://github.com/Moissanite-Labs/silitrain) | `Apache-2.0` | `0 B` backprop ES (`Plastic_PhiD_QMC`, `D_4`, `LOO-ROLL`), exact prefix hoisting, `+0 B` `FT-PIWL`, functor-adapted valves, calibration gates, and leak-safe eval harness. |
-| **6A** | [`Moissanite-Labs/silisense`](https://github.com/Moissanite-Labs/silisense) | `MIT` | Mode 1/2 privacy airlock, `30 kHz` Razor BER canary, read-only NVML clock-regime telemetry & `<=50us` jitter meter (`UNCONTROLLED_LAPTOP_NOT_CLAIMED`), and `flock`/`O_NOFOLLOW`/PSI single-loader guard. |
-| **6B** | [`Moissanite-Labs/ml-os`](https://github.com/Moissanite-Labs/ml-os) | Unspecified | Adaptive ML workstation safety core, atomic `gpu_lease`, Ring 0/1/2 profile compiler, and Zone-A/Zone-B provenance stamper. |
+| **6A** | [`Moissanite-Labs/silisense`](https://github.com/Moissanite-Labs/silisense) | `MIT` | Mode 1/2 privacy airlock, `30 kHz` Razor BER canary, NVML 4-field energy & thermal profiler (`UNCONTROLLED_LAPTOP_NOT_CLAIMED`), and `flock`/`O_NOFOLLOW`/PSI single-loader guard. |
+| **6B** | [`Moissanite-Labs/ml-os`](https://github.com/Moissanite-Labs/ml-os) | `Apache-2.0` | Adaptive ML workstation safety core, atomic `gpu_lease`, Ring 0/1/2 profile compiler, and Zone-A/Zone-B provenance stamper. |
 | **6C** | [`Moissanite-Labs/weft`](https://github.com/Moissanite-Labs/weft) | `Apache-2.0` | Checked self-adaptation protocol specifications (`frame64` interfaces, invariant gates, and bounded rollback semantics). |
 | **7** | [`Moissanite-Labs/siliqwen`](https://github.com/Moissanite-Labs/siliqwen) | `Apache-2.0` | Flagship runtime for `Qwen2.5-1.5B-Instruct` -> [`ahrazzle/SiliQwen-2.0`](https://huggingface.co/ahrazzle/SiliQwen-2.0) (`.slqw`). |
 | **7** | [`Moissanite-Labs/siligemma`](https://github.com/Moissanite-Labs/siligemma) | `Apache-2.0` | Flagship bare-metal `sm_86` Form B runtime for `Gemma-4-E2B-it` -> [`ahrazzle/SiliGemma-2.0`](https://huggingface.co/ahrazzle/SiliGemma-2.0) (`.slgb`). |
@@ -84,7 +87,7 @@ flowchart TD
 | **`silqing`** | `thinkingmachines/Inkling-2-Mini` | [`ahrazzle/Silqing`](https://huggingface.co/ahrazzle/Silqing) | `.slqi` | `silistack plan --model silqing` |
 | **`holosphere`** | Intrinsic $SU(2)$ `15M` | [`ahrazzle/SiliSphere`](https://huggingface.co/ahrazzle/SiliSphere) | `.slhs` | `silistack plan --model holosphere` |
 
-All four flagship artifacts are curated in the public [**`SiliQuant Flagships`**](https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008) Hugging Face collection.
+All four pinned artifacts currently live in the [**`Previous Iterations`**](https://huggingface.co/collections/ahrazzle/previous-iterations-6b0da4bfec9bf46cd9ffb1f8) collection; the renamed [**`Best in Class (Custom Stack)`**](https://huggingface.co/collections/ahrazzle/best-in-class-custom-stack-6b09fd348ec8b911eb469008) collection holds newer releases. `ahrazzle/Silqing` redirects to `ahrazzle/SilInkling-1.0`. Moving the pins forward is tracked in [issue #1](https://github.com/Moissanite-Labs/silistack/issues/1).
 
 ---
 
@@ -118,6 +121,21 @@ silistack clone-plan --model siligemma --target-dir ./silistack-workspace --shel
 # 6. Run 3x isolated CPU verification suite (-I -B, -I -O -B, -I -B -W error)
 make test-3mode
 make clean
+```
+
+---
+
+## Stack Explorer (GitHub Pages)
+
+The site under [`docs/`](docs/) is a static page with no build step and no framework. It reads `stack_manifest.json` at runtime, so the dependency map, pinned commits, licences, and flagship plans it shows are always the ones in this repository.
+
+- [`docs/assets/js/stack.js`](docs/assets/js/stack.js) is a browser port of the manifest validator and planner. [`tests/site_parity.mjs`](tests/site_parity.mjs) checks that it reproduces the CLI's manifest, plan, and clone-plan SHA-256 digests byte for byte.
+- [`.github/workflows/pages.yml`](.github/workflows/pages.yml) runs that parity check, stages `docs/` plus the manifest, and deploys with GitHub Actions (repository **Settings -> Pages -> Source: GitHub Actions**).
+- Interactive instruments are labelled as exact arithmetic or as illustrations, and draw every random number from a seeded generator.
+
+```bash
+make test-site    # browser planner vs CLI digests (needs node >= 18)
+make site-serve   # stage into _site/ and serve on http://127.0.0.1:8000
 ```
 
 ---

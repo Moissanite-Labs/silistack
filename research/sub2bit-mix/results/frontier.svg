@@ -1,0 +1,309 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="765" viewBox="0 0 1080 765" role="img">
+<title>Test perplexity by projection budget and the F235 allocation</title>
+<rect width="1080" height="765" fill="#fbfcfe"/>
+<g font-family="system-ui,sans-serif" font-size="15" fill="#162a40">
+<text x="40.0" y="41.0" font-weight="720" font-size="25" text-anchor="start">Held-out perplexity</text>
+<text x="1040.0" y="40.0" font-weight="450" font-size="15" text-anchor="end">32 windows  /  4,064 labels  /  FP32 activations</text>
+<line x1="90.0" y1="341.8" x2="950.0" y2="341.8" stroke="#dae1ea" stroke-width="1" />
+<text x="72.0" y="346.8" font-weight="450" font-size="15" text-anchor="end">40</text>
+<line x1="90.0" y1="277.3" x2="950.0" y2="277.3" stroke="#dae1ea" stroke-width="1" />
+<text x="72.0" y="282.3" font-weight="450" font-size="15" text-anchor="end">60</text>
+<line x1="90.0" y1="212.9" x2="950.0" y2="212.9" stroke="#dae1ea" stroke-width="1" />
+<text x="72.0" y="217.9" font-weight="450" font-size="15" text-anchor="end">80</text>
+<line x1="90.0" y1="148.4" x2="950.0" y2="148.4" stroke="#dae1ea" stroke-width="1" />
+<text x="72.0" y="153.4" font-weight="450" font-size="15" text-anchor="end">100</text>
+<line x1="90.0" y1="84.0" x2="950.0" y2="84.0" stroke="#dae1ea" stroke-width="1" />
+<text x="72.0" y="89.0" font-weight="450" font-size="15" text-anchor="end">120</text>
+<line x1="144.0" y1="83.0" x2="144.0" y2="374.0" stroke="#dae1ea" stroke-width="1" />
+<text x="144.0" y="399.0" font-weight="450" font-size="15" text-anchor="middle">2.05</text>
+<line x1="360.0" y1="83.0" x2="360.0" y2="374.0" stroke="#dae1ea" stroke-width="1" />
+<text x="360.0" y="399.0" font-weight="450" font-size="15" text-anchor="middle">2.25</text>
+<line x1="468.0" y1="83.0" x2="468.0" y2="374.0" stroke="#dae1ea" stroke-width="1" />
+<text x="468.0" y="399.0" font-weight="450" font-size="15" text-anchor="middle">2.35</text>
+<line x1="630.0" y1="83.0" x2="630.0" y2="374.0" stroke="#dae1ea" stroke-width="1" />
+<text x="630.0" y="399.0" font-weight="450" font-size="15" text-anchor="middle">2.50</text>
+<line x1="900.0" y1="83.0" x2="900.0" y2="374.0" stroke="#dae1ea" stroke-width="1" />
+<text x="900.0" y="399.0" font-weight="450" font-size="15" text-anchor="middle">2.75</text>
+<text x="965.0" y="399.0" font-weight="450" font-size="15" text-anchor="start">bpw</text>
+<line x1="90.0" y1="293.4" x2="950.0" y2="293.4" stroke="#65768e" stroke-width="1.5" stroke-dasharray="5 5"/>
+<text x="961.0" y="297.4" font-weight="450" font-size="13" text-anchor="start">Target 55</text>
+<line x1="90.0" y1="348.6" x2="950.0" y2="348.6" stroke="#65768e" stroke-width="1.5" stroke-dasharray="5 5"/>
+<text x="961.0" y="352.6" font-weight="450" font-size="13" text-anchor="start">FP32 37.9</text>
+<rect x="72.0" y="426.0" width="14" height="14" rx="2" fill="#12635e"><title></title></rect>
+<text x="93.0" y="439.0" font-weight="450" font-size="15" text-anchor="start">Calibration F</text>
+<rect x="238.0" y="426.0" width="14" height="14" rx="2" fill="#355aba"><title></title></rect>
+<text x="259.0" y="439.0" font-weight="450" font-size="15" text-anchor="start">Validation O</text>
+<rect x="404.0" y="426.0" width="14" height="14" rx="2" fill="#bd471a"><title></title></rect>
+<text x="425.0" y="439.0" font-weight="450" font-size="15" text-anchor="start">Scalar S</text>
+<rect x="570.0" y="426.0" width="14" height="14" rx="2" fill="#293952"><title></title></rect>
+<text x="591.0" y="439.0" font-weight="450" font-size="15" text-anchor="start">Uniform</text>
+<rect x="736.0" y="426.0" width="14" height="14" rx="2" fill="#893885"><title></title></rect>
+<text x="757.0" y="439.0" font-weight="450" font-size="15" text-anchor="start">Diagonal D</text>
+<rect x="902.0" y="426.0" width="14" height="14" rx="2" fill="#976005"><title></title></rect>
+<text x="923.0" y="439.0" font-weight="450" font-size="15" text-anchor="start">Retry R</text>
+<circle cx="144.0" cy="189.1" r="5" fill="#12635e" stroke="white" stroke-width="1.5"><title>f205  87.3879</title></circle>
+<line x1="144.0" y1="189.1" x2="360.0" y2="190.3" stroke="#12635e" stroke-width="2.6" />
+<circle cx="360.0" cy="190.3" r="5" fill="#12635e" stroke="white" stroke-width="1.5"><title>f225  87.0219</title></circle>
+<line x1="360.0" y1="190.3" x2="467.9" y2="246.3" stroke="#12635e" stroke-width="2.6" />
+<circle cx="467.9" cy="246.3" r="5" fill="#12635e" stroke="white" stroke-width="1.5"><title>f235  69.6269</title></circle>
+<line x1="467.9" y1="246.3" x2="629.9" y2="261.0" stroke="#12635e" stroke-width="2.6" />
+<circle cx="629.9" cy="261.0" r="5" fill="#12635e" stroke="white" stroke-width="1.5"><title>f250  65.0604</title></circle>
+<line x1="629.9" y1="261.0" x2="899.9" y2="282.8" stroke="#12635e" stroke-width="2.6" />
+<circle cx="899.9" cy="282.8" r="5" fill="#12635e" stroke="white" stroke-width="1.5"><title>f275  58.3090</title></circle>
+<circle cx="143.9" cy="190.5" r="5" fill="#355aba" stroke="white" stroke-width="1.5"><title>o205  86.9549</title></circle>
+<line x1="143.9" y1="190.5" x2="360.0" y2="236.3" stroke="#355aba" stroke-width="2.6" />
+<circle cx="360.0" cy="236.3" r="5" fill="#355aba" stroke="white" stroke-width="1.5"><title>o225  72.7418</title></circle>
+<line x1="360.0" y1="236.3" x2="467.9" y2="247.4" stroke="#355aba" stroke-width="2.6" />
+<circle cx="467.9" cy="247.4" r="5" fill="#355aba" stroke="white" stroke-width="1.5"><title>o235  69.2835</title></circle>
+<line x1="467.9" y1="247.4" x2="629.9" y2="264.7" stroke="#355aba" stroke-width="2.6" />
+<circle cx="629.9" cy="264.7" r="5" fill="#355aba" stroke="white" stroke-width="1.5"><title>o250  63.9271</title></circle>
+<line x1="629.9" y1="264.7" x2="899.9" y2="283.1" stroke="#355aba" stroke-width="2.6" />
+<circle cx="899.9" cy="283.1" r="5" fill="#355aba" stroke="white" stroke-width="1.5"><title>o275  58.2100</title></circle>
+<circle cx="144.0" cy="124.1" r="5" fill="#bd471a" stroke="white" stroke-width="1.5"><title>s205  107.5610</title></circle>
+<line x1="144.0" y1="124.1" x2="360.0" y2="200.4" stroke="#bd471a" stroke-width="2.6" />
+<circle cx="360.0" cy="200.4" r="5" fill="#bd471a" stroke="white" stroke-width="1.5"><title>s225  83.8637</title></circle>
+<line x1="360.0" y1="200.4" x2="467.9" y2="211.3" stroke="#bd471a" stroke-width="2.6" />
+<circle cx="467.9" cy="211.3" r="5" fill="#bd471a" stroke="white" stroke-width="1.5"><title>s235  80.4780</title></circle>
+<line x1="467.9" y1="211.3" x2="629.9" y2="235.2" stroke="#bd471a" stroke-width="2.6" />
+<circle cx="629.9" cy="235.2" r="5" fill="#bd471a" stroke="white" stroke-width="1.5"><title>s250  73.0663</title></circle>
+<line x1="629.9" y1="235.2" x2="899.9" y2="272.9" stroke="#bd471a" stroke-width="2.6" />
+<circle cx="899.9" cy="272.9" r="5" fill="#bd471a" stroke="white" stroke-width="1.5"><title>s275  61.3788</title></circle>
+<rect x="355.0" y="183.2" width="10" height="10" rx="2" fill="#293952"><title>p-tuned-64  87.6656</title></rect>
+<rect x="625.0" y="201.1" width="10" height="10" rx="2" fill="#293952"><title>p-small-32  82.1165</title></rect>
+<rect x="463.0" y="241.5" width="10" height="10" rx="2" fill="#893885"><title>d235  69.5541</title></rect>
+<rect x="355.0" y="232.2" width="10" height="10" rx="2" fill="#976005"><title>r225  72.4694</title></rect>
+<line x1="40.0" y1="465.0" x2="1040.0" y2="465.0" stroke="#dae1ea" stroke-width="1" />
+<text x="40.0" y="505.0" font-weight="720" font-size="23" text-anchor="start">Primary allocation</text>
+<text x="1040.0" y="503.0" font-weight="450" font-size="15" text-anchor="end">F235  /  2.349900 bpw including tags</text>
+<text x="94.0" y="543.0" font-weight="450" font-size="15" text-anchor="end">q</text>
+<rect x="110.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 0, q, tag 0</title></rect>
+<rect x="141.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 1, q, tag 0</title></rect>
+<rect x="172.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 2, q, tag 0</title></rect>
+<rect x="203.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 3, q, tag 0</title></rect>
+<rect x="234.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 4, q, tag 0</title></rect>
+<rect x="265.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 5, q, tag 0</title></rect>
+<rect x="296.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 6, q, tag 0</title></rect>
+<rect x="327.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 7, q, tag 0</title></rect>
+<rect x="358.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 8, q, tag 0</title></rect>
+<rect x="389.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 9, q, tag 0</title></rect>
+<rect x="420.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 10, q, tag 0</title></rect>
+<rect x="451.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 11, q, tag 0</title></rect>
+<rect x="482.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 12, q, tag 0</title></rect>
+<rect x="513.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 13, q, tag 0</title></rect>
+<rect x="544.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 14, q, tag 0</title></rect>
+<rect x="575.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 15, q, tag 0</title></rect>
+<rect x="606.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 16, q, tag 0</title></rect>
+<rect x="637.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 17, q, tag 0</title></rect>
+<rect x="668.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 18, q, tag 0</title></rect>
+<rect x="699.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 19, q, tag 0</title></rect>
+<rect x="730.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 20, q, tag 0</title></rect>
+<rect x="761.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 21, q, tag 0</title></rect>
+<rect x="792.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 22, q, tag 0</title></rect>
+<rect x="823.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 23, q, tag 0</title></rect>
+<rect x="854.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 24, q, tag 0</title></rect>
+<rect x="885.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 25, q, tag 0</title></rect>
+<rect x="916.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 26, q, tag 0</title></rect>
+<rect x="947.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 27, q, tag 0</title></rect>
+<rect x="978.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 28, q, tag 0</title></rect>
+<rect x="1009.0" y="528.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 29, q, tag 0</title></rect>
+<text x="94.0" y="566.0" font-weight="450" font-size="15" text-anchor="end">k</text>
+<rect x="110.0" y="551.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 0, k, tag 0</title></rect>
+<rect x="141.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 1, k, tag 2</title></rect>
+<rect x="172.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 2, k, tag 2</title></rect>
+<rect x="203.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 3, k, tag 2</title></rect>
+<rect x="234.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 4, k, tag 2</title></rect>
+<rect x="265.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 5, k, tag 2</title></rect>
+<rect x="296.0" y="551.0" width="28" height="20" rx="2" fill="#edab47"><title>Layer 6, k, tag 1</title></rect>
+<rect x="327.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 7, k, tag 2</title></rect>
+<rect x="358.0" y="551.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 8, k, tag 0</title></rect>
+<rect x="389.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 9, k, tag 2</title></rect>
+<rect x="420.0" y="551.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 10, k, tag 0</title></rect>
+<rect x="451.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 11, k, tag 2</title></rect>
+<rect x="482.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 12, k, tag 2</title></rect>
+<rect x="513.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 13, k, tag 2</title></rect>
+<rect x="544.0" y="551.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 14, k, tag 0</title></rect>
+<rect x="575.0" y="551.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 15, k, tag 0</title></rect>
+<rect x="606.0" y="551.0" width="28" height="20" rx="2" fill="#edab47"><title>Layer 16, k, tag 1</title></rect>
+<rect x="637.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 17, k, tag 2</title></rect>
+<rect x="668.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 18, k, tag 2</title></rect>
+<rect x="699.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 19, k, tag 2</title></rect>
+<rect x="730.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 20, k, tag 2</title></rect>
+<rect x="761.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 21, k, tag 2</title></rect>
+<rect x="792.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 22, k, tag 2</title></rect>
+<rect x="823.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 23, k, tag 2</title></rect>
+<rect x="854.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 24, k, tag 2</title></rect>
+<rect x="885.0" y="551.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 25, k, tag 0</title></rect>
+<rect x="916.0" y="551.0" width="28" height="20" rx="2" fill="#edab47"><title>Layer 26, k, tag 1</title></rect>
+<rect x="947.0" y="551.0" width="28" height="20" rx="2" fill="#edab47"><title>Layer 27, k, tag 1</title></rect>
+<rect x="978.0" y="551.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 28, k, tag 2</title></rect>
+<rect x="1009.0" y="551.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 29, k, tag 0</title></rect>
+<text x="94.0" y="589.0" font-weight="450" font-size="15" text-anchor="end">v</text>
+<rect x="110.0" y="574.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 0, v, tag 0</title></rect>
+<rect x="141.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 1, v, tag 2</title></rect>
+<rect x="172.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 2, v, tag 2</title></rect>
+<rect x="203.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 3, v, tag 2</title></rect>
+<rect x="234.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 4, v, tag 2</title></rect>
+<rect x="265.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 5, v, tag 2</title></rect>
+<rect x="296.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 6, v, tag 2</title></rect>
+<rect x="327.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 7, v, tag 2</title></rect>
+<rect x="358.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 8, v, tag 2</title></rect>
+<rect x="389.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 9, v, tag 2</title></rect>
+<rect x="420.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 10, v, tag 2</title></rect>
+<rect x="451.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 11, v, tag 2</title></rect>
+<rect x="482.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 12, v, tag 2</title></rect>
+<rect x="513.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 13, v, tag 2</title></rect>
+<rect x="544.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 14, v, tag 2</title></rect>
+<rect x="575.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 15, v, tag 2</title></rect>
+<rect x="606.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 16, v, tag 2</title></rect>
+<rect x="637.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 17, v, tag 2</title></rect>
+<rect x="668.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 18, v, tag 2</title></rect>
+<rect x="699.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 19, v, tag 2</title></rect>
+<rect x="730.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 20, v, tag 2</title></rect>
+<rect x="761.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 21, v, tag 2</title></rect>
+<rect x="792.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 22, v, tag 2</title></rect>
+<rect x="823.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 23, v, tag 2</title></rect>
+<rect x="854.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 24, v, tag 2</title></rect>
+<rect x="885.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 25, v, tag 2</title></rect>
+<rect x="916.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 26, v, tag 2</title></rect>
+<rect x="947.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 27, v, tag 2</title></rect>
+<rect x="978.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 28, v, tag 2</title></rect>
+<rect x="1009.0" y="574.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 29, v, tag 2</title></rect>
+<text x="94.0" y="612.0" font-weight="450" font-size="15" text-anchor="end">o</text>
+<rect x="110.0" y="597.0" width="28" height="20" rx="2" fill="#edab47"><title>Layer 0, o, tag 1</title></rect>
+<rect x="141.0" y="597.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 1, o, tag 2</title></rect>
+<rect x="172.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 2, o, tag 0</title></rect>
+<rect x="203.0" y="597.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 3, o, tag 2</title></rect>
+<rect x="234.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 4, o, tag 0</title></rect>
+<rect x="265.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 5, o, tag 0</title></rect>
+<rect x="296.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 6, o, tag 0</title></rect>
+<rect x="327.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 7, o, tag 0</title></rect>
+<rect x="358.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 8, o, tag 0</title></rect>
+<rect x="389.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 9, o, tag 0</title></rect>
+<rect x="420.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 10, o, tag 0</title></rect>
+<rect x="451.0" y="597.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 11, o, tag 2</title></rect>
+<rect x="482.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 12, o, tag 0</title></rect>
+<rect x="513.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 13, o, tag 0</title></rect>
+<rect x="544.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 14, o, tag 0</title></rect>
+<rect x="575.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 15, o, tag 0</title></rect>
+<rect x="606.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 16, o, tag 0</title></rect>
+<rect x="637.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 17, o, tag 0</title></rect>
+<rect x="668.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 18, o, tag 0</title></rect>
+<rect x="699.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 19, o, tag 0</title></rect>
+<rect x="730.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 20, o, tag 0</title></rect>
+<rect x="761.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 21, o, tag 0</title></rect>
+<rect x="792.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 22, o, tag 0</title></rect>
+<rect x="823.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 23, o, tag 0</title></rect>
+<rect x="854.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 24, o, tag 0</title></rect>
+<rect x="885.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 25, o, tag 0</title></rect>
+<rect x="916.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 26, o, tag 0</title></rect>
+<rect x="947.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 27, o, tag 0</title></rect>
+<rect x="978.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 28, o, tag 0</title></rect>
+<rect x="1009.0" y="597.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 29, o, tag 0</title></rect>
+<text x="94.0" y="635.0" font-weight="450" font-size="15" text-anchor="end">gate</text>
+<rect x="110.0" y="620.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 0, gate, tag 2</title></rect>
+<rect x="141.0" y="620.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 1, gate, tag 2</title></rect>
+<rect x="172.0" y="620.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 2, gate, tag 2</title></rect>
+<rect x="203.0" y="620.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 3, gate, tag 2</title></rect>
+<rect x="234.0" y="620.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 4, gate, tag 2</title></rect>
+<rect x="265.0" y="620.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 5, gate, tag 2</title></rect>
+<rect x="296.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 6, gate, tag 0</title></rect>
+<rect x="327.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 7, gate, tag 0</title></rect>
+<rect x="358.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 8, gate, tag 0</title></rect>
+<rect x="389.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 9, gate, tag 0</title></rect>
+<rect x="420.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 10, gate, tag 0</title></rect>
+<rect x="451.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 11, gate, tag 0</title></rect>
+<rect x="482.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 12, gate, tag 0</title></rect>
+<rect x="513.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 13, gate, tag 0</title></rect>
+<rect x="544.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 14, gate, tag 0</title></rect>
+<rect x="575.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 15, gate, tag 0</title></rect>
+<rect x="606.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 16, gate, tag 0</title></rect>
+<rect x="637.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 17, gate, tag 0</title></rect>
+<rect x="668.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 18, gate, tag 0</title></rect>
+<rect x="699.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 19, gate, tag 0</title></rect>
+<rect x="730.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 20, gate, tag 0</title></rect>
+<rect x="761.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 21, gate, tag 0</title></rect>
+<rect x="792.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 22, gate, tag 0</title></rect>
+<rect x="823.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 23, gate, tag 0</title></rect>
+<rect x="854.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 24, gate, tag 0</title></rect>
+<rect x="885.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 25, gate, tag 0</title></rect>
+<rect x="916.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 26, gate, tag 0</title></rect>
+<rect x="947.0" y="620.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 27, gate, tag 0</title></rect>
+<rect x="978.0" y="620.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 28, gate, tag 2</title></rect>
+<rect x="1009.0" y="620.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 29, gate, tag 2</title></rect>
+<text x="94.0" y="658.0" font-weight="450" font-size="15" text-anchor="end">up</text>
+<rect x="110.0" y="643.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 0, up, tag 2</title></rect>
+<rect x="141.0" y="643.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 1, up, tag 2</title></rect>
+<rect x="172.0" y="643.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 2, up, tag 2</title></rect>
+<rect x="203.0" y="643.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 3, up, tag 2</title></rect>
+<rect x="234.0" y="643.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 4, up, tag 2</title></rect>
+<rect x="265.0" y="643.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 5, up, tag 2</title></rect>
+<rect x="296.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 6, up, tag 0</title></rect>
+<rect x="327.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 7, up, tag 0</title></rect>
+<rect x="358.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 8, up, tag 0</title></rect>
+<rect x="389.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 9, up, tag 0</title></rect>
+<rect x="420.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 10, up, tag 0</title></rect>
+<rect x="451.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 11, up, tag 0</title></rect>
+<rect x="482.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 12, up, tag 0</title></rect>
+<rect x="513.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 13, up, tag 0</title></rect>
+<rect x="544.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 14, up, tag 0</title></rect>
+<rect x="575.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 15, up, tag 0</title></rect>
+<rect x="606.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 16, up, tag 0</title></rect>
+<rect x="637.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 17, up, tag 0</title></rect>
+<rect x="668.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 18, up, tag 0</title></rect>
+<rect x="699.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 19, up, tag 0</title></rect>
+<rect x="730.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 20, up, tag 0</title></rect>
+<rect x="761.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 21, up, tag 0</title></rect>
+<rect x="792.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 22, up, tag 0</title></rect>
+<rect x="823.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 23, up, tag 0</title></rect>
+<rect x="854.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 24, up, tag 0</title></rect>
+<rect x="885.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 25, up, tag 0</title></rect>
+<rect x="916.0" y="643.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 26, up, tag 0</title></rect>
+<rect x="947.0" y="643.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 27, up, tag 2</title></rect>
+<rect x="978.0" y="643.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 28, up, tag 2</title></rect>
+<rect x="1009.0" y="643.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 29, up, tag 2</title></rect>
+<text x="94.0" y="681.0" font-weight="450" font-size="15" text-anchor="end">down</text>
+<rect x="110.0" y="666.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 0, down, tag 2</title></rect>
+<text x="124.0" y="705.0" font-weight="450" font-size="13" text-anchor="middle">0</text>
+<rect x="141.0" y="666.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 1, down, tag 2</title></rect>
+<rect x="172.0" y="666.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 2, down, tag 2</title></rect>
+<rect x="203.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 3, down, tag 0</title></rect>
+<rect x="234.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 4, down, tag 0</title></rect>
+<rect x="265.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 5, down, tag 0</title></rect>
+<text x="279.0" y="705.0" font-weight="450" font-size="13" text-anchor="middle">5</text>
+<rect x="296.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 6, down, tag 0</title></rect>
+<rect x="327.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 7, down, tag 0</title></rect>
+<rect x="358.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 8, down, tag 0</title></rect>
+<rect x="389.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 9, down, tag 0</title></rect>
+<rect x="420.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 10, down, tag 0</title></rect>
+<text x="434.0" y="705.0" font-weight="450" font-size="13" text-anchor="middle">10</text>
+<rect x="451.0" y="666.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 11, down, tag 2</title></rect>
+<rect x="482.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 12, down, tag 0</title></rect>
+<rect x="513.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 13, down, tag 0</title></rect>
+<rect x="544.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 14, down, tag 0</title></rect>
+<rect x="575.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 15, down, tag 0</title></rect>
+<text x="589.0" y="705.0" font-weight="450" font-size="13" text-anchor="middle">15</text>
+<rect x="606.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 16, down, tag 0</title></rect>
+<rect x="637.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 17, down, tag 0</title></rect>
+<rect x="668.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 18, down, tag 0</title></rect>
+<rect x="699.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 19, down, tag 0</title></rect>
+<rect x="730.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 20, down, tag 0</title></rect>
+<text x="744.0" y="705.0" font-weight="450" font-size="13" text-anchor="middle">20</text>
+<rect x="761.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 21, down, tag 0</title></rect>
+<rect x="792.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 22, down, tag 0</title></rect>
+<rect x="823.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 23, down, tag 0</title></rect>
+<rect x="854.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 24, down, tag 0</title></rect>
+<rect x="885.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 25, down, tag 0</title></rect>
+<text x="899.0" y="705.0" font-weight="450" font-size="13" text-anchor="middle">25</text>
+<rect x="916.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 26, down, tag 0</title></rect>
+<rect x="947.0" y="666.0" width="28" height="20" rx="2" fill="#d6e4f5"><title>Layer 27, down, tag 0</title></rect>
+<rect x="978.0" y="666.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 28, down, tag 2</title></rect>
+<rect x="1009.0" y="666.0" width="28" height="20" rx="2" fill="#12635e"><title>Layer 29, down, tag 2</title></rect>
+<text x="1023.0" y="705.0" font-weight="450" font-size="13" text-anchor="middle">29</text>
+<text x="94.0" y="705.0" font-weight="450" font-size="13" text-anchor="end">Layer</text>
+<rect x="110.0" y="729.0" width="15" height="15" rx="2" fill="#d6e4f5"><title></title></rect>
+<text x="134.0" y="742.0" font-weight="450" font-size="15" text-anchor="start">Half row  (131 matrices)</text>
+<rect x="410.0" y="729.0" width="15" height="15" rx="2" fill="#edab47"><title></title></rect>
+<text x="434.0" y="742.0" font-weight="450" font-size="15" text-anchor="start">64 per scale  (5 matrices)</text>
+<rect x="710.0" y="729.0" width="15" height="15" rx="2" fill="#12635e"><title></title></rect>
+<text x="734.0" y="742.0" font-weight="450" font-size="15" text-anchor="start">Direct 3 bit  (74 matrices)</text>
+</g></svg>

@@ -1,0 +1,90 @@
+{
+  "binary16": {
+    "final_only_bits": [
+      15326,
+      15326
+    ],
+    "selected": [
+      2,
+      1
+    ],
+    "trace": [
+      {
+        "bits": 15325,
+        "denominator": "5148",
+        "dot": "569/8",
+        "numerator": "5060",
+        "score": "2013/2048"
+      },
+      {
+        "bits": 15329,
+        "denominator": "3818",
+        "dot": "981/16",
+        "numerator": "3760",
+        "score": "2017/2048"
+      }
+    ]
+  },
+  "binary32": {
+    "final_only_bits": [
+      1065075457,
+      1065075457
+    ],
+    "selected": [
+      2,
+      1
+    ],
+    "trace": [
+      {
+        "bits": 1065075456,
+        "denominator": "10548653/2048",
+        "dot": "4555/64",
+        "numerator": "2593503/512",
+        "score": "64451/65536"
+      },
+      {
+        "bits": 1065075457,
+        "denominator": "7824505/2048",
+        "dot": "3923/64",
+        "numerator": "15389929/4096",
+        "score": "16499457/16777216"
+      }
+    ]
+  },
+  "edges": [
+    [
+      0,
+      1
+    ],
+    [
+      2,
+      1
+    ]
+  ],
+  "exact": {
+    "scores": [
+      "20748025/21097306",
+      "15389929/15649010"
+    ],
+    "selected": [
+      0,
+      1
+    ]
+  },
+  "r": 1,
+  "rounding": "nearest, ties to even after each product, sum and division",
+  "vectors": [
+    [
+      "27/4",
+      "59/8"
+    ],
+    [
+      "33/8",
+      "47/8"
+    ],
+    [
+      "4",
+      "61/8"
+    ]
+  ]
+}

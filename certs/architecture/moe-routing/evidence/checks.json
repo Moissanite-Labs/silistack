@@ -1,0 +1,20 @@
+{
+  "binary32_rows": 128,
+  "mutants_killed": 176,
+  "mutants_total": 176,
+  "native": {
+    "assignments": 655280,
+    "cases": 340,
+    "digest": "5a71e6d90ebac731",
+    "mismatches": 0,
+    "tokens": 132416
+  },
+  "native_verifiers": 2,
+  "protected": 83,
+  "python_modes": 4,
+  "rejections": 1110,
+  "set_changes": 22,
+  "unit_tests": 24,
+  "valid_controls": 3,
+  "verdict_sha256": "567abcdccfd9a3f94feb96a99632d10dbfff2fd65394490462d69acd9a370f49"
+}

@@ -1,0 +1,16 @@
+{"clamped_w":"65504","clamped_x":"1/16777216","hi":"8192","kind":"binary16","lo":"1/16777216","s":16384,"scaled_w":"131008","scaled_x":"1/33554432","w":"2047/256","wx":"2047/524288","x":"1/2048"}
+{"bits":3,"full":"6/7","high":3,"kind":"span","low":-3,"matched":"1","next_ratio":"3/7","q":3,"sym":"1","z_full":4,"z_matched":3}
+{"bits":3,"full":"3/7","high":0,"kind":"span","low":-3,"matched":"1/2","next_ratio":"3/7","q":3,"sym":"1","z_full":7,"z_matched":6}
+{"bits":3,"full":"3/7","high":3,"kind":"span","low":0,"matched":"1/2","next_ratio":"3/7","q":3,"sym":"1","z_full":0,"z_matched":0}
+{"bits":3,"full":"4/7","high":3,"kind":"span","low":-1,"matched":"2/3","next_ratio":"3/7","q":3,"sym":"1","z_full":2,"z_matched":2}
+{"bits":3,"full":"5/7","high":2,"kind":"span","low":-3,"matched":"5/6","next_ratio":"3/7","q":3,"sym":"1","z_full":4,"z_matched":4}
+{"bits":4,"full":"2/5","high":3,"kind":"span","low":-3,"matched":"3/7","next_ratio":"7/15","q":7,"sym":"3/7","z_full":8,"z_matched":7}
+{"bits":4,"full":"1/5","high":0,"kind":"span","low":-3,"matched":"3/14","next_ratio":"7/15","q":7,"sym":"3/7","z_full":15,"z_matched":14}
+{"bits":4,"full":"1/5","high":3,"kind":"span","low":0,"matched":"3/14","next_ratio":"7/15","q":7,"sym":"3/7","z_full":0,"z_matched":0}
+{"bits":4,"full":"4/15","high":3,"kind":"span","low":-1,"matched":"2/7","next_ratio":"7/15","q":7,"sym":"3/7","z_full":4,"z_matched":4}
+{"bits":4,"full":"1/3","high":2,"kind":"span","low":-3,"matched":"5/14","next_ratio":"7/15","q":7,"sym":"3/7","z_full":9,"z_matched":8}
+{"bits":8,"full":"2/85","high":3,"kind":"span","low":-3,"matched":"3/127","next_ratio":"127/255","q":127,"sym":"3/127","z_full":128,"z_matched":127}
+{"bits":8,"full":"1/85","high":0,"kind":"span","low":-3,"matched":"3/254","next_ratio":"127/255","q":127,"sym":"3/127","z_full":255,"z_matched":254}
+{"bits":8,"full":"1/85","high":3,"kind":"span","low":0,"matched":"3/254","next_ratio":"127/255","q":127,"sym":"3/127","z_full":0,"z_matched":0}
+{"bits":8,"full":"4/255","high":3,"kind":"span","low":-1,"matched":"2/127","next_ratio":"127/255","q":127,"sym":"3/127","z_full":64,"z_matched":64}
+{"bits":8,"full":"1/51","high":2,"kind":"span","low":-3,"matched":"5/254","next_ratio":"127/255","q":127,"sym":"3/127","z_full":153,"z_matched":152}

@@ -15,8 +15,8 @@
   },
   "huggingface_collections": {
     "siliquant_flagships": {
-      "title": "SiliQuant Flagships",
-      "url": "https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008",
+      "title": "Previous Iterations",
+      "url": "https://huggingface.co/collections/ahrazzle/previous-iterations-6b0da4bfec9bf46cd9ffb1f8",
       "items": [
         {
           "id": "ahrazzle/SiliQwen-2.0",
@@ -61,8 +61,8 @@
       ]
     },
     "siliquant_stratified_llms": {
-      "title": "Siliquant - Stratified Lattice-Quantized LLMs",
-      "url": "https://huggingface.co/collections/ahrazzle/siliquant-stratified-lattice-quantized-llms-6b060e6988afd65942cd7768"
+      "title": "Best in Class (Standard Stack)",
+      "url": "https://huggingface.co/collections/ahrazzle/best-in-class-standard-stack-6b060e6988afd65942cd7768"
     },
     "geometric_models": {
       "title": "Frontier Architectures - Geometric Models",
@@ -260,7 +260,7 @@
       "url": "https://github.com/Moissanite-Labs/ml-os",
       "default_branch": "main",
       "pinned_commit_sha": "8a0c0de872c4aeccc4bc18e7107c78d62ad3edec",
-      "license": "NOASSERTION",
+      "license": "Apache-2.0",
       "is_private": false,
       "depends_on": [],
       "role": "Adaptive ML workstation OS safety core, cross-platform atomic gpu_lease, Ring 0/1/2 profile compiler, and Zone-A/Zone-B provenance stamper.",
@@ -345,7 +345,7 @@
       "runtime_repo": "siliqwen",
       "companion_repos": [],
       "huggingface_repo": "https://huggingface.co/ahrazzle/SiliQwen-2.0",
-      "huggingface_collection": "https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008",
+      "huggingface_collection": "https://huggingface.co/collections/ahrazzle/previous-iterations-6b0da4bfec9bf46cd9ffb1f8",
       "wire_extension": ".slqw",
       "layer_stages": [
         {"stage": "1. Tokenizer & NLL Contract", "repo": "silitok", "command": "silitok verify --contract qwen25 --json"},
@@ -369,7 +369,7 @@
       "runtime_repo": "siligemma",
       "companion_repos": [],
       "huggingface_repo": "https://huggingface.co/ahrazzle/SiliGemma-2.0",
-      "huggingface_collection": "https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008",
+      "huggingface_collection": "https://huggingface.co/collections/ahrazzle/previous-iterations-6b0da4bfec9bf46cd9ffb1f8",
       "wire_extension": ".slgb",
       "layer_stages": [
         {"stage": "1. BOS=2 Guard & 262K CPU-PLE DMA", "repo": "silitok", "command": "silitok verify --contract gemma4 --tokens 2,31,106 --json && silitok ple-layout"},
@@ -393,7 +393,7 @@
       "runtime_repo": "silqing",
       "companion_repos": [],
       "huggingface_repo": "https://huggingface.co/ahrazzle/Silqing",
-      "huggingface_collection": "https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008",
+      "huggingface_collection": "https://huggingface.co/collections/ahrazzle/previous-iterations-6b0da4bfec9bf46cd9ffb1f8",
       "wire_extension": ".slqi",
       "layer_stages": [
         {"stage": "1. Tokenizer & Token-Weighted NLL Contract", "repo": "silitok", "command": "silitok verify --contract inkling2 --json"},
@@ -417,7 +417,7 @@
       "runtime_repo": "holosphere",
       "companion_repos": ["silisense", "silitrain"],
       "huggingface_repo": "https://huggingface.co/ahrazzle/SiliSphere",
-      "huggingface_collection": "https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008",
+      "huggingface_collection": "https://huggingface.co/collections/ahrazzle/previous-iterations-6b0da4bfec9bf46cd9ffb1f8",
       "wire_extension": ".slhs",
       "layer_stages": [
         {"stage": "1. Formally Verified Pure-Init Lean 4 Codegen", "repo": "holoemit", "command": "python3 -I -B verify_holoemit.py --json"},

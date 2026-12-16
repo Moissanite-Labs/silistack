@@ -1,0 +1,264 @@
+{
+  "counterexamples": {
+    "binary16_cancellation": {
+      "inputs": [
+        101,
+        103,
+        102,
+        103
+      ],
+      "naive": {
+        "mean": {
+          "bits": 22116,
+          "value": "409/4"
+        },
+        "mean_of_squares": {
+          "bits": 28954,
+          "value": 10448
+        },
+        "square_of_mean": {
+          "bits": 28955,
+          "value": 10456
+        },
+        "trace": [
+          {
+            "square": {
+              "bits": 28923,
+              "value": 10200
+            },
+            "sum": {
+              "bits": 22096,
+              "value": 101
+            },
+            "sum_squares": {
+              "bits": 28923,
+              "value": 10200
+            }
+          },
+          {
+            "square": {
+              "bits": 28974,
+              "value": 10608
+            },
+            "sum": {
+              "bits": 23136,
+              "value": 204
+            },
+            "sum_squares": {
+              "bits": 29972,
+              "value": 20800
+            }
+          },
+          {
+            "square": {
+              "bits": 28948,
+              "value": 10400
+            },
+            "sum": {
+              "bits": 23752,
+              "value": 306
+            },
+            "sum_squares": {
+              "bits": 30622,
+              "value": 31200
+            }
+          },
+          {
+            "square": {
+              "bits": 28974,
+              "value": 10608
+            },
+            "sum": {
+              "bits": 24164,
+              "value": 409
+            },
+            "sum_squares": {
+              "bits": 31002,
+              "value": 41792
+            }
+          }
+        ],
+        "variance": {
+          "bits": 51200,
+          "value": -8
+        }
+      },
+      "stable": {
+        "centred_variance": "11/16",
+        "mean_m2": [
+          [
+            101,
+            0
+          ],
+          [
+            102,
+            2
+          ],
+          [
+            102,
+            2
+          ],
+          [
+            "409/4",
+            "11/4"
+          ]
+        ],
+        "scaled_residuals": [
+          -5,
+          3,
+          -1,
+          3
+        ],
+        "welford_variance": "11/16"
+      }
+    },
+    "binary32_cancellation": {
+      "inputs": [
+        10001,
+        10003,
+        10002,
+        10003
+      ],
+      "naive": {
+        "mean": {
+          "bits": 1176258816,
+          "value": "40009/4"
+        },
+        "mean_of_squares": {
+          "bits": 1287574041,
+          "value": 100045000
+        },
+        "square_of_mean": {
+          "bits": 1287574042,
+          "value": 100045008
+        },
+        "trace": [
+          {
+            "square": {
+              "bits": 1287570916,
+              "value": 100020000
+            },
+            "sum": {
+              "bits": 1176257536,
+              "value": 10001
+            },
+            "sum_squares": {
+              "bits": 1287570916,
+              "value": 100020000
+            }
+          },
+          {
+            "square": {
+              "bits": 1287575917,
+              "value": 100060008
+            },
+            "sum": {
+              "bits": 1184647168,
+              "value": 20004
+            },
+            "sum_squares": {
+              "bits": 1295962024,
+              "value": 200080000
+            }
+          },
+          {
+            "square": {
+              "bits": 1287573416,
+              "value": 100040000
+            },
+            "sum": {
+              "bits": 1189768192,
+              "value": 30006
+            },
+            "sum_squares": {
+              "bits": 1301224382,
+              "value": 300120000
+            }
+          },
+          {
+            "square": {
+              "bits": 1287575917,
+              "value": 100060008
+            },
+            "sum": {
+              "bits": 1193036032,
+              "value": 40009
+            },
+            "sum_squares": {
+              "bits": 1304351257,
+              "value": 400180000
+            }
+          }
+        ],
+        "variance": {
+          "bits": 3238002688,
+          "value": -8
+        }
+      },
+      "stable": {
+        "centred_variance": "11/16",
+        "mean_m2": [
+          [
+            10001,
+            0
+          ],
+          [
+            10002,
+            2
+          ],
+          [
+            10002,
+            2
+          ],
+          [
+            "40009/4",
+            "11/4"
+          ]
+        ],
+        "scaled_residuals": [
+          -5,
+          3,
+          -1,
+          3
+        ],
+        "welford_variance": "11/16"
+      }
+    }
+  },
+  "theorems": {
+    "welford_centred_identity": {
+      "centred_variance": "11/16",
+      "mean_m2": [
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          "9/4",
+          "11/4"
+        ]
+      ],
+      "offsets": [
+        1,
+        3,
+        2,
+        3
+      ],
+      "scaled_residuals": [
+        -5,
+        3,
+        -1,
+        3
+      ],
+      "welford_variance": "11/16"
+    }
+  }
+}

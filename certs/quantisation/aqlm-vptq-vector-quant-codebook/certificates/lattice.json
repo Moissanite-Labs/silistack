@@ -1,0 +1,31 @@
+{
+  "a2": {
+    "active": 16,
+    "centres": 16,
+    "dimension": 2,
+    "index_bits": 4,
+    "metric_scalar_sse": "448043/11760",
+    "metric_vector_sse": "6737/196",
+    "points": 57,
+    "scalar_sse": "4619/120",
+    "vector_sse": "139/4"
+  },
+  "d4": {
+    "active": 256,
+    "centres": 256,
+    "dimension": 4,
+    "index_bits": 8,
+    "points": 1312,
+    "scalar_sse": "5954048/1281",
+    "vector_sse": "16505/4"
+  },
+  "diagonal": {
+    "active": 16,
+    "centres": 16,
+    "dimension": 2,
+    "index_bits": 4,
+    "points": 16,
+    "scalar_sse": "40",
+    "vector_sse": "0"
+  }
+}

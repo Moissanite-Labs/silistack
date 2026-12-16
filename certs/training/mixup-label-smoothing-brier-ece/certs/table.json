@@ -1,0 +1,8 @@
+{
+  "bytes_per_row": 136,
+  "format": "BRIER001",
+  "inputs": 8,
+  "outputs": 26,
+  "rows": 262383,
+  "sha256": "1e4b7ca74006652f397d32699180605cf033d51dfee2378ccb70edb02818f66b"
+}

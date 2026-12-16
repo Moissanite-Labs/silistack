@@ -39,7 +39,12 @@ class SmokeRuntimeError(SiliStackError):
 
 
 class HfBundleAuditError(SiliStackError):
-    """Raised when a Hugging Face model bundle fails query-file or card hygiene gates (exit 1)."""
+    """Raised when the Hugging Face Flagships manifest mapping is incomplete or inconsistent (exit 1).
+
+    ``verify_hf_flagships`` reads manifest fields only (collection presence, item
+    coverage, pinned revisions, wire extensions, and visibility); it makes no
+    Hugging Face request.
+    """
 
     exit_code = 1
 

@@ -1,0 +1,14 @@
+{"alphabet":["-1","-1/2","0","1/2","1"],"blocks":625,"commuting":25,"kind":"commutator","norm2_sum":"1600","rotation":["3/5","4/5"]}
+{"alphabet":["-1","-1/2","0","1/2","1"],"blocks":625,"commuting":25,"kind":"commutator","norm2_sum":"1600","rotation":["3/5","-4/5"]}
+{"alphabet":["-1","-1/2","0","1/2","1"],"blocks":625,"commuting":25,"kind":"commutator","norm2_sum":"360000/169","rotation":["-5/13","12/13"]}
+{"alphabet":["-1","-1/2","0","1/2","1"],"blocks":625,"commuting":25,"kind":"commutator","norm2_sum":"2304","rotation":["7/25","24/25"]}
+{"alphabet":["-1","-1/2","0","1/2","1"],"blocks":625,"commuting":25,"kind":"commutator","norm2_sum":"2500","rotation":["0","1"]}
+{"alphabet":["-1","-1/2","0","1/2","1"],"blocks":625,"commuting":25,"kind":"commutator","norm2_sum":"2500","rotation":["0","-1"]}
+{"alphabet":["-1","-1/2","0","1/2","1"],"blocks":625,"commuting":625,"kind":"commutator","norm2_sum":"0","rotation":["1","0"]}
+{"alphabet":["-1","-1/2","0","1/2","1"],"blocks":625,"commuting":625,"kind":"commutator","norm2_sum":"0","rotation":["-1","0"]}
+{"commutes":false,"h":[1,0],"kind":"coupled","latent":[1,1],"position_free":"1","positions":[2,1],"rotated":"11/5","rotation":["3/5","4/5"],"swapped":"7/5","w":[[1,0],[0,2]],"wq":[[1,0],[0,1]]}
+{"commutes":false,"h":["1/2",1],"kind":"coupled","latent":[2,-1],"position_free":"25/4","positions":[1,3],"rotated":"-1303/100","rotation":["3/5","4/5"],"swapped":"61/20","w":[[1,"1/2"],[2,-1]],"wq":[[1,2],[-1,1]]}
+{"commutes":true,"h":[1,0],"kind":"coupled","latent":[1,1],"position_free":"2","positions":[2,1],"rotated":"6/5","rotation":["3/5","4/5"],"swapped":"6/5","w":[[1,1],[-1,1]],"wq":[[1,0],[0,1]]}
+{"annihilator":[0,1,-1,0],"kind":"rectangular","residual":["4/5","0","4/5"],"rotation":["3/5","4/5"],"up":[[1,0,0],[0,1,0],[0,1,0],[0,0,1]]}
+{"absorbed":[4194305,4194308],"exact":[4194305,4194308],"kind":"binary32","latents":[[1,1,1],[0,4,1]],"materialized":[4194312,4194308],"q":[1,1],"ulp_distance":[14,0],"w":[[67108864,5,-67108864],[-67108864,-4,71303168]]}
+{"absorbed":[12293,12294],"exact":[12295,12294],"kind":"binary32","latents":[[2,1,0],[0,1,1]],"materialized":[12296,12294],"q":[4098,4097],"ulp_distance":[3072,0],"w":[[-4096,2,1],[4097,1,-1]]}

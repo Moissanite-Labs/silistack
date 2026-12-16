@@ -110,6 +110,12 @@ jobs:
                 /tmp/ss_s1.json /tmp/ss_s2.json /tmp/ss_s3.json
           echo "SILISTACK_CI_3X_PARITY_PASS=1"
 
+      - name: Pages site planner reproduces the CLI digests
+        env:
+          CUDA_VISIBLE_DEVICES: ""
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: node tests/site_parity.mjs
+
   smoke-online:
     runs-on: ubuntu-latest
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'

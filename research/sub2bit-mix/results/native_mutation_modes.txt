@@ -1,0 +1,3 @@
+-I -B Native mutants killed 36 at 1T and 8T 3a27bf34dfa5e5fd2cb71c2b15fd98b0fbd96934c117a16c3412578d22b7563d
+-I -O -B Native mutants killed 36 at 1T and 8T 3a27bf34dfa5e5fd2cb71c2b15fd98b0fbd96934c117a16c3412578d22b7563d
+-I -B -W error Native mutants killed 36 at 1T and 8T 3a27bf34dfa5e5fd2cb71c2b15fd98b0fbd96934c117a16c3412578d22b7563d

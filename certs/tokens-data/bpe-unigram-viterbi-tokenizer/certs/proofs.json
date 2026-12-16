@@ -1,0 +1,879 @@
+{
+  "append": [
+    {
+      "chosen_mask": 0,
+      "cost": "1",
+      "greedy": [
+        "ab"
+      ],
+      "greedy_cost": "1",
+      "input": "ab",
+      "masks": 2,
+      "merge_steps": [
+        {
+          "index": 0,
+          "rank": 1,
+          "state": [
+            "ab"
+          ]
+        }
+      ],
+      "optimal_path_counts": [
+        1,
+        1,
+        1
+      ],
+      "parents": [
+        -1,
+        0,
+        0
+      ],
+      "path": [
+        "ab"
+      ],
+      "prefix_ticks": [
+        0,
+        1,
+        1
+      ],
+      "ticks_per_unit": 1,
+      "valid_masks": 2
+    },
+    {
+      "chosen_mask": 1,
+      "cost": "2",
+      "greedy": [
+        "a",
+        "bc"
+      ],
+      "greedy_cost": "2",
+      "input": "abc",
+      "masks": 4,
+      "merge_steps": [
+        {
+          "index": 1,
+          "rank": 0,
+          "state": [
+            "a",
+            "bc"
+          ]
+        }
+      ],
+      "optimal_path_counts": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "parents": [
+        -1,
+        0,
+        0,
+        1
+      ],
+      "path": [
+        "a",
+        "bc"
+      ],
+      "prefix_ticks": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "ticks_per_unit": 1,
+      "valid_masks": 3
+    }
+  ],
+  "binary32": {
+    "binary32_hex": [
+      "3f800000",
+      "3f800000",
+      "40000000"
+    ],
+    "exact": [
+      "x",
+      "y"
+    ],
+    "exact_parents": [
+      -1,
+      0,
+      1
+    ],
+    "exact_penalty": "1/8388608",
+    "rounded": [
+      "xy"
+    ],
+    "rounded_parents": [
+      -1,
+      0,
+      0
+    ],
+    "ticks": [
+      8388608,
+      8388608,
+      16777217
+    ],
+    "ticks_per_unit": 8388608,
+    "tokens": [
+      "x",
+      "y",
+      "xy"
+    ]
+  },
+  "double_merge": {
+    "chosen_mask": 0,
+    "cost": "1",
+    "greedy": [
+      "abab"
+    ],
+    "greedy_cost": "1",
+    "input": "abab",
+    "masks": 8,
+    "merge_steps": [
+      {
+        "index": 0,
+        "rank": 1,
+        "state": [
+          "ab",
+          "a",
+          "b"
+        ]
+      },
+      {
+        "index": 1,
+        "rank": 1,
+        "state": [
+          "ab",
+          "ab"
+        ]
+      },
+      {
+        "index": 0,
+        "rank": 5,
+        "state": [
+          "abab"
+        ]
+      }
+    ],
+    "optimal_path_counts": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "parents": [
+      -1,
+      0,
+      0,
+      2,
+      0
+    ],
+    "path": [
+      "abab"
+    ],
+    "prefix_ticks": [
+      0,
+      1,
+      1,
+      2,
+      1
+    ],
+    "ticks_per_unit": 1,
+    "valid_masks": 5
+  },
+  "exhaustive": {
+    "cases": 1379,
+    "masks": 297221,
+    "sha256": "25a0f2e1bf16cc0bcafd6130306d941f3e2ae61ffaba18bdfd62e063aac6ee6b",
+    "tied": 175,
+    "valid": 38653
+  },
+  "fallback": {
+    "maximum": 4,
+    "minimum": 1,
+    "round_trips": 536
+  },
+  "huffman": {
+    "kraft": "1",
+    "lengths": [
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "nonoptimal": {
+    "chosen_mask": 2,
+    "cost": "2",
+    "greedy": [
+      "a",
+      "bc",
+      "d"
+    ],
+    "greedy_cost": "3",
+    "input": "abcd",
+    "masks": 8,
+    "merge_steps": [
+      {
+        "index": 1,
+        "rank": 0,
+        "state": [
+          "a",
+          "bc",
+          "d"
+        ]
+      }
+    ],
+    "optimal_path_counts": [
+      1,
+      1,
+      1,
+      2,
+      1
+    ],
+    "parents": [
+      -1,
+      0,
+      0,
+      1,
+      2
+    ],
+    "path": [
+      "ab",
+      "cd"
+    ],
+    "prefix_ticks": [
+      0,
+      1,
+      1,
+      2,
+      2
+    ],
+    "ticks_per_unit": 1,
+    "valid_masks": 5
+  },
+  "overlap": {
+    "chosen_mask": 1,
+    "cost": "2",
+    "greedy": [
+      "aaaa",
+      "a"
+    ],
+    "greedy_cost": "2",
+    "input": "aaaaa",
+    "masks": 16,
+    "merge_steps": [
+      {
+        "index": 0,
+        "rank": 3,
+        "state": [
+          "aa",
+          "a",
+          "a",
+          "a"
+        ]
+      },
+      {
+        "index": 1,
+        "rank": 3,
+        "state": [
+          "aa",
+          "aa",
+          "a"
+        ]
+      },
+      {
+        "index": 0,
+        "rank": 4,
+        "state": [
+          "aaaa",
+          "a"
+        ]
+      }
+    ],
+    "optimal_path_counts": [
+      1,
+      1,
+      1,
+      2,
+      1,
+      2
+    ],
+    "parents": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      1
+    ],
+    "path": [
+      "a",
+      "aaaa"
+    ],
+    "prefix_ticks": [
+      0,
+      1,
+      1,
+      2,
+      1,
+      2
+    ],
+    "ticks_per_unit": 1,
+    "valid_masks": 10
+  },
+  "profiles": {
+    "eighths_byte_ticks": 81,
+    "eighths_merge_ticks": [
+      137,
+      71,
+      112,
+      130,
+      260,
+      142
+    ],
+    "unit_ticks": 1
+  },
+  "tie": {
+    "chosen_mask": 1,
+    "cost": "2",
+    "greedy": [
+      "aa",
+      "a"
+    ],
+    "greedy_cost": "2",
+    "input": "aaa",
+    "masks": 4,
+    "merge_steps": [
+      {
+        "index": 0,
+        "rank": 3,
+        "state": [
+          "aa",
+          "a"
+        ]
+      }
+    ],
+    "optimal_path_counts": [
+      1,
+      1,
+      1,
+      2
+    ],
+    "parents": [
+      -1,
+      0,
+      0,
+      1
+    ],
+    "path": [
+      "a",
+      "aa"
+    ],
+    "prefix_ticks": [
+      0,
+      1,
+      1,
+      2
+    ],
+    "ticks_per_unit": 1,
+    "valid_masks": 3
+  },
+  "vocabulary": {
+    "byte_ids": [
+      0,
+      255
+    ],
+    "first_merge_id": 256,
+    "ranked_pairs": [
+      [
+        "b",
+        "c"
+      ],
+      [
+        "a",
+        "b"
+      ],
+      [
+        "c",
+        "d"
+      ],
+      [
+        "a",
+        "a"
+      ],
+      [
+        "aa",
+        "aa"
+      ],
+      [
+        "ab",
+        "ab"
+      ]
+    ]
+  },
+  "weighted": {
+    "chosen_mask": 4469,
+    "cost": "405/4",
+    "greedy": [
+      "aaaa",
+      "bc",
+      "bc",
+      "d",
+      "ab",
+      "a",
+      "bc",
+      "d"
+    ],
+    "greedy_cost": "985/8",
+    "input": "aaaabcbcdababcd",
+    "masks": 16384,
+    "merge_steps": [
+      {
+        "index": 4,
+        "rank": 0,
+        "state": [
+          "a",
+          "a",
+          "a",
+          "a",
+          "bc",
+          "b",
+          "c",
+          "d",
+          "a",
+          "b",
+          "a",
+          "b",
+          "c",
+          "d"
+        ]
+      },
+      {
+        "index": 5,
+        "rank": 0,
+        "state": [
+          "a",
+          "a",
+          "a",
+          "a",
+          "bc",
+          "bc",
+          "d",
+          "a",
+          "b",
+          "a",
+          "b",
+          "c",
+          "d"
+        ]
+      },
+      {
+        "index": 10,
+        "rank": 0,
+        "state": [
+          "a",
+          "a",
+          "a",
+          "a",
+          "bc",
+          "bc",
+          "d",
+          "a",
+          "b",
+          "a",
+          "bc",
+          "d"
+        ]
+      },
+      {
+        "index": 7,
+        "rank": 1,
+        "state": [
+          "a",
+          "a",
+          "a",
+          "a",
+          "bc",
+          "bc",
+          "d",
+          "ab",
+          "a",
+          "bc",
+          "d"
+        ]
+      },
+      {
+        "index": 0,
+        "rank": 3,
+        "state": [
+          "aa",
+          "a",
+          "a",
+          "bc",
+          "bc",
+          "d",
+          "ab",
+          "a",
+          "bc",
+          "d"
+        ]
+      },
+      {
+        "index": 1,
+        "rank": 3,
+        "state": [
+          "aa",
+          "aa",
+          "bc",
+          "bc",
+          "d",
+          "ab",
+          "a",
+          "bc",
+          "d"
+        ]
+      },
+      {
+        "index": 0,
+        "rank": 4,
+        "state": [
+          "aaaa",
+          "bc",
+          "bc",
+          "d",
+          "ab",
+          "a",
+          "bc",
+          "d"
+        ]
+      }
+    ],
+    "optimal_path_counts": [
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4,
+      4,
+      4
+    ],
+    "parents": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      3,
+      5,
+      6,
+      6,
+      7,
+      9,
+      9,
+      11,
+      9,
+      13,
+      13
+    ],
+    "path": [
+      "a",
+      "aa",
+      "ab",
+      "c",
+      "b",
+      "cd",
+      "abab",
+      "cd"
+    ],
+    "prefix_ticks": [
+      0,
+      81,
+      130,
+      211,
+      260,
+      282,
+      363,
+      444,
+      500,
+      556,
+      637,
+      627,
+      708,
+      698,
+      779,
+      810
+    ],
+    "ticks_per_unit": 8,
+    "valid_masks": 540
+  }
+}
