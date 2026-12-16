@@ -1,0 +1,1 @@
+Shifted 65536, direct 110592, widths 576/1536, 3 tiers, 34560 dots, 0 mismatches
