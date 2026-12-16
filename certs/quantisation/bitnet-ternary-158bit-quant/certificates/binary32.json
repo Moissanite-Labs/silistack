@@ -1,0 +1,4 @@
+{
+  "accumulator_drift": {"activations": [127, 1, 127], "exact_dot": [1, 10], "integer_totals": [1, 1], "orders": [[0, 1, 2], [0, 2, 1]], "product_bits": ["0x414b3333", "0x3dcccccd", "0xc14b3333"], "rounded_dot_bits": "0x3dcccccd", "scale": [1, 10], "sum_bits": [["0x414b3333", "0x414ccccd", "0x3dcccd00"], ["0x414b3333", "0x00000000", "0x3dcccccd"]], "trits": [1, 1, -1], "weight_bits": ["0x3dcccccd", "0x3dcccccd", "0xbdcccccd"]},
+  "scale_underflow": {"activations": [127, 1], "exact_dot": [1, 11150372599265311570767859136324180752990208], "integer_totals": [128, 128], "orders": [[0, 1], [1, 0]], "product_bits": ["0x00000000", "0x00000000"], "rounded_dot_bits": "0x00000040", "scale": [1, 1427247692705959881058285969449495136382746624], "sum_bits": [["0x00000000", "0x00000000"], ["0x00000000", "0x00000000"]], "trits": [1, 1], "weight_bits": ["0x00000000", "0x00000000"]}
+}
