@@ -1,0 +1,527 @@
+[
+  {
+    "exp_loss": "201/64",
+    "kind": "theorem",
+    "margins": [
+      "-1/5",
+      "3/5",
+      "6/5"
+    ],
+    "name": "margin-partition",
+    "source": {
+      "anchor": [
+        5,
+        0
+      ],
+      "candidates": [
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          -3,
+          -4
+        ]
+      ],
+      "denominator": 5,
+      "scores": [
+        "3/5",
+        "4/5",
+        "0",
+        "-3/5"
+      ]
+    },
+    "state": {
+      "inverse_temperature": 5,
+      "partition": "201/8",
+      "weights": [
+        "8",
+        "16",
+        "1",
+        "1/8"
+      ]
+    }
+  },
+  {
+    "hessian": [
+      [
+        "8768/40401",
+        "-8192/40401",
+        "-512/40401",
+        "-64/40401"
+      ],
+      [
+        "-8192/40401",
+        "9344/40401",
+        "-1024/40401",
+        "-128/40401"
+      ],
+      [
+        "-512/40401",
+        "-1024/40401",
+        "1544/40401",
+        "-8/40401"
+      ],
+      [
+        "-64/40401",
+        "-128/40401",
+        "-8/40401",
+        "200/40401"
+      ]
+    ],
+    "kind": "theorem",
+    "name": "log-sum-exp-convexity",
+    "source": {
+      "anchor": [
+        5,
+        0
+      ],
+      "candidates": [
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          -3,
+          -4
+        ]
+      ],
+      "denominator": 5,
+      "scores": [
+        "3/5",
+        "4/5",
+        "0",
+        "-3/5"
+      ]
+    },
+    "state": {
+      "inverse_temperature": 5,
+      "partition": "201/8",
+      "weights": [
+        "8",
+        "16",
+        "1",
+        "1/8"
+      ]
+    }
+  },
+  {
+    "kind": "theorem",
+    "name": "hard-negative-concentration",
+    "source": {
+      "anchor": [
+        5,
+        0
+      ],
+      "candidates": [
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          -3,
+          -4
+        ]
+      ],
+      "denominator": 5,
+      "scores": [
+        "3/5",
+        "4/5",
+        "0",
+        "-3/5"
+      ]
+    },
+    "states": [
+      {
+        "batch_share": "16384/20545",
+        "gradient": "32768/4109",
+        "inverse_temperature": 10,
+        "negative_share": "16384/16449",
+        "partition": "20545/64",
+        "weights": [
+          "64",
+          "256",
+          "1",
+          "1/64"
+        ]
+      },
+      {
+        "batch_share": "268435456/285216769",
+        "gradient": "5368709120/285216769",
+        "inverse_temperature": 20,
+        "negative_share": "268435456/268439553",
+        "partition": "285216769/4096",
+        "weights": [
+          "4096",
+          "65536",
+          "1",
+          "1/4096"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "counterexample",
+    "name": "tied-negatives",
+    "source": {
+      "anchor": [
+        5,
+        0
+      ],
+      "candidates": [
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          4,
+          -3
+        ]
+      ],
+      "denominator": 5,
+      "scores": [
+        "3/5",
+        "4/5",
+        "4/5"
+      ]
+    },
+    "states": [
+      {
+        "batch_share": "4/9",
+        "gradient": "40/9",
+        "inverse_temperature": 10,
+        "negative_share": "1/2",
+        "partition": "576",
+        "weights": [
+          "64",
+          "256",
+          "256"
+        ]
+      },
+      {
+        "batch_share": "16/33",
+        "gradient": "320/33",
+        "inverse_temperature": 20,
+        "negative_share": "1/2",
+        "partition": "135168",
+        "weights": [
+          "4096",
+          "65536",
+          "65536"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "counterexample",
+    "name": "dominant-positive",
+    "source": {
+      "anchor": [
+        5,
+        0
+      ],
+      "candidates": [
+        [
+          5,
+          0
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          -3,
+          -4
+        ]
+      ],
+      "denominator": 5,
+      "scores": [
+        "1",
+        "4/5",
+        "0",
+        "-3/5"
+      ]
+    },
+    "states": [
+      {
+        "batch_share": "16384/81985",
+        "gradient": "32768/16397",
+        "inverse_temperature": 10,
+        "negative_share": "16384/16449",
+        "partition": "81985/64",
+        "weights": [
+          "1024",
+          "256",
+          "1",
+          "1/64"
+        ]
+      },
+      {
+        "batch_share": "268435456/4563406849",
+        "gradient": "5368709120/4563406849",
+        "inverse_temperature": 20,
+        "negative_share": "268435456/268439553",
+        "partition": "4563406849/4096",
+        "weights": [
+          "1048576",
+          "65536",
+          "1",
+          "1/4096"
+        ]
+      }
+    ]
+  },
+  {
+    "candidate_tangent": [
+      "384/335",
+      "-512/335"
+    ],
+    "gradient_as_negative": "640/201",
+    "gradient_as_positive": "-365/201",
+    "kind": "theorem",
+    "name": "false-negative-score-reversal",
+    "same_class": [
+      1,
+      1,
+      0,
+      0
+    ],
+    "source": {
+      "anchor": [
+        5,
+        0
+      ],
+      "candidates": [
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          -3,
+          -4
+        ]
+      ],
+      "denominator": 5,
+      "scores": [
+        "3/5",
+        "4/5",
+        "0",
+        "-3/5"
+      ]
+    },
+    "state": {
+      "inverse_temperature": 5,
+      "partition": "201/8",
+      "weights": [
+        "8",
+        "16",
+        "1",
+        "1/8"
+      ]
+    }
+  },
+  {
+    "candidate_tangent": [
+      "0",
+      "0"
+    ],
+    "gradient_as_negative": "1280/329",
+    "gradient_as_positive": "-365/329",
+    "kind": "counterexample",
+    "name": "coincident-sphere-gradient",
+    "same_class": [
+      1,
+      1,
+      0,
+      0
+    ],
+    "source": {
+      "anchor": [
+        5,
+        0
+      ],
+      "candidates": [
+        [
+          3,
+          4
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          -3,
+          -4
+        ]
+      ],
+      "denominator": 5,
+      "scores": [
+        "3/5",
+        "1",
+        "0",
+        "-3/5"
+      ]
+    },
+    "state": {
+      "inverse_temperature": 5,
+      "partition": "329/8",
+      "weights": [
+        "8",
+        "32",
+        "1",
+        "1/8"
+      ]
+    }
+  },
+  {
+    "alphabet": 8,
+    "batch_size": 3,
+    "exp_64_cap": 3433683820292512484657849089281,
+    "exp_64_expected_estimate": "7914572847139345089936080672628710081124203171238778877250017794972711203409019749450124833959777439667125485632516458859243681097816038718961476963260581373331416708758372352/125516049203682765025094972907711063501964754545894545413638004360900151013477935753858148079137206929102427744914246214878100335598119000261536202499",
+    "exp_row_estimate": [
+      "512/171",
+      "1024/683",
+      "1"
+    ],
+    "inverse_temperature": 10,
+    "kind": "theorem",
+    "matches_per_anchor": [
+      49,
+      14,
+      1
+    ],
+    "name": "finite-batch-cap"
+  },
+  {
+    "batch_size": 3,
+    "exp_mutual_information": 8,
+    "joint_counts": [
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "kind": "counterexample",
+    "name": "mutual-information-above-cap"
+  }
+]
