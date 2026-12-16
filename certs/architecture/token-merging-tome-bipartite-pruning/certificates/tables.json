@@ -1,0 +1,31 @@
+{
+  "byte_count": 11739144,
+  "cascades": 256,
+  "format": "TOMEv1",
+  "invalid_rejected": 28,
+  "matching_rows": 65551,
+  "score_rows": 4099,
+  "sections": [
+    {
+      "bytes": 68,
+      "name": "reversal",
+      "sha256": "2df92b8d7e8cd2dde21e7eb24559830e25ecec46246d1ca5e4a7e68af6efef2f"
+    },
+    {
+      "bytes": 70924,
+      "name": "cascades",
+      "sha256": "e2f42b23d421527ea8939dd238766d96a0522f5588212d75acb931597a740db2"
+    },
+    {
+      "bytes": 131168,
+      "name": "scores",
+      "sha256": "b33faa42fda24b974fd8c3ab967b772cda2fc4f9e6600f34401c1a96ee12bc6b"
+    },
+    {
+      "bytes": 11536976,
+      "name": "matching",
+      "sha256": "70b725533582d81823abacfcc3f052dd5a43d04700b905f7fc48494199426190"
+    }
+  ],
+  "sha256": "b29d69395a384c7894c7f1400d6207066025e8547e6d8f8707f9fb72e775e0d1"
+}

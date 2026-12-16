@@ -1,0 +1,8 @@
+B=16 M=67 L=1024 H=4 D=128, median of 7 CPU-time samples
+width  path       attention (Gelem/s)   speedup   copy (GB/s)   speedup
+i8     scalar                 1.198      1.00x        54.797     1.00x
+i8     avx2                   2.898      2.42x        98.418     1.80x
+i8     avx512f                5.002      4.18x        96.751     1.77x
+i16    scalar                 1.382      1.00x        55.171     1.00x
+i16    avx2                   2.130      1.54x       103.066     1.87x
+i16    avx512f                3.585      2.59x       102.339     1.85x

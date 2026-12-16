@@ -1,0 +1,286 @@
+{
+  "counterexamples": {
+    "batch_coupling": [
+      {
+        "inputs": [
+          3,
+          1
+        ],
+        "mean": 2,
+        "outputs": [
+          1,
+          -1
+        ],
+        "variance": 1
+      },
+      {
+        "inputs": [
+          3,
+          5
+        ],
+        "mean": 4,
+        "outputs": [
+          -1,
+          1
+        ],
+        "variance": 1
+      }
+    ],
+    "batch_rotation_obstruction": {
+      "original": {
+        "inputs": [
+          7,
+          3
+        ],
+        "mean": 5,
+        "outputs": [
+          1,
+          -1
+        ],
+        "variance": 4
+      },
+      "rotated": {
+        "inputs": [
+          "9/5",
+          "37/5"
+        ],
+        "mean": "23/5",
+        "outputs": [
+          -1,
+          1
+        ],
+        "variance": "196/25"
+      },
+      "rotated_outputs": [
+        "7/5",
+        "1/5"
+      ],
+      "rotation": [
+        [
+          "3/5",
+          "-4/5"
+        ],
+        [
+          "4/5",
+          "3/5"
+        ]
+      ]
+    },
+    "batch_train_eval_sign": {
+      "current_sample_variance": 8,
+      "evaluation": [
+        "-1/3",
+        "-5/3"
+      ],
+      "history": [
+        15,
+        7,
+        13,
+        9,
+        11
+      ],
+      "previous_mean": 11,
+      "previous_sample_variance": 10,
+      "running_mean": 8,
+      "running_variance": 9,
+      "training": {
+        "inputs": [
+          7,
+          3
+        ],
+        "mean": 5,
+        "outputs": [
+          1,
+          -1
+        ],
+        "variance": 4
+      },
+      "weight": "1/2"
+    }
+  },
+  "theorems": {
+    "batch_affine": [
+      {
+        "offset": -5,
+        "original": {
+          "inputs": [
+            11,
+            17,
+            9,
+            3
+          ],
+          "mean": 10,
+          "outputs": [
+            "1/5",
+            "7/5",
+            "-1/5",
+            "-7/5"
+          ],
+          "variance": 25
+        },
+        "scale": "2/3",
+        "transformed": {
+          "inputs": [
+            "7/3",
+            "19/3",
+            1,
+            -3
+          ],
+          "mean": "5/3",
+          "outputs": [
+            "1/5",
+            "7/5",
+            "-1/5",
+            "-7/5"
+          ],
+          "variance": "100/9"
+        }
+      },
+      {
+        "offset": "7/3",
+        "original": {
+          "inputs": [
+            -17,
+            -1,
+            11,
+            -5
+          ],
+          "mean": -3,
+          "outputs": [
+            "-7/5",
+            "1/5",
+            "7/5",
+            "-1/5"
+          ],
+          "variance": 100
+        },
+        "scale": "3/2",
+        "transformed": {
+          "inputs": [
+            "-139/6",
+            "5/6",
+            "113/6",
+            "-31/6"
+          ],
+          "mean": "-13/6",
+          "outputs": [
+            "-7/5",
+            "1/5",
+            "7/5",
+            "-1/5"
+          ],
+          "variance": 225
+        }
+      }
+    ],
+    "batch_pair_collapse": [
+      {
+        "inputs": [
+          7,
+          3
+        ],
+        "mean": 5,
+        "outputs": [
+          1,
+          -1
+        ],
+        "variance": 4
+      },
+      {
+        "inputs": [
+          1000000000000000000000007,
+          3
+        ],
+        "mean": 500000000000000000000005,
+        "outputs": [
+          1,
+          -1
+        ],
+        "variance": 250000000000000000000002000000000000000000000004
+      },
+      {
+        "inputs": [
+          "-4/9",
+          "-17/9"
+        ],
+        "mean": "-7/6",
+        "outputs": [
+          1,
+          -1
+        ],
+        "variance": "169/324"
+      }
+    ],
+    "bessel_correction": [
+      {
+        "draws": 9,
+        "expected_biased": 3,
+        "expected_corrected": 6,
+        "population": [
+          -2,
+          1,
+          4
+        ],
+        "population_variance": 6,
+        "size": 2
+      },
+      {
+        "draws": 27,
+        "expected_biased": 4,
+        "expected_corrected": 6,
+        "population": [
+          -2,
+          1,
+          4
+        ],
+        "population_variance": 6,
+        "size": 3
+      },
+      {
+        "draws": 81,
+        "expected_biased": "9/2",
+        "expected_corrected": 6,
+        "population": [
+          -2,
+          1,
+          4
+        ],
+        "population_variance": 6,
+        "size": 4
+      },
+      {
+        "draws": 4,
+        "expected_biased": "1/8",
+        "expected_corrected": "1/4",
+        "population": [
+          "1/2",
+          "3/2"
+        ],
+        "population_variance": "1/4",
+        "size": 2
+      },
+      {
+        "draws": 8,
+        "expected_biased": "1/6",
+        "expected_corrected": "1/4",
+        "population": [
+          "1/2",
+          "3/2"
+        ],
+        "population_variance": "1/4",
+        "size": 3
+      },
+      {
+        "draws": 16,
+        "expected_biased": "3/16",
+        "expected_corrected": "1/4",
+        "population": [
+          "1/2",
+          "3/2"
+        ],
+        "population_variance": "1/4",
+        "size": 4
+      }
+    ]
+  }
+}
