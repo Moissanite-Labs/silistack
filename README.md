@@ -2,7 +2,7 @@
   <a href="https://moissanite-labs.github.io/silistack/">Stack Explorer (Pages)</a> |
   <a href="https://github.com/Moissanite-Labs/silistack">GitHub</a> |
   <a href="https://github.com/Moissanite-Labs/silistack/issues/1">Breakthrough Tracker</a> |
-  <a href="https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008">SiliQuant Flagships (HF)</a> |
+  <a href="https://huggingface.co/collections/ahrazzle/best-in-class-custom-stack-6b09fd348ec8b911eb469008">Best in Class collection (HF)</a> |
   <a href="LICENSE">Apache-2.0 License</a>
 </p>
 
@@ -52,7 +52,7 @@ flowchart TD
     L5 --> L7
     L6 --> L7
 
-    L7["Layer 7: Flagship Runtimes<br/>siliqwen · siligemma · silqing (+ holosphere 15M)"] --> HF["Public Hugging Face Collection<br/>ahrazzle/SiliQuant Flagships<br/>(SiliQwen-1.0 · SiliGemma-2.0 · Silqing)"]
+    L7["Layer 7: Flagship Runtimes<br/>siliqwen · siligemma · silqing (+ holosphere 15M)"] --> HF["Public Hugging Face checkpoints<br/>ahrazzle<br/>(SiliQwen-1.0 · SiliGemma-2.0 · Silqing)"]
 ```
 
 ---
@@ -69,7 +69,7 @@ flowchart TD
 | **4B** | [`Moissanite-Labs/holosphere`](https://github.com/Moissanite-Labs/holosphere) | `Apache-2.0` | Intrinsic $SU(2) \cong S^3$ quaternion transformer, Hillis-Steele holonomy scan, Hopf/Beltrami/Bingham/Monarch-2, and Lean 4 formalizations. |
 | **5** | [`Moissanite-Labs/silitrain`](https://github.com/Moissanite-Labs/silitrain) | `Apache-2.0` | `0 B` backprop ES (`Plastic_PhiD_QMC`, `D_4`, `LOO-ROLL`), exact prefix hoisting, `+0 B` `FT-PIWL`, functor-adapted valves, calibration gates, and leak-safe eval harness. |
 | **6A** | [`Moissanite-Labs/silisense`](https://github.com/Moissanite-Labs/silisense) | `MIT` | Mode 1/2 privacy airlock, `30 kHz` Razor BER canary, NVML 4-field energy & thermal profiler (`UNCONTROLLED_LAPTOP_NOT_CLAIMED`), and `flock`/`O_NOFOLLOW`/PSI single-loader guard. |
-| **6B** | [`Moissanite-Labs/ml-os`](https://github.com/Moissanite-Labs/ml-os) | Unspecified | Adaptive ML workstation safety core, atomic `gpu_lease`, Ring 0/1/2 profile compiler, and Zone-A/Zone-B provenance stamper. |
+| **6B** | [`Moissanite-Labs/ml-os`](https://github.com/Moissanite-Labs/ml-os) | `Apache-2.0` | Adaptive ML workstation safety core, atomic `gpu_lease`, Ring 0/1/2 profile compiler, and Zone-A/Zone-B provenance stamper. |
 | **6C** | [`Moissanite-Labs/weft`](https://github.com/Moissanite-Labs/weft) | `Apache-2.0` | Checked self-adaptation protocol specifications (`frame64` interfaces, invariant gates, and bounded rollback semantics). |
 | **7** | [`Moissanite-Labs/siliqwen`](https://github.com/Moissanite-Labs/siliqwen) | `Apache-2.0` | Flagship runtime for `Qwen2.5-1.5B` -> [`ahrazzle/SiliQwen-1.0`](https://huggingface.co/ahrazzle/SiliQwen-1.0). |
 | **7** | [`Moissanite-Labs/siligemma`](https://github.com/Moissanite-Labs/siligemma) | `Apache-2.0` | Flagship bare-metal `sm_86` Form B runtime for `Gemma-4-E2B-it` -> [`ahrazzle/SiliGemma-2.0`](https://huggingface.co/ahrazzle/SiliGemma-2.0). |
@@ -87,7 +87,7 @@ flowchart TD
 | **`silqing`** | `thinkingmachines/inkling-2-mini` | [`ahrazzle/Silqing`](https://huggingface.co/ahrazzle/Silqing) | `silistack plan --model silqing` |
 | **`holosphere`** | Intrinsic $SU(2)$ `15M` | [`ahrazzle/holosphere-v4-monarch2-sm86-15m`](https://huggingface.co/ahrazzle/holosphere-v4-monarch2-sm86-15m) | `silistack plan --model holosphere` |
 
-All flagship quantization checkpoints are curated in the public [**`SiliQuant Flagships`**](https://huggingface.co/collections/ahrazzle/siliquant-flagships-6b09fd348ec8b911eb469008) Hugging Face collection.
+The Hugging Face collection that held these checkpoints has been renamed [**`Best in Class (Custom Stack)`**](https://huggingface.co/collections/ahrazzle/best-in-class-custom-stack-6b09fd348ec8b911eb469008) and now holds newer releases. The manifest still pins the releases in the table above; the three language-model checkpoints now sit in other collections under the same account, and `ahrazzle/Silqing` redirects to `ahrazzle/SilInkling-1.0`. Moving the pins forward is tracked in [issue #1](https://github.com/Moissanite-Labs/silistack/issues/1).
 
 ---
 
